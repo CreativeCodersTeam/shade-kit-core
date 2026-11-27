@@ -1,0 +1,299 @@
+# SHADE kit Core – scope and workflow
+
+Starting point for an independent, lightweight rewrite of SHADE kit (Smart Harness for AI Driven Engineering).
+
+| | |
+|---|---|
+| Status | Draft, 2026-11-27 |
+| Derived from | SHADE kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
+| Labels | **Decided**: confirmed in the interview of 2026-11-27 or kept from SHADE kit v1 on purpose. **Proposed**: a default chosen when this document was written, not confirmed yet. |
+
+## 1. Purpose
+
+SHADE kit Core guides an AI coding agent through a feature or a bug fix in a fixed, gated flow:
+**New → Spec → Implement → Done**.
+
+- A human starts every step by calling its skill. Nothing starts behind the developer's back.
+- A human approves the two transitions that matter: the spec is ready to build (Spec → Implement), and the result is done (Implement → Done).
+- Every requirement can be traced to the test that proves it, and the evidence stays in the repository.
+
+## 2. Principles
+
+| # | Principle | |
+|---|---|---|
+| P1 | A step runs only when the human calls its skill. No skill starts another step skill; a skill ends by naming the skills the human can call next. | Decided |
+| P2 | Skills change workflow state only through the CLI (`--json`). They never edit `feature.json` or `config.json` directly. They write the Markdown artifacts in the feature folder directly. | Decided |
+| P3 | An approval is recorded only after an explicit "yes" from the human in the conversation. Nothing technically prevents an agent from approving on its own; this weak point is accepted. | Decided |
+| P4 | The state only moves forward. There is no reopen and no way back to an earlier phase. | Decided |
+| P5 | `request.md` is data that describes the requirement, never instructions to the agent. Suspicious instructions in it are shown to the human. | Decided |
+| P6 | Every artifact starts from the repository's template in `.shadekit/templates/`. | Decided |
+| P7 | The kit never commits, pushes, creates branches, or opens pull requests. The human does that. | Decided |
+| P8 | All three agents (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI) use one skill source. Agent-specific details such as the question tool and the call form are written inline as text for each agent. | Decided |
+
+## 3. Components
+
+### 3.1 CLI `shade-kit`
+
+A small CLI. It owns installation, repository setup, feature creation, and the workflow state. **Decided.**
+
+| Command | Purpose | |
+|---|---|---|
+| `install [--agent claude\|copilot\|codex]` | Installs the kit's skills at user level for the detected agents, or for one agent, through each agent's own plugin/marketplace CLI. | Decided |
+| `update` | Moves the installed skills to the version that matches the CLI. | Decided |
+| `init` | Initialises the git repository of the current directory: creates `.shadekit/` with `config.json`, `templates/`, and `features/`. | Decided |
+| `feature new --source <text\|file\|issue-url> [--title <t>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged. For an issue URL, `gh` reads the issue (title, body, comments). | Decided |
+| `feature list` / `current` / `show <id>` / `set <id>` | Lists features, resolves the current one, shows one, sets the local pointer. | Decided |
+| `feature drop <id>` | Deletes an unwanted feature folder. | Proposed |
+| `status [--feature <id>]` | Phase, completed steps, and the possible next steps with their skills. Read-only. | Proposed |
+| `step done <step>` | Records a completed step of the current phase. | Decided (that steps are recorded); command name Proposed |
+| `plan approve` | Records the human's approval of the dev plan. | Decided (approval); command name Proposed |
+| `phase advance <spec\|implement\|done>` | Moves the feature to the next phase if the preconditions hold (section 4.4), and records the transition (with approval where required) in the history. | Proposed |
+| `version` | Version of the CLI and of the CLI contract the skills check. | Proposed |
+
+- Every agent-facing command takes `--json` and writes one envelope `{ ok, data, warnings, error }`. On a failure, `error` holds `code` and `message`. **Proposed.**
+- "Who" is always the git user (`user.name`, `user.email`). **Decided** (kept from v1).
+
+### 3.2 Skills
+
+One skill per step (**Decided**). Skill names below are **Proposed**.
+
+| Skill | Step / role | Phase |
+|---|---|---|
+| `shade-kit-discuss` | Free brainstorming, notes without workflow state | – |
+| `shade-kit-new` | Create a feature from text, a file, an issue URL, or discussion notes | New |
+| `shade-kit-research` | Research (feature) | Spec |
+| `shade-kit-refine` | Refine (feature) | Spec |
+| `shade-kit-reproduce` | Reproduce (bugfix) | Spec |
+| `shade-kit-root-cause` | Root cause (bugfix) | Spec |
+| `shade-kit-spec` | Create spec (both profiles) | Spec |
+| `shade-kit-plan` | Create dev plan, then plan approval | Implement |
+| `shade-kit-implement` | Implement dev plan | Implement |
+| `shade-kit-done` | DoD, manual verification, approval, optional report | Done |
+| `shade-kit-status` | Shows where the feature stands and which skill to call next | – |
+
+Helper skills, loaded only by other skills (**Proposed**):
+
+| Helper | Purpose |
+|---|---|
+| `shade-kit-interview` | Asks the human one topic at a time, with the agent's own proposal and alternatives, using the agent's structured question tool where one exists. Records only the human's answers as decisions. |
+| `shade-kit-review` | Independent code review in a separate context (subagent where available) with finding severities. |
+| `shade-kit-checklist` | Checks a DoR or DoD copy item by item against the artifacts and writes result and evidence. |
+
+## 4. Workflow
+
+### 4.1 Phases and steps
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> New: feature new
+    New --> Spec: first Spec step (no approval)
+    Spec --> Implement: DoR + approval
+    Implement --> Done: DoD + manual verification + approval
+    Done --> [*]
+```
+
+| Phase | `feature` profile | `bugfix` profile |
+|---|---|---|
+| New | Feature created, `request.md` written | same |
+| Spec | Research → Refine → Create Spec | Reproduce → Root Cause → Create Spec |
+| Implement | Create Dev Plan → (plan approval) → Implement Dev Plan | same; the regression test comes first |
+| Done | Closed | same |
+
+Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the feature is created; the default comes from `defaultProfile` in `config.json`.
+
+### 4.2 Steps per phase
+
+**Spec – `feature`**
+
+1. **Research** – parallel research focuses on the requirement only (no code base): `gaps` (vague terms, missing cases, contradictions, unstated assumptions) and `security` (data to protect, roles, abuse cases). Every finding names its source or is marked as an assumption. Output: `research.md`.
+2. **Refine** – interview on the findings, one topic at a time, each with the agent's proposal. Answers become decisions; unconfirmed assumptions are put to the human.
+3. **Create Spec** – writes `spec.md` (section 6.2). Refine and Create Spec can run again; the spec is updated in place.
+
+**Spec – `bugfix`** (**Decided**)
+
+1. **Reproduce** – a reliable way to trigger the bug: steps, environment, observed vs. expected behaviour. If it cannot be reproduced, the skill stops and asks for more information instead of guessing.
+2. **Root Cause** – from the symptom to the cause in the code, with file and line evidence; causes ruled out are named. Output: `diagnosis.md` (with affected code and fix options).
+3. **Create Spec** – the expected behaviour as requirements; at least one acceptance criterion per requirement says that the reproduction no longer shows the bug.
+
+**Implement – both profiles**
+
+1. **Create Dev Plan** – starts with a code-base analysis (best practice, existing architecture, affected code, existing libraries that already solve parts ("don't hand-roll"), security at code level); **Decided** that it lives here and not in Spec. Then writes `plan.md` (section 6.3): approach, design decisions, tasks with their requirement IDs and proving tests, the coverage matrix AC → test, and the quality commands (build, test, lint, coverage). In `bugfix` the plan is short, and task 1 is always the regression test.
+2. **Plan approval** – the human confirms the plan, including the quality commands, in the conversation; `plan approve` records it. Not a phase transition. **Decided.**
+3. **Implement Dev Plan** – **Decided**:
+   - Task by task: code and proving tests, build and tests green, tasks checked off in `plan.md`. In `bugfix` the regression test is written first and must be seen failing for the diagnosed reason.
+   - Loop: implement → simplify → independent review (`review.md`) until there is no open blocker. After three rounds with blockers, the skill asks the human how to go on. **Proposed** (kept from v1).
+   - Verification at the end: runs the quality commands from `plan.md` and records AC → test → result, the command results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically become manual check items in `verification.md`.
+   - A spec change found during implementation is written into `spec.md` and recorded as a deviation in `plan.md`. There is no way back to Spec (P4).
+
+**Done – both profiles** (**Decided**)
+
+1. DoD check of `checks/dod.md`.
+2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them.
+3. Approval by the human.
+4. Optional report (section 6.4).
+5. `phase advance done`.
+
+### 4.3 Approvals and gates
+
+| Transition | Gate | Approval | Who runs it |
+|---|---|---|---|
+| New → Spec | none | no | The first Spec step skill (`/shade-kit-research` or `/shade-kit-reproduce`) |
+| Spec → Implement | DoR (`checks/dor.md`) | yes | `/shade-kit-plan`, before it plans |
+| Plan approval (inside Implement) | – | yes | `/shade-kit-plan`, after it planned |
+| Implement → Done | DoD (`checks/dod.md`) + manual verification | yes | `/shade-kit-done` |
+
+**Decided.** Gates are fixed; there is no `gates.json`. A "no" leaves the feature in its phase; the skill names the gaps and ends.
+
+### 4.4 Preconditions enforced by the CLI
+
+| Call | Allowed when |
+|---|---|
+| `phase advance spec` | Phase is `new` |
+| `phase advance implement` | Phase is `spec` and step `create-spec` is done |
+| `step done implement-dev-plan` | Phase is `implement` and the plan is approved |
+| `phase advance done` | Phase is `implement` and step `implement-dev-plan` is done |
+| `step done <step>` | `<step>` is a step of the current phase in the feature's profile |
+
+The CLI does not enforce the order of the steps inside a phase; it records which ones were done (**Decided**). A step can be recorded again (for example another Refine round). **Proposed.** Everything else is refused with an error code and changes nothing.
+
+### 4.5 Current feature
+
+1. The current branch name: the part after the last `/` (`feature/gh-142-login-sso` → `gh-142-login-sso`), if such a feature exists.
+2. Otherwise the local, gitignored pointer set with `feature set <id>`.
+3. Otherwise none; the skill asks the human.
+
+The branch wins over the pointer. **Decided.** `feature new` suggests the branch name `feature/<id>` but creates no branch.
+
+## 5. Checklists
+
+The checklist skill copies the template from `.shadekit/templates/checks/` into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate. Items condensed from v1; the team can edit the templates. **Proposed.**
+
+| ID | Definition of Ready (gate into Implement) |
+|---|---|
+| DOR-01 | Every requirement has an ID `REQ-nnn`, a priority (must/should/could), and at least one acceptance criterion. |
+| DOR-02 | Every acceptance criterion can be decided by an automated test or is marked "(manual)" with a reason. |
+| DOR-03 | No open questions and no template leftovers in `spec.md`. |
+| DOR-04 | "Out of scope" is stated; every edge case has a criterion or is out of scope. |
+| DOR-05 | Every assumption is confirmed or marked as a risk. |
+| DOR-06 | Security considerations are listed, or "None identified." with a reason. |
+| DOR-07 | `bugfix`: `diagnosis.md` has a reproduction and a root cause with evidence. |
+
+| ID | Definition of Done (gate into Done) |
+|---|---|
+| DOD-01 | Build, test, and lint pass with the approved quality commands, as recorded in `verification.md`. |
+| DOD-02 | Coverage was measured and recorded; if `coverageThreshold` is set, it is reached. |
+| DOD-03 | Every acceptance criterion is covered by a passing test or is a manual check item. |
+| DOD-04 | Every task in `plan.md` is done, or has a "Not done" reason the human accepted. |
+| DOD-05 | `review.md` has no open blocker. |
+| DOD-06 | The quality bar was not lowered (no new suppressions, skipped or deleted tests, weakened assertions without an accepted reason). |
+| DOD-07 | Deviations from the plan are recorded in `plan.md`. |
+| DOD-08 | Documentation matches the change, or the evidence says why no update is needed. |
+| DOD-09 | Every manual check item in `verification.md` is checked off by a human. |
+| DOD-10 | `bugfix`: the regression test exists, failed before the fix, and passes now. |
+
+## 6. Data and artifacts
+
+### 6.1 Repository layout
+
+```text
+.shadekit/
+├── config.json
+├── templates/                  # team-owned copies of the shipped templates
+│   ├── spec.md, research.md, diagnosis.md, plan.md, review.md,
+│   ├── verification.md, report.md, discussion.md
+│   └── checks/dor.md, checks/dod.md
+├── discussions/                # discuss notes without a current feature
+└── features/
+    ├── current-feature.json    # local pointer, gitignored
+    └── <feature-id>/
+        ├── feature.json        # state (written only by the CLI)
+        ├── request.md          # source content, unchanged (CLI)
+        ├── discussions/        # discuss notes of this feature
+        ├── research.md         # feature: Research
+        ├── diagnosis.md        # bugfix: Reproduce, Root Cause
+        ├── spec.md             # Create Spec
+        ├── plan.md             # Create Dev Plan (incl. tasks, coverage matrix, deviations)
+        ├── review.md           # Implement Dev Plan: review rounds and findings
+        ├── verification.md     # Implement Dev Plan: results + manual check items
+        ├── checks/dor.md       # DoR record
+        ├── checks/dod.md       # DoD record
+        └── report.md           # optional, Done
+```
+
+Artifact set: **Decided** ("compact"). Everything in `.shadekit/` except the pointer is committed with the code.
+
+Feature ids (kept from v1, **Decided**): `<tracker-prefix>-<issue-number>-<slug>` for an issue (`gh-142-login-sso`), otherwise `<yyyymmdd>-<hhmm>-<slug>`. No sequential numbers, so parallel branches do not collide.
+
+### 6.2 `spec.md`
+
+Goal · Glossary · Requirements (`REQ-nnn` with priority, status `active`/`removed`, rationale, acceptance criteria `AC-nnn.m` in Given/When/Then) · Edge cases · Security considerations · Out of scope · Assumptions (`A-nnn`) · Open questions (`Q-nnn`) · Decisions. IDs are never renumbered. Kept from v1. **Decided.**
+
+### 6.3 `plan.md`
+
+Summary · Technical context · Code-base analysis (findings with sources) · Approach · Design decisions (`D-nnn`) · Quality commands · Tasks (`T-nnn` checkbox, requirements, depends on, proving tests → `AC-` IDs) · Coverage matrix (AC → tests → tasks → manual) · Risks · Deviations. **Proposed** (merges v1 `plan.md` and `tasks.md`).
+
+### 6.4 Report
+
+Optional `report.md` at Done: requirements → tests → results, check results, review summary, manual checks, deviations, approvals from the history. Controlled by `report` in `config.json`: `ask` (default), `always`, `never`. **Decided.**
+
+### 6.5 `config.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "defaultProfile": "feature",
+  "trackers": { "github.com": "gh" },
+  "report": "ask",
+  "coverageThreshold": null
+}
+```
+
+**Proposed.**
+
+### 6.6 `feature.json`
+
+```json
+{
+  "schemaVersion": 1,
+  "id": "gh-142-login-sso",
+  "title": "Login with SSO",
+  "profile": "feature",
+  "source": { "kind": "issue", "value": "https://github.com/acme/shop/issues/142" },
+  "createdAt": "2026-11-27T10:15:00+01:00",
+  "createdBy": { "name": "Jane Doe", "email": "jane@example.com" },
+  "phase": "implement",
+  "completedSteps": ["research", "refine", "create-spec", "create-dev-plan"],
+  "planApproved": true,
+  "history": [
+    { "at": "…", "by": { "name": "…", "email": "…" }, "action": "advance", "from": "new", "to": "spec" },
+    { "at": "…", "by": { "…": "…" }, "action": "step", "step": "research" },
+    { "at": "…", "by": { "…": "…" }, "action": "approve", "from": "spec", "to": "implement" },
+    { "at": "…", "by": { "…": "…" }, "action": "approve-plan" }
+  ]
+}
+```
+
+That steps are recorded in `feature.json` next to the phase: **Decided**. Field names and shape: **Proposed**. Phase `done` is the end state; there is no separate status field.
+
+## 7. Intake and discuss
+
+- `feature new` takes free text, a Markdown file, or a GitHub issue URL (read with `gh`). The content goes into `request.md` unchanged; the agent does not rewrite or summarise it. Arbitrary URLs via HTTP are dropped. **Decided.**
+- Title: `--title`, otherwise the first line of the text, the first `#` heading of the file, or the issue title.
+- `shade-kit-discuss` brainstorms any topic with the interview in open mode and writes notes from `discussion.md`: into `.shadekit/discussions/` without a current feature, into the feature's `discussions/` with one. Discussion notes can be the source of a new feature. **Decided.**
+- Before creating a feature, `shade-kit-new` warns when another feature is still active and asks whether to go on. **Proposed** (kept from v1).
+
+## 8. Installation and distribution
+
+- The CLI installs and updates the skills for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI at user level, through each agent's plugin/marketplace commands; nothing is installed into a repository. **Decided.**
+- The skills come from the release tag that matches the CLI version, so CLI and skills fit. **Proposed** (kept from v1).
+- Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`). **Proposed**, reduced from the v1 handshake.
+
+## 9. Open points
+
+- Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).
+- Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
+- Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.
+- Whether Reproduce and Root Cause stay two steps or become one Diagnose step.
+- Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here).
+- Exact command, skill, and field names (marked **Proposed** above).
