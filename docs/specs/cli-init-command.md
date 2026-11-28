@@ -1,8 +1,8 @@
-# CLI command `shade-kit init` — set up a repository for SHADE kit Core
+# CLI command `shade-kit init` — set up a repository for SHADE Kit Core
 
 ## 1. Summary
 
-`shade-kit init` prepares the git repository of the current directory for SHADE kit Core. It creates
+`shade-kit init` prepares the git repository of the current directory for SHADE Kit Core. It creates
 `.shadekit/` at the repository root with `config.json`, the team-owned copies of the shipped templates,
 and the `features/` and `discussions/` folders. It also writes a short, marked section into `AGENTS.md`
 (and `CLAUDE.md`) so that every agent knows the kit is in use. `init` is the first CLI command to be
@@ -127,7 +127,7 @@ the git abstraction, and the cleanup of the shipped templates that `init` distri
   and no markers.
 - **FR-16** The managed section is enclosed in `<!-- shade-kit:begin -->` and `<!-- shade-kit:end -->`
   and contains a short note (about 5–10 lines) that:
-  - says that SHADE kit Core is used in this repository and lives in `.shadekit/`;
+  - says that SHADE Kit Core is used in this repository and lives in `.shadekit/`;
   - points to `shade-kit status` to see where a feature stands and which skill to call next;
   - says that workflow state changes only through the `shade-kit` CLI and that `feature.json` and
     `config.json` are never edited directly (P2);
@@ -257,9 +257,9 @@ shade-kit init [--json]
 
 ```markdown
 <!-- shade-kit:begin -->
-## SHADE kit Core
+## SHADE Kit Core
 
-This repository uses SHADE kit Core (`.shadekit/`).
+This repository uses SHADE Kit Core (`.shadekit/`).
 
 - Run `shade-kit status` to see where the current feature stands and which skill to call next.
 - Workflow state changes only through the `shade-kit` CLI. Never edit `feature.json` or `config.json` directly.

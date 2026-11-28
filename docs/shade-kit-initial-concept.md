@@ -1,16 +1,16 @@
-# SHADE kit Core – scope and workflow
+# SHADE Kit Core – scope and workflow
 
-Starting point for an independent, lightweight rewrite of SHADE kit (Smart Harness for AI Driven Engineering).
+Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harness for AI Driven Engineering).
 
 | | |
 |---|---|
 | Status | Draft, 2026-11-27 |
-| Derived from | SHADE kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
-| Labels | **Decided**: confirmed in the interview of 2026-11-27 or kept from SHADE kit v1 on purpose. **Proposed**: a default chosen when this document was written, not confirmed yet. |
+| Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
+| Labels | **Decided**: confirmed in the interview of 2026-11-27 or kept from SHADE Kit v1 on purpose. **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
 ## 1. Purpose
 
-SHADE kit Core guides an AI coding agent through a feature or a bug fix in a fixed, gated flow:
+SHADE Kit Core guides an AI coding agent through a feature or a bug fix in a fixed, gated flow:
 **New → Spec → Implement → Done**.
 
 - A human starts every step by calling its skill. Nothing starts behind the developer's back.
