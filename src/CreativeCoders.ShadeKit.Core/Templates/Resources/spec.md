@@ -4,7 +4,7 @@
 How to fill this template:
 - Replace every {{placeholder}} and remove every guidance comment like this one.
 - Describe WHAT is needed and WHY. HOW it is built belongs in plan.md.
-- IDs (REQ, AC, A, Q) are stable. Never renumber them. A removed requirement stays in place with "Status: removed" and the reason, so references in tasks.md, tests, and the report stay valid.
+- IDs (REQ, AC, A, Q) are stable. Never renumber them. A removed requirement stays in place with "Status: removed" and the reason, so references in plan.md, tests, and the report stay valid.
 - Mark an unclear statement inline with (open: Q-nnn) and add the question to "Open questions".
 -->
 
@@ -37,7 +37,7 @@ One subsection per requirement.
 - Status: active | removed (with the reason).
 - Acceptance criteria: at least one per requirement, ID AC-<requirement number>.<n>, for example AC-001.1.
   Use Given/When/Then for behaviour. Use one verifiable statement for non-functional criteria (performance, security, compatibility).
-  Every criterion can be decided by an automated test, or is marked "(manual)" with the reason. Manual criteria go into playbook.md in verify.
+  Every criterion can be decided by an automated test, or is marked "(manual)" with the reason. Manual criteria become manual check items in verification.md.
 Example:
 ### REQ-001 – Sign in with company SSO
 
@@ -78,7 +78,7 @@ Example:
 ## Security considerations
 
 <!--
-Findings of the security research in researches.md: section "refine / security" (requirement level: data that needs protection, roles and permissions, abuse cases), or in the bugfix profile section "diagnose / security" (code level: whether the bug is a vulnerability and what the fix touches). Link each finding to the requirement or criterion that handles it. If there are none, write "None identified." with the reason.
+Findings of the security research in research.md: section "research / security" (requirement level: data that needs protection, roles and permissions, abuse cases), or in the bugfix profile the root cause and affected code in diagnosis.md (code level: whether the bug is a vulnerability and what the fix touches). Link each finding to the requirement or criterion that handles it. If there are none, write "None identified." with the reason.
 Example:
 - Tokens from the identity provider are secrets and must never be logged → REQ-004
 -->
@@ -116,7 +116,7 @@ Example:
 ## Decisions
 
 <!--
-Questions answered during refine. Keep the Q-ID, so the history of the spec stays traceable.
+Questions answered before the spec was finished (Refine in feature, Reproduce/Root Cause in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
 Example:
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release? → Entra ID only; Okta is out of scope. (product owner, 2026-10-17)
 -->

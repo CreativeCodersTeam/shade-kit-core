@@ -8,7 +8,7 @@ How to fill this template:
 - Findings: ID F-nnn, stable and never renumbered, with severity, file and line, description, and status.
   - Severity: blocker | major | minor | note.
   - Status: open | fixed | accepted. A finding is accepted only with a reason and after the human agreed. Only an open blocker keeps the loop going.
-- Commands: the build, test, and lint commands that were used, so verify runs the same ones.
+- Commands: the build, test, and lint commands that were used, taken from the quality commands in plan.md.
 -->
 
 Feature: `{{feature-id}}`

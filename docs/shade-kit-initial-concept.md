@@ -4,9 +4,9 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27 |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md` |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
-| Labels | **Decided**: confirmed in the interview of 2026-11-27 or kept from SHADE Kit v1 on purpose. **Proposed**: a default chosen when this document was written, not confirmed yet. |
+| Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
 ## 1. Purpose
 
@@ -40,7 +40,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 |---|---|---|
 | `install [--agent claude\|copilot\|codex]` | Installs the kit's skills at user level for the detected agents, or for one agent, through each agent's own plugin/marketplace CLI. | Decided |
 | `update` | Moves the installed skills to the version that matches the CLI. | Decided |
-| `init` | Initialises the git repository of the current directory: creates `.shadekit/` with `config.json`, `templates/`, and `features/`. | Decided |
+| `init` | Initialises the git repository of the current directory: creates `.shadekit/` at the repository root with `config.json`, `.gitignore`, `templates/`, `features/`, and `discussions/`, and writes a managed section into `AGENTS.md` and `CLAUDE.md` (section 6.1). Idempotent: adds what is missing, never overwrites team-owned files, refreshes only its managed section. Never runs `git init`. | Decided (spec `cli-init-command`) |
 | `feature new --source <text\|file\|issue-url> [--title <t>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged. For an issue URL, `gh` reads the issue (title, body, comments). | Decided |
 | `feature list` / `current` / `show <id>` / `set <id>` | Lists features, resolves the current one, shows one, sets the local pointer. | Decided |
 | `feature drop <id>` | Deletes an unwanted feature folder. | Proposed |
@@ -50,7 +50,8 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 | `phase advance <spec\|implement\|done>` | Moves the feature to the next phase if the preconditions hold (section 4.4), and records the transition (with approval where required) in the history. | Proposed |
 | `version` | Version of the CLI and of the CLI contract the skills check. | Proposed |
 
-- Every agent-facing command takes `--json` and writes one envelope `{ ok, data, warnings, error }`. On a failure, `error` holds `code` and `message`. **Proposed.**
+- Every agent-facing command takes `--json` and writes exactly one envelope `{ ok, data, warnings, error }` to stdout and nothing else. Field names are camelCase. `warnings` is always an array of `{ code, message }` (possibly empty). On success `error` is `null`; on a failure `ok` is `false`, `data` is `null`, and `error` holds `code` (kebab-case, for example `not-a-git-repo`) and `message`. **Decided** (spec `cli-init-command`, §6.5).
+- Exit codes: `0` success (also with warnings), `1` domain or IO error, `2` usage error (error code `usage-error`, for example an unknown option). **Decided** (spec `cli-init-command`).
 - "Who" is always the git user (`user.name`, `user.email`). **Decided** (kept from v1).
 
 ### 3.2 Skills
@@ -128,7 +129,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 **Done – both profiles** (**Decided**)
 
-1. DoD check of `checks/dod.md`.
+1. DoD check of `checks/definition-of-done.md`.
 2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them.
 3. Approval by the human.
 4. Optional report (section 6.4).
@@ -139,9 +140,9 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 | Transition | Gate | Approval | Who runs it |
 |---|---|---|---|
 | New → Spec | none | no | The first Spec step skill (`/shade-kit-research` or `/shade-kit-reproduce`) |
-| Spec → Implement | DoR (`checks/dor.md`) | yes | `/shade-kit-plan`, before it plans |
+| Spec → Implement | DoR (`checks/definition-of-ready.md`) | yes | `/shade-kit-plan`, before it plans |
 | Plan approval (inside Implement) | – | yes | `/shade-kit-plan`, after it planned |
-| Implement → Done | DoD (`checks/dod.md`) + manual verification | yes | `/shade-kit-done` |
+| Implement → Done | DoD (`checks/definition-of-done.md`) + manual verification | yes | `/shade-kit-done` |
 
 **Decided.** Gates are fixed; there is no `gates.json`. A "no" leaves the feature in its phase; the skill names the gaps and ends.
 
@@ -167,7 +168,7 @@ The branch wins over the pointer. **Decided.** `feature new` suggests the branch
 
 ## 5. Checklists
 
-The checklist skill copies the template from `.shadekit/templates/checks/` into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate. Items condensed from v1; the team can edit the templates. **Proposed.**
+The checklist skill copies the template from `.shadekit/templates/checks/` (`definition-of-ready.md`, `definition-of-done.md`) into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate. Items condensed from v1; the team can edit the templates. **Proposed.** The template names `definition-of-ready.md` / `definition-of-done.md`: **Decided** (spec `cli-init-command`).
 
 | ID | Definition of Ready (gate into Implement) |
 |---|---|
@@ -197,31 +198,37 @@ The checklist skill copies the template from `.shadekit/templates/checks/` into 
 ### 6.1 Repository layout
 
 ```text
-.shadekit/
-├── config.json
-├── templates/                  # team-owned copies of the shipped templates
-│   ├── spec.md, research.md, diagnosis.md, plan.md, review.md,
-│   ├── verification.md, report.md, discussion.md
-│   └── checks/dor.md, checks/dod.md
-├── discussions/                # discuss notes without a current feature
-└── features/
-    ├── current-feature.json    # local pointer, gitignored
-    └── <feature-id>/
-        ├── feature.json        # state (written only by the CLI)
-        ├── request.md          # source content, unchanged (CLI)
-        ├── discussions/        # discuss notes of this feature
-        ├── research.md         # feature: Research
-        ├── diagnosis.md        # bugfix: Reproduce, Root Cause
-        ├── spec.md             # Create Spec
-        ├── plan.md             # Create Dev Plan (incl. tasks, coverage matrix, deviations)
-        ├── review.md           # Implement Dev Plan: review rounds and findings
-        ├── verification.md     # Implement Dev Plan: results + manual check items
-        ├── checks/dor.md       # DoR record
-        ├── checks/dod.md       # DoD record
-        └── report.md           # optional, Done
+<repo-root>/
+├── AGENTS.md                   # managed section (init)
+├── CLAUDE.md                   # managed section, or only "@AGENTS.md" when init created it
+└── .shadekit/
+    ├── .gitignore              # features/current-feature.json (init)
+    ├── config.json
+    ├── templates/              # team-owned copies of the shipped templates
+    │   ├── spec.md, research.md, diagnosis.md, plan.md, review.md,
+    │   ├── verification.md, report.md, discussion.md
+    │   └── checks/definition-of-ready.md, checks/definition-of-done.md
+    ├── discussions/            # discuss notes without a current feature (.gitkeep from init)
+    └── features/               # (.gitkeep from init)
+        ├── current-feature.json            # local pointer, gitignored
+        └── <feature-id>/
+            ├── feature.json                # state (written only by the CLI)
+            ├── request.md                  # source content, unchanged (CLI)
+            ├── discussions/                # discuss notes of this feature
+            ├── research.md                 # feature: Research
+            ├── diagnosis.md                # bugfix: Reproduce, Root Cause
+            ├── spec.md                     # Create Spec
+            ├── plan.md                     # Create Dev Plan (incl. tasks, coverage matrix, deviations)
+            ├── review.md                   # Implement Dev Plan: review rounds and findings
+            ├── verification.md             # Implement Dev Plan: results + manual check items
+            ├── checks/definition-of-ready.md   # DoR record
+            ├── checks/definition-of-done.md    # DoD record
+            └── report.md                   # optional, Done
 ```
 
 Artifact set: **Decided** ("compact"). Everything in `.shadekit/` except the pointer is committed with the code.
+
+`init` creates the `.shadekit/` structure above at the repository root (`git rev-parse --show-toplevel`), including `.shadekit/.gitignore` with the single entry `features/current-feature.json`, `features/.gitkeep`, and `discussions/.gitkeep`. The templates are copied byte for byte from the templates shipped with the CLI, placeholders such as `{{feature-id}}` unchanged. Files it creates are UTF-8 without BOM with LF line endings. It also writes the managed section between `<!-- shade-kit:begin -->` and `<!-- shade-kit:end -->` into `AGENTS.md` (created if missing) and into an existing `CLAUDE.md` that does not import `@AGENTS.md`; a missing `CLAUDE.md` is created with the single line `@AGENTS.md`. The section says that the kit is in use, points to `shade-kit status`, and repeats P2 and P5. **Decided** (spec `cli-init-command`).
 
 Feature ids (kept from v1, **Decided**): `<tracker-prefix>-<issue-number>-<slug>` for an issue (`gh-142-login-sso`), otherwise `<yyyymmdd>-<hhmm>-<slug>`. No sequential numbers, so parallel branches do not collide.
 
@@ -245,11 +252,12 @@ Optional `report.md` at Done: requirements → tests → results, check results,
   "defaultProfile": "feature",
   "trackers": { "github.com": "gh" },
   "report": "ask",
-  "coverageThreshold": null
+  "coverageThreshold": null,
+  "initializedWith": "1.2.0"
 }
 ```
 
-**Proposed.**
+`init` writes these fields and default values when it creates the file, indented with 2 spaces and ending with a newline. `initializedWith` is the CLI version as SemVer without build metadata (`"1.2.0"`, not `"1.2.0+abc123"`); it is written once and never changed. `init` never reads, validates, or changes an existing `config.json`. **Decided** (spec `cli-init-command`). The meaning of the other fields stays **Proposed**.
 
 ### 6.6 `feature.json`
 
@@ -293,7 +301,10 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. Field 
 
 - Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
-- Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.
 - Whether Reproduce and Root Cause stay two steps or become one Diagnose step.
-- Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here).
+- Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here). The checklist templates use the actor-neutral wording "is copied into the feature folder" until this is decided.
 - Exact command, skill, and field names (marked **Proposed** above).
+
+Resolved:
+
+- ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.

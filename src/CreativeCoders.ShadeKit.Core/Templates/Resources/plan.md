@@ -3,10 +3,10 @@
 <!--
 How to fill this template:
 - Replace every {{placeholder}} and remove every guidance comment like this one.
-- Describe HOW the spec is built and WHY this way. The order of work and the requirement → test mapping belong in tasks.md.
-- Take facts from the code base and researches.md. Mark anything that could not be verified as "unverified" and list it under "Risks".
+- Describe HOW the spec is built and WHY this way. The order of work belongs in "Tasks", the requirement → test mapping in "Coverage matrix".
+- Take facts from the code base, research.md (feature), and diagnosis.md (bugfix). Mark anything that could not be verified as "unverified" and list it under "Risks".
 - Reference requirements by their REQ IDs from spec.md.
-- Profile bugfix (short plan): fill only Summary (the chosen fix option and why, with a link to diagnosis.md), Test strategy, Risks, and Deviations. Every other section says "n/a in bugfix".
+- Profile bugfix (short plan): fill only Summary (the chosen fix option and why, with a link to diagnosis.md), Test strategy, Tasks (T-001 is always the regression test), Coverage matrix, Risks, and Deviations. Every other section says "n/a in bugfix".
 -->
 
 Feature: `{{feature-id}}`
@@ -77,16 +77,16 @@ Example:
 ## Test strategy
 
 <!--
-How the requirements are proven. The human approves the quality commands together with the plan; implement and verify run them and record what actually ran in review.md and verification.md.
+How the requirements are proven. The human approves the quality commands together with the plan; Implement Dev Plan runs them and records what actually ran in review.md and verification.md.
 Coverage is always measured. If config.json sets coverageThreshold, the value must reach it.
-Criteria marked "(manual)" in spec.md are tested through playbook.md.
+Criteria marked "(manual)" in spec.md become manual check items in verification.md.
 -->
 
 | Level | Scope | Location |
 |---|---|---|
 | unit | {{what is tested at this level}} | {{test project or path}} |
 | integration | {{what is tested at this level \| n/a}} | {{test project or path}} |
-| manual | Criteria marked "(manual)" in spec.md | `playbook.md` |
+| manual | Criteria marked "(manual)" in spec.md | manual check items in `verification.md` |
 
 Quality commands:
 
@@ -96,6 +96,41 @@ Quality commands:
 | Test | `{{test command}}` |
 | Lint | `{{lint command}}` |
 | Coverage | `{{coverage command}}` |
+
+## Tasks
+
+<!--
+The order of work. One checkbox per task, ID T-nnn, stable and never renumbered.
+- Requirements: the REQ IDs the task serves.
+- Depends on: the T-IDs that must be done first, or "none".
+- Proving tests: every test the task writes, with the AC IDs it proves.
+Implement checks a task off when its code and proving tests are done and green. A task that is not done at the end keeps its open checkbox and gets "Not done: <reason>"; the human decides whether to accept the reason.
+Profile bugfix: T-001 is always the regression test. It is written first and must be seen failing for the diagnosed reason.
+Example:
+- [ ] **T-001** Refresh the access token in SsoClient before it expires
+  - Requirements: REQ-002
+  - Depends on: none
+  - Proving tests: `SsoClientTests.Call_TokenExpiresWithin60Seconds_RefreshesFirst` → AC-002.1
+-->
+
+- [ ] **T-001** {{task}}
+  - Requirements: {{REQ-nnn}}
+  - Depends on: {{T-nnn | none}}
+  - Proving tests: {{test}} → {{AC-nnn.n}}
+
+## Coverage matrix
+
+<!--
+Every acceptance criterion of spec.md that is not removed, with the tests that prove it and the tasks that write them.
+A criterion marked "(manual)" in spec.md has no test; it says "yes" in Manual and becomes a manual check item in verification.md.
+Example:
+| AC-001.1 | `SsoLoginTests.SignIn_ValidAccount_ShowsDashboard` | T-002 | no |
+| AC-001.2 | – | – | yes |
+-->
+
+| Acceptance criterion | Tests | Tasks | Manual |
+|---|---|---|---|
+| {{AC-nnn.n}} | {{test names \| –}} | {{T-nnn \| –}} | {{no \| yes}} |
 
 ## Migration and rollout
 

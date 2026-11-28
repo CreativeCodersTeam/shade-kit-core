@@ -23,4 +23,8 @@
       <ProjectReference Include="..\CreativeCoders.ShadeKit.Core\CreativeCoders.ShadeKit.Core.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <InternalsVisibleTo Include="CreativeCoders.ShadeKit.Cli.IntegrationTests" />
+    </ItemGroup>
+
 </Project>
