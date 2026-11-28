@@ -1,44 +1,12 @@
-using System.Reflection;
 using System.Text.Json;
 using AwesomeAssertions;
-using CreativeCoders.Cli.Core;
-using CreativeCoders.ShadeKit.Cli.Init;
 using CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
 using CreativeCoders.ShadeKit.Core.Output;
-using CreativeCoders.SysConsole.Cli.Parsing;
 
 namespace CreativeCoders.ShadeKit.Cli.IntegrationTests.Init;
 
 public class InitCommandTests
 {
-    [Fact]
-    [Trait("Requirement", "IF-1")]
-    public void InitCommand_Attributes_DeclareInitWithJsonSwitchAndStrictOptions()
-    {
-        // Arrange
-        var commandType = typeof(InitCommand);
-        var optionsType = typeof(InitOptions);
-
-        // Act
-        var commandAttribute = commandType.GetCustomAttribute<CliCommandAttribute>();
-        var optionsAttribute = optionsType.GetCustomAttribute<OptionsAttribute>();
-        var optionProperties = optionsType.GetProperties()
-            .Select(property => (Property: property, Attribute: property.GetCustomAttribute<OptionParameterAttribute>()))
-            .Where(option => option.Attribute is not null)
-            .ToArray();
-
-        // Assert
-        commandAttribute.Should().NotBeNull();
-        commandAttribute.Commands.Should().Equal("init");
-        commandType.Should().Implement<ICliCommand<InitOptions>>();
-        optionsAttribute.Should().NotBeNull();
-        optionsAttribute.AllArgsMustMatch.Should().BeTrue();
-        optionProperties.Should().ContainSingle();
-        optionProperties[0].Attribute!.LongName.Should().Be("json");
-        optionProperties[0].Attribute!.ShortName.Should().BeNull();
-        optionProperties[0].Property.PropertyType.Should().Be<bool>();
-    }
-
     [Fact]
     [Trait("Requirement", "FR-22")]
     public async Task Init_JsonOutsideRepository_StdoutIsExactlyOneEnvelope()

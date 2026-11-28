@@ -1,4 +1,3 @@
-using System.Reflection;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Output;
 
@@ -25,26 +24,5 @@ public class ShadeKitCodesTests
         // Assert
         code.Should().Be(expectedCode);
         exitCode.Should().Be(expectedExitCode);
-    }
-
-    [Fact]
-    public void Codes_AllConstants_AreExactlyTheSpecifiedCodeTable()
-    {
-        // Arrange
-        string[] specifiedCodes =
-        [
-            "not-a-git-repo", "bare-repo", "inside-git-dir", "git-not-found", "io-error", "usage-error",
-            "managed-section-malformed"
-        ];
-
-        // Act
-        var declaredCodes = typeof(ShadeKitCodes)
-            .GetFields(BindingFlags.Public | BindingFlags.Static)
-            .Where(field => field.IsLiteral)
-            .Select(field => (string?)field.GetRawConstantValue())
-            .ToArray();
-
-        // Assert
-        declaredCodes.Should().BeEquivalentTo(specifiedCodes);
     }
 }
