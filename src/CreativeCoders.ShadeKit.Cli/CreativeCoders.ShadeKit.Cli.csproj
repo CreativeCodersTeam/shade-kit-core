@@ -19,4 +19,8 @@
         <PackageReference Include="CreativeCoders.SysConsole.Core" />
     </ItemGroup>
 
+    <ItemGroup>
+      <ProjectReference Include="..\CreativeCoders.ShadeKit.Core\CreativeCoders.ShadeKit.Core.csproj" />
+    </ItemGroup>
+
 </Project>
