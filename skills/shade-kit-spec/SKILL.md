@@ -15,7 +15,7 @@ later runs.
 
 ## When to run
 
-- Profile: `feature` (MVP). TODO: `bugfix` (requirements from `diagnosis.md`; at least one acceptance
+- Profile: `feature` (MVP). TODO: `bugfix` (requirements from `diagnosis.md` written by `shade-kit-diagnose-bug`; at least one acceptance
   criterion per requirement says the reproduction no longer shows the bug).
 - Phase: `spec`. Can run again.
 
@@ -68,4 +68,5 @@ later runs.
 
 ## End
 
-Name the next skills: `/shade-kit-refine`, `/shade-kit-spec` (update), `/shade-kit-plan`.
+Name the next skills: `/shade-kit-refine` (profile `feature`) or `/shade-kit-diagnose-bug` (profile `bugfix`),
+`/shade-kit-spec` (update), `/shade-kit-plan`.

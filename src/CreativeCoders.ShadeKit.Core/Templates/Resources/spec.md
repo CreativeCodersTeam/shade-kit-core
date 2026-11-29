@@ -116,7 +116,7 @@ Example:
 ## Decisions
 
 <!--
-Questions answered before the spec was finished (Refine in feature, Reproduce/Root Cause in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
+Questions answered before the spec was finished (Refine in feature, Diagnose Bug in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
 Example:
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release? → Entra ID only; Okta is out of scope. (product owner, 2026-10-17)
 -->

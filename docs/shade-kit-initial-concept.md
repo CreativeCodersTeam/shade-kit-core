@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md` |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -64,8 +64,7 @@ One skill per step (**Decided**). Skill names below are **Proposed**.
 | `shade-kit-new` | Create a feature from text, a file, an issue URL, or discussion notes | New |
 | `shade-kit-research` | Research (feature) | Spec |
 | `shade-kit-refine` | Refine (feature) | Spec |
-| `shade-kit-reproduce` | Reproduce (bugfix) | Spec |
-| `shade-kit-root-cause` | Root cause (bugfix) | Spec |
+| `shade-kit-diagnose-bug` | Diagnose bug (bugfix) | Spec |
 | `shade-kit-spec` | Create spec (both profiles) | Spec |
 | `shade-kit-plan` | Create dev plan, then plan approval | Implement |
 | `shade-kit-implement` | Implement dev plan | Implement |
@@ -97,7 +96,7 @@ stateDiagram-v2
 | Phase | `feature` profile | `bugfix` profile |
 |---|---|---|
 | New | Feature created, `request.md` written | same |
-| Spec | Research → Refine → Create Spec | Reproduce → Root Cause → Create Spec |
+| Spec | Research → Refine → Create Spec | Diagnose Bug → Create Spec |
 | Implement | Create Dev Plan → (plan approval) → Implement Dev Plan | same; the regression test comes first |
 | Done | Closed | same |
 
@@ -113,9 +112,8 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 **Spec – `bugfix`** (**Decided**)
 
-1. **Reproduce** – a reliable way to trigger the bug: steps, environment, observed vs. expected behaviour. If it cannot be reproduced, the skill stops and asks for more information instead of guessing.
-2. **Root Cause** – from the symptom to the cause in the code, with file and line evidence; causes ruled out are named. Output: `diagnosis.md` (with affected code and fix options).
-3. **Create Spec** – the expected behaviour as requirements; at least one acceptance criterion per requirement says that the reproduction no longer shows the bug.
+1. **Diagnose Bug** (step `diagnose-bug`) – one step in two parts. First reproduce: a reliable way to trigger the bug, with steps, environment, and observed vs. expected behaviour. If it cannot be reproduced, the skill stops and asks for more information instead of guessing. Then root cause: from the symptom to the cause in the code, with file and line evidence; causes ruled out are named. Output: `diagnosis.md` (with affected code and fix options). Can run again; `diagnosis.md` is updated in place.
+2. **Create Spec** – the expected behaviour as requirements; at least one acceptance criterion per requirement says that the reproduction no longer shows the bug.
 
 **Implement – both profiles**
 
@@ -139,7 +137,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 | Transition | Gate | Approval | Who runs it |
 |---|---|---|---|
-| New → Spec | none | no | The first Spec step skill (`/shade-kit-research` or `/shade-kit-reproduce`) |
+| New → Spec | none | no | The first Spec step skill (`/shade-kit-research` or `/shade-kit-diagnose-bug`) |
 | Spec → Implement | DoR (`checks/definition-of-ready.md`) | yes | `/shade-kit-plan`, before it plans |
 | Plan approval (inside Implement) | – | yes | `/shade-kit-plan`, after it planned |
 | Implement → Done | DoD (`checks/definition-of-done.md`) + manual verification | yes | `/shade-kit-done` |
@@ -216,7 +214,7 @@ The checklist skill copies the template from `.shadekit/templates/checks/` (`def
             ├── request.md                  # source content, unchanged (CLI)
             ├── discussions/                # discuss notes of this feature
             ├── research.md                 # feature: Research
-            ├── diagnosis.md                # bugfix: Reproduce, Root Cause
+            ├── diagnosis.md                # bugfix: Diagnose Bug
             ├── spec.md                     # Create Spec
             ├── plan.md                     # Create Dev Plan (incl. tasks, coverage matrix, deviations)
             ├── review.md                   # Implement Dev Plan: review rounds and findings
@@ -301,10 +299,10 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. Field 
 
 - Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
-- Whether Reproduce and Root Cause stay two steps or become one Diagnose step.
 - Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here). The checklist templates use the actor-neutral wording "is copied into the feature folder" until this is decided.
 - Exact command, skill, and field names (marked **Proposed** above).
 
 Resolved:
 
 - ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.
+- ~~Whether Reproduce and Root Cause stay two steps or become one Diagnose step.~~ Resolved on 2026-11-29: one step, Diagnose Bug (step `diagnose-bug`, skill `shade-kit-diagnose-bug`), see sections 3.2 and 4.2.
