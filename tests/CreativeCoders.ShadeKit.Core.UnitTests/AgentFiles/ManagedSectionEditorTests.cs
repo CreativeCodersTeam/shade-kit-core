@@ -13,7 +13,7 @@ public class ManagedSectionEditorTests
 
     private static readonly string CrLfSection = ManagedSection.Text.Replace("\n", "\r\n", StringComparison.Ordinal);
 
-    public static TheoryData<string, ManagedSectionChange, string?> OneMarkerPairCases => new()
+    public static TheoryData<string, ManagedSectionChange, string?> OneMarkerPairCases => new TheoryData<string, ManagedSectionChange, string?>()
     {
         // Different content between the markers: only the marker span changes.
         {
@@ -47,7 +47,7 @@ public class ManagedSectionEditorTests
         }
     };
 
-    public static TheoryData<string, string> NoMarkersCases => new()
+    public static TheoryData<string, string> NoMarkersCases => new TheoryData<string, string>()
     {
         // File ends with a line break.
         { "# Title\n", "# Title\n\n" + LfSection + "\n" },
@@ -59,7 +59,7 @@ public class ManagedSectionEditorTests
         { "A\r\nB\n", "A\r\nB\n\n" + LfSection + "\n" }
     };
 
-    public static TheoryData<string, ManagedSectionChange, string?> CrLfCases => new()
+    public static TheoryData<string, ManagedSectionChange, string?> CrLfCases => new TheoryData<string, ManagedSectionChange, string?>()
     {
         // Replace: the section is written in CRLF.
         {

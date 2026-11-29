@@ -52,19 +52,8 @@ internal static class InitTextRenderer
 
         foreach (var entry in data.Entries)
         {
-            console.MarkupLine($"  {ToText(entry.Result),-ResultColumnWidth}  {Markup.Escape(entry.Path)}");
+            var result = ShadeKitJson.ToOutputName(entry.Result);
+            console.MarkupLine($"  {result,-ResultColumnWidth}  {Markup.Escape(entry.Path)}");
         }
-    }
-
-    private static string ToText(EntryResult result)
-    {
-        return result switch
-        {
-            EntryResult.Created => "created",
-            EntryResult.Skipped => "skipped",
-            EntryResult.Updated => "updated",
-            EntryResult.Unchanged => "unchanged",
-            _ => throw new ArgumentOutOfRangeException(nameof(result), result, "Unknown entry result.")
-        };
     }
 }

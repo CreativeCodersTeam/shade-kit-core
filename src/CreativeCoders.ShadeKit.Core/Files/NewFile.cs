@@ -1,6 +1,6 @@
 using System.IO.Abstractions;
 
-namespace CreativeCoders.ShadeKit.Core.Init;
+namespace CreativeCoders.ShadeKit.Core.Files;
 
 /// <summary>
 /// Creates files that must not exist yet and removes them again if their content cannot be written completely.

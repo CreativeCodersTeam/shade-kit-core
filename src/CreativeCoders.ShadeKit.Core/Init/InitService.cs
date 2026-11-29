@@ -1,5 +1,5 @@
 using System.IO.Abstractions;
-using CreativeCoders.ShadeKit.Core.AgentFiles;
+using CreativeCoders.ShadeKit.Core.Files;
 using CreativeCoders.ShadeKit.Core.Git;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
@@ -28,10 +28,6 @@ namespace CreativeCoders.ShadeKit.Core.Init;
 public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplateSource templates)
 {
     private readonly RepositoryLocator _locator = new RepositoryLocator(git);
-
-    private readonly ShadeKitStructureWriter _structureWriter = new ShadeKitStructureWriter(fileSystem);
-
-    private readonly AgentFilesWriter _agentFilesWriter = new AgentFilesWriter(fileSystem);
 
     /// <summary>
     /// Runs <c>init</c> for the repository that contains the start directory of the specified request.
@@ -62,14 +58,16 @@ public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplat
             return Envelope<InitData>.Failure(location.Error!, []);
         }
 
+        var files = new RepositoryFiles(fileSystem, root);
         var entries = new List<InitEntry>();
         var warnings = new List<ShadeKitWarning>();
 
         try
         {
-            entries.AddRange(_structureWriter.Write(root, templates.GetTemplates(), request.CliInformationalVersion));
-            AddAgentFile(_agentFilesWriter.WriteAgentsMd(root));
-            AddAgentFile(_agentFilesWriter.WriteClaudeMd(root));
+            entries.AddRange(ShadeKitStructureWriter.Write(files, templates.GetTemplates(),
+                request.CliInformationalVersion));
+            AddAgentFile(AgentFilesWriter.WriteAgentsMd(files));
+            AddAgentFile(AgentFilesWriter.WriteClaudeMd(files));
         }
         catch (FileOperationException exception)
         {

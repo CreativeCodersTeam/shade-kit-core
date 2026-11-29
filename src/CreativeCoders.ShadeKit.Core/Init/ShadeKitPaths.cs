@@ -1,3 +1,4 @@
+using CreativeCoders.ShadeKit.Core.Files;
 using CreativeCoders.ShadeKit.Core.Templates;
 
 namespace CreativeCoders.ShadeKit.Core.Init;
@@ -38,8 +39,6 @@ internal static class ShadeKitPaths
 
     private const string TemplatesDirectory = ShadeKitDirectory + "/templates/";
 
-    private const char RelativeSeparator = '/';
-
     /// <summary>
     /// Gets the path of the specified template inside <c>.shadekit/templates/</c>.
     /// </summary>
@@ -54,12 +53,12 @@ internal static class ShadeKitPaths
     }
 
     /// <summary>
-    /// Resolves the specified relative path to a full path below the specified repository root.
+    /// Resolves the specified path of the <c>.shadekit/</c> structure to a full path below the specified repository
+    /// root.
     /// </summary>
     /// <remarks>
-    /// The path is normalised before the checks, so <c>..</c> segments cannot move it out of the root, and a
-    /// template path cannot move out of <c>.shadekit/templates/</c>. Symbolic links are not resolved here;
-    /// <see cref="RepositoryLinkGuard" /> checks where they lead before a path is read or written.
+    /// The path is resolved with <see cref="RepositoryPath.Resolve" />, so it cannot move out of the root; in addition,
+    /// a template path cannot move out of <c>.shadekit/templates/</c>.
     /// </remarks>
     /// <param name="root">The absolute path of the repository root.</param>
     /// <param name="relativePath">The path relative to <paramref name="root" />, with <c>/</c> as separator.</param>
@@ -73,52 +72,15 @@ internal static class ShadeKitPaths
     /// </exception>
     public static string Resolve(string root, string relativePath)
     {
-        ArgumentNullException.ThrowIfNull(root);
-        ArgumentNullException.ThrowIfNull(relativePath);
-
-        var fullRoot = Path.GetFullPath(root);
-        var fullPath = ToFullPath(fullRoot, relativePath);
-
-        if (!IsBelow(fullRoot, fullPath))
-        {
-            throw new InvalidOperationException(
-                $"The path '{relativePath}' leaves the repository root '{fullRoot}'.");
-        }
+        var fullPath = RepositoryPath.Resolve(root, relativePath);
 
         if (relativePath.StartsWith(TemplatesDirectory, StringComparison.Ordinal)
-            && !IsBelow(ToFullPath(fullRoot, TemplatesDirectory), fullPath))
+            && !RepositoryPath.IsBelow(RepositoryPath.Resolve(root, TemplatesDirectory), fullPath))
         {
             throw new InvalidOperationException(
                 $"The template path '{relativePath}' leaves the directory '{TemplatesDirectory}'.");
         }
 
         return fullPath;
-    }
-
-    private static string ToFullPath(string fullRoot, string relativePath)
-    {
-        var platformPath = relativePath.Replace(RelativeSeparator, Path.DirectorySeparatorChar);
-
-        return Path.GetFullPath(Path.Combine(fullRoot, platformPath));
-    }
-
-    /// <summary>
-    /// Determines whether the specified full path lies below the specified full directory path.
-    /// </summary>
-    /// <remarks>The comparison is lexical; symbolic links are not resolved.</remarks>
-    /// <param name="fullDirectory">The normalised full path of the directory.</param>
-    /// <param name="fullPath">The normalised full path to check.</param>
-    /// <returns>
-    /// <see langword="true" /> if <paramref name="fullPath" /> is inside <paramref name="fullDirectory" /> and not the
-    /// directory itself; otherwise, <see langword="false" />.
-    /// </returns>
-    internal static bool IsBelow(string fullDirectory, string fullPath)
-    {
-        var relative = Path.GetRelativePath(fullDirectory, fullPath);
-
-        return relative != "."
-               && relative != ".."
-               && !relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal)
-               && !Path.IsPathRooted(relative);
     }
 }

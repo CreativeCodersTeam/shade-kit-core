@@ -1,8 +1,8 @@
 using System.IO.Abstractions.TestingHelpers;
 using AwesomeAssertions;
-using CreativeCoders.ShadeKit.Core.Init;
+using CreativeCoders.ShadeKit.Core.Files;
 
-namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
+namespace CreativeCoders.ShadeKit.Core.UnitTests.Files;
 
 // MockFileSystem resolves a relative link target against its current directory when it creates the link, so every
 // link in these tests uses an absolute target.
@@ -198,6 +198,6 @@ public class RepositoryLinkGuardTests
 
     private static string FullPath(string relativePath)
     {
-        return ShadeKitPaths.Resolve(Root, relativePath);
+        return RepositoryPath.Resolve(Root, relativePath);
     }
 }

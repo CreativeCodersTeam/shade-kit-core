@@ -1,12 +1,12 @@
 using System.IO.Abstractions;
 
-namespace CreativeCoders.ShadeKit.Core.Init;
+namespace CreativeCoders.ShadeKit.Core.Files;
 
 /// <summary>
 /// Reads and writes files below one repository root by their root-relative paths.
 /// </summary>
 /// <remarks>
-/// Every path is resolved with <see cref="ShadeKitPaths.Resolve" />. Before a file is read, created, or written, the
+/// Every path is resolved with <see cref="RepositoryPath.Resolve" />. Before a file is read, created, or written, the
 /// symbolic links on its way are checked with <see cref="RepositoryLinkGuard" />, so a link that leads outside the root
 /// is never followed; the existence checks do not check links. Every <see cref="IOException" /> or
 /// <see cref="UnauthorizedAccessException" />, including a link that leads outside the root, is rethrown as a
@@ -17,8 +17,6 @@ internal sealed class RepositoryFiles
     private readonly IFileSystem _fileSystem;
 
     private readonly RepositoryLinkGuard _linkGuard;
-
-    private readonly string _root;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="RepositoryFiles" /> class for the specified repository root.
@@ -35,8 +33,13 @@ internal sealed class RepositoryFiles
 
         _fileSystem = fileSystem;
         _linkGuard = new RepositoryLinkGuard(fileSystem);
-        _root = root;
+        Root = root;
     }
+
+    /// <summary>
+    /// Gets the absolute path of the repository root.
+    /// </summary>
+    public string Root { get; }
 
     /// <summary>
     /// Determines whether a file exists at the specified path.
@@ -117,7 +120,7 @@ internal sealed class RepositoryFiles
 
     private string Resolve(string relativePath)
     {
-        return ShadeKitPaths.Resolve(_root, relativePath);
+        return RepositoryPath.Resolve(Root, relativePath);
     }
 
     private void Run(string relativePath, Action<string> operation)
@@ -136,7 +139,7 @@ internal sealed class RepositoryFiles
 
         try
         {
-            _linkGuard.EnsureInsideRoot(_root, fullPath);
+            _linkGuard.EnsureInsideRoot(Root, fullPath);
 
             return operation(fullPath);
         }

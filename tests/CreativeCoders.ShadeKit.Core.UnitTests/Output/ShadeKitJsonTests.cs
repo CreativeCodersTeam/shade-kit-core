@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Output;
@@ -121,6 +122,46 @@ public class ShadeKitJsonTests
 
         // Assert
         json.Should().Be("\"lone\\uFFFDx\"\n");
+    }
+
+    [Fact]
+    public void ToOutputName_EveryEntryResult_EqualsJsonName()
+    {
+        // Arrange
+        var values = Enum.GetValues<EntryResult>();
+
+        // Act
+        var names = values.Select(value => ShadeKitJson.ToOutputName(value)).ToArray();
+
+        // Assert
+        names.Should().Equal(values.Select(value => ShadeKitJson.Serialize(value).TrimEnd('\n').Trim('"')));
+        names.Should().Equal("created", "skipped", "updated", "unchanged");
+    }
+
+    [Fact]
+    public void ToOutputName_MultiWordEnum_ReturnsCamelCaseName()
+    {
+        // Arrange
+        const SampleKind value = SampleKind.MultiWordValue;
+
+        // Act
+        var name = ShadeKitJson.ToOutputName(value);
+
+        // Assert
+        name.Should().Be("multiWordValue");
+    }
+
+    [Fact]
+    public void ToOutputName_UndefinedValue_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        const SampleKind value = (SampleKind)42;
+
+        // Act
+        var act = () => ShadeKitJson.ToOutputName(value);
+
+        // Assert
+        act.Should().Throw<ArgumentOutOfRangeException>().WithParameterName("value");
     }
 
     private sealed record Outer(string Label, Inner Inner);

@@ -2,6 +2,7 @@ using System.IO.Abstractions;
 using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using AwesomeAssertions;
+using CreativeCoders.ShadeKit.Core.Files;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Templates;
 using CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
@@ -55,10 +56,10 @@ public class ShadeKitStructureWriterTests
         // Arrange
         var fileSystem = CreateEmptyRoot();
         var templates = new EmbeddedTemplateSource().GetTemplates();
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var entries = sut.Write(Root, templates, CliVersion);
+        var entries = ShadeKitStructureWriter.Write(files, templates, CliVersion);
 
         // Assert
         entries.Should().Equal(ExpectedStructurePaths.Select(path => new InitEntry(path, EntryResult.Created)));
@@ -96,10 +97,10 @@ public class ShadeKitStructureWriterTests
             fileSystem.AddFile(FullPath(path), new MockFileData(content));
         }
 
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var entries = sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var entries = ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         entries.Should().Equal(ExpectedStructurePaths.Select(path =>
@@ -121,12 +122,12 @@ public class ShadeKitStructureWriterTests
         // Arrange
         var fileSystem = CreateEmptyRoot();
         var templates = new EmbeddedTemplateSource().GetTemplates();
-        var sut = new ShadeKitStructureWriter(fileSystem);
-        sut.Write(Root, templates, CliVersion);
+        var files = new RepositoryFiles(fileSystem, Root);
+        ShadeKitStructureWriter.Write(files, templates, CliVersion);
         var before = FileSystemSnapshot.Capture(fileSystem);
 
         // Act
-        var entries = sut.Write(Root, templates, "9.9.9");
+        var entries = ShadeKitStructureWriter.Write(files, templates, "9.9.9");
 
         // Assert
         entries.Should().Equal(ExpectedStructurePaths.Select(path => new InitEntry(path, EntryResult.Skipped)));
@@ -139,10 +140,10 @@ public class ShadeKitStructureWriterTests
         // Arrange
         var fileSystem = CreateEmptyRoot();
         fileSystem.AddDirectory(FullPath(".shadekit/features/.gitkeep"));
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var entries = sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var entries = ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         entries.Should().ContainSingle(entry => entry.Result == EntryResult.Skipped)
@@ -160,10 +161,10 @@ public class ShadeKitStructureWriterTests
         // FileShare.None makes every attempt to open the file fail, so the test also proves it is never read.
         fileSystem.AddFile(FullPath(".shadekit/config.json"),
             new MockFileData(invalidConfig) { AllowedFileShare = FileShare.None });
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var act = () => ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         var entries = act.Should().NotThrow().Subject;
@@ -178,10 +179,10 @@ public class ShadeKitStructureWriterTests
     {
         // Arrange
         var fileSystem = CreateEmptyRoot();
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var entries = sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var entries = ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         entries.Should().NotBeEmpty();
@@ -218,10 +219,10 @@ public class ShadeKitStructureWriterTests
             new ShippedTemplate("spec.md", "# Spec\n"u8.ToArray()),
             new ShippedTemplate(templatePath, "evil\n"u8.ToArray())
         ];
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.Write(Root, templates, CliVersion);
+        var act = () => ShadeKitStructureWriter.Write(files, templates, CliVersion);
 
         // Assert
         act.Should().Throw<InvalidOperationException>();
@@ -237,10 +238,10 @@ public class ShadeKitStructureWriterTests
         var outsideDirectory = MockUnixSupport.Path(@"C:\outside");
         fileSystem.AddDirectory(outsideDirectory);
         fileSystem.Directory.CreateSymbolicLink(FullPath(".shadekit"), outsideDirectory);
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var act = () => ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         var exception = act.Should().Throw<FileOperationException>().Which;
@@ -263,10 +264,10 @@ public class ShadeKitStructureWriterTests
         A.CallTo(() => file.Exists(configPath)).Returns(false);
         var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(mockFileSystem));
         A.CallTo(() => fileSystem.File).Returns(file);
-        var sut = new ShadeKitStructureWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.Write(Root, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
+        var act = () => ShadeKitStructureWriter.Write(files, new EmbeddedTemplateSource().GetTemplates(), CliVersion);
 
         // Assert
         act.Should().Throw<IOException>();
@@ -277,16 +278,16 @@ public class ShadeKitStructureWriterTests
     public void Write_NullArguments_ThrowsArgumentNullException()
     {
         // Arrange
-        var sut = new ShadeKitStructureWriter(CreateEmptyRoot());
+        var files = new RepositoryFiles(CreateEmptyRoot(), Root);
         IReadOnlyList<ShippedTemplate> templates = [];
 
         // Act
-        var withoutRoot = () => sut.Write(null!, templates, CliVersion);
-        var withoutTemplates = () => sut.Write(Root, null!, CliVersion);
-        var withoutVersion = () => sut.Write(Root, templates, null!);
+        var withoutFiles = () => ShadeKitStructureWriter.Write(null!, templates, CliVersion);
+        var withoutTemplates = () => ShadeKitStructureWriter.Write(files, null!, CliVersion);
+        var withoutVersion = () => ShadeKitStructureWriter.Write(files, templates, null!);
 
         // Assert
-        withoutRoot.Should().Throw<ArgumentNullException>();
+        withoutFiles.Should().Throw<ArgumentNullException>().WithParameterName("files");
         withoutTemplates.Should().Throw<ArgumentNullException>();
         withoutVersion.Should().Throw<ArgumentNullException>();
     }

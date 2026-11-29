@@ -1,4 +1,4 @@
-namespace CreativeCoders.ShadeKit.Core.Init;
+namespace CreativeCoders.ShadeKit.Core.Files;
 
 /// <summary>
 /// Represents an IO failure of a file operation at one path below the repository root.

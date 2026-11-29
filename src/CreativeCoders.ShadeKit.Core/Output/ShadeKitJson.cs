@@ -23,6 +23,9 @@ public static class ShadeKitJson
 {
     private const string LineFeed = "\n";
 
+    // Declared before SerializerOptions, because static fields are initialized in declaration order.
+    private static readonly JsonNamingPolicy EnumNamingPolicy = JsonNamingPolicy.CamelCase;
+
     private static readonly JsonSerializerOptions SerializerOptions = CreateSerializerOptions();
 
     /// <summary>
@@ -32,6 +35,29 @@ public static class ShadeKitJson
     /// <param name="value">The value to serialize.</param>
     /// <returns>The JSON text of <paramref name="value" />, followed by a single line feed.</returns>
     public static string Serialize<T>(T value) => JsonSerializer.Serialize(value, SerializerOptions) + LineFeed;
+
+    /// <summary>
+    /// Gets the name with which the specified enumeration value is written to JSON.
+    /// </summary>
+    /// <remarks>
+    /// Text output uses this name as well, so text and JSON name a value the same way.
+    /// </remarks>
+    /// <typeparam name="TEnum">The type of the enumeration.</typeparam>
+    /// <param name="value">The enumeration value.</param>
+    /// <returns>The camelCase name of <paramref name="value" />, without quotation marks.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="value" /> is not a defined value of <typeparamref name="TEnum" />.
+    /// </exception>
+    public static string ToOutputName<TEnum>(TEnum value)
+        where TEnum : struct, Enum
+    {
+        if (!Enum.IsDefined(value))
+        {
+            throw new ArgumentOutOfRangeException(nameof(value), value, "The value is not a defined enumeration value.");
+        }
+
+        return EnumNamingPolicy.ConvertName(value.ToString());
+    }
 
     private static JsonSerializerOptions CreateSerializerOptions()
     {
@@ -46,7 +72,7 @@ public static class ShadeKitJson
             // The default follows Environment.NewLine, which is CRLF on Windows.
             NewLine = LineFeed,
             Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-            Converters = { new JsonStringEnumConverter(JsonNamingPolicy.CamelCase) }
+            Converters = { new JsonStringEnumConverter(EnumNamingPolicy) }
         };
 
         options.MakeReadOnly(populateMissingResolver: true);

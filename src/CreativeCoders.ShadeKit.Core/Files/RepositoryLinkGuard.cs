@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO.Abstractions;
 
-namespace CreativeCoders.ShadeKit.Core.Init;
+namespace CreativeCoders.ShadeKit.Core.Files;
 
 /// <summary>
 /// Checks that a path below a repository root does not lead out of the root through symbolic links.
@@ -25,7 +25,7 @@ internal sealed class RepositoryLinkGuard(IFileSystem fileSystem)
     /// </summary>
     /// <param name="root">The absolute path of the repository root.</param>
     /// <param name="fullPath">
-    /// The normalised full path below <paramref name="root" />, as <see cref="ShadeKitPaths.Resolve" /> returns it. It
+    /// The normalised full path below <paramref name="root" />, as <see cref="RepositoryPath.Resolve" /> returns it. It
     /// does not need to exist.
     /// </param>
     /// <exception cref="ArgumentNullException">
@@ -42,8 +42,8 @@ internal sealed class RepositoryLinkGuard(IFileSystem fileSystem)
         ArgumentNullException.ThrowIfNull(fullPath);
 
         var fullRoot = Path.GetFullPath(root);
-        Debug.Assert(ShadeKitPaths.IsBelow(fullRoot, fullPath),
-            "ShadeKitPaths.Resolve keeps every path below the root.");
+        Debug.Assert(RepositoryPath.IsBelow(fullRoot, fullPath),
+            "RepositoryPath.Resolve keeps every path below the root.");
 
         var remainingParts = new Queue<string>(SplitBelowRoot(fullRoot, fullPath));
         var current = fullRoot;
@@ -105,7 +105,7 @@ internal sealed class RepositoryLinkGuard(IFileSystem fileSystem)
 
     private static bool IsInsideRoot(string fullRoot, string fullPath)
     {
-        return Path.GetRelativePath(fullRoot, fullPath) == "." || ShadeKitPaths.IsBelow(fullRoot, fullPath);
+        return Path.GetRelativePath(fullRoot, fullPath) == "." || RepositoryPath.IsBelow(fullRoot, fullPath);
     }
 
     private static string[] SplitBelowRoot(string fullRoot, string fullPath)

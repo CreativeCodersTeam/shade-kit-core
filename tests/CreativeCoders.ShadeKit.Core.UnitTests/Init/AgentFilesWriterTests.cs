@@ -2,10 +2,11 @@ using System.IO.Abstractions.TestingHelpers;
 using System.Text;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.AgentFiles;
+using CreativeCoders.ShadeKit.Core.Files;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 
-namespace CreativeCoders.ShadeKit.Core.UnitTests.AgentFiles;
+namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
 
 public class AgentFilesWriterTests
 {
@@ -30,10 +31,10 @@ public class AgentFilesWriterTests
         // Arrange
         var fileSystem = new MockFileSystem();
         fileSystem.AddDirectory(Root);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(AgentsMdPath, EntryResult.Created), Warning: null));
@@ -49,10 +50,10 @@ public class AgentFilesWriterTests
         const string suffix = "\n\nKeep me.\n";
         var content = prefix + ManagedSection.BeginMarker + "\nold\n" + ManagedSection.EndMarker + suffix;
         var fileSystem = CreateRootWithAgentsMd(Utf8(content));
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(AgentsMdPath, EntryResult.Updated), Warning: null));
@@ -66,10 +67,10 @@ public class AgentFilesWriterTests
         // Arrange
         var content = Utf8("# Project\n\n" + ManagedSection.Text + "\n");
         var fileSystem = CreateRootWithAgentsMd(content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(AgentsMdPath, EntryResult.Unchanged), Warning: null));
@@ -86,10 +87,10 @@ public class AgentFilesWriterTests
     {
         // Arrange
         var fileSystem = CreateRootWithAgentsMd(Utf8(content));
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(AgentsMdPath, EntryResult.Updated), Warning: null));
@@ -108,10 +109,10 @@ public class AgentFilesWriterTests
         // Arrange
         var bytes = Utf8(content);
         var fileSystem = CreateRootWithAgentsMd(bytes);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Should().Be(new InitEntry(AgentsMdPath, EntryResult.Skipped));
@@ -129,10 +130,10 @@ public class AgentFilesWriterTests
         // Arrange
         const string text = "# Project with umlauts: äöü\n";
         var fileSystem = CreateRootWithAgentsMd([.. Utf8Bom, .. Utf8(text)]);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Updated);
@@ -147,10 +148,10 @@ public class AgentFilesWriterTests
         // Arrange
         byte[] content = [.. Utf8Bom, .. Utf8(ManagedSection.Text + "\n")];
         var fileSystem = CreateRootWithAgentsMd(content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Unchanged);
@@ -166,10 +167,10 @@ public class AgentFilesWriterTests
         const string suffix = "\r\nKeep me.\r\n";
         var content = prefix + ManagedSection.BeginMarker + "\r\nold\r\n" + ManagedSection.EndMarker + suffix;
         var fileSystem = CreateRootWithAgentsMd([.. Utf8Bom, .. Utf8(content)]);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Updated);
@@ -184,10 +185,10 @@ public class AgentFilesWriterTests
     {
         // Arrange
         var fileSystem = CreateRootWithAgentsMd(Utf8Bom);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Updated);
@@ -201,10 +202,10 @@ public class AgentFilesWriterTests
         // Arrange
         byte[] content = [.. Utf8Bom, .. Utf8("# Project\n" + ManagedSection.BeginMarker + "\n")];
         var fileSystem = CreateRootWithAgentsMd(content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteAgentsMd(Root);
+        var result = AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Skipped);
@@ -220,10 +221,10 @@ public class AgentFilesWriterTests
         // Arrange
         byte[] content = [.. Utf8("# Project\n"), 0xC3, 0x28, .. Utf8("\n")];
         var fileSystem = CreateRootWithAgentsMd(content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.WriteAgentsMd(Root);
+        var act = () => AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         act.Should().Throw<FileOperationException>()
@@ -245,10 +246,10 @@ public class AgentFilesWriterTests
         fileSystem.AddDirectory(Root);
         fileSystem.AddFile(outsideFullPath, new MockFileData(outsideContent) { LastWriteTime = FixedPastWriteTime });
         fileSystem.File.CreateSymbolicLink(AgentsMdFullPath, outsideFullPath);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.WriteAgentsMd(Root);
+        var act = () => AgentFilesWriter.WriteAgentsMd(files);
 
         // Assert
         act.Should().Throw<FileOperationException>()
@@ -259,16 +260,15 @@ public class AgentFilesWriterTests
     }
 
     [Fact]
-    public void WriteAgentsMd_NullRoot_ThrowsArgumentNullException()
+    public void WriteAgentsMd_NullFiles_ThrowsArgumentNullException()
     {
-        // Arrange
-        var sut = new AgentFilesWriter(new MockFileSystem());
+        // Arrange — no files are given
 
         // Act
-        var act = () => sut.WriteAgentsMd(null!);
+        var act = () => AgentFilesWriter.WriteAgentsMd(null!);
 
         // Assert
-        act.Should().Throw<ArgumentNullException>();
+        act.Should().Throw<ArgumentNullException>().WithParameterName("files");
     }
 
     [Fact]
@@ -278,10 +278,10 @@ public class AgentFilesWriterTests
         // Arrange
         const string content = "# Claude\n\nProject notes.\n";
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, Utf8(content));
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Updated), Warning: null));
@@ -311,10 +311,10 @@ public class AgentFilesWriterTests
     {
         // Arrange
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, Utf8(content));
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, expectedResult), Warning: null));
@@ -328,10 +328,10 @@ public class AgentFilesWriterTests
         // Arrange
         var content = Utf8("# Claude\n\n@AGENTS.md\n");
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Entry.Result.Should().Be(EntryResult.Skipped);
@@ -346,10 +346,10 @@ public class AgentFilesWriterTests
         // Arrange
         byte[] content = [.. Utf8Bom, .. Utf8("@AGENTS.md\n")];
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Skipped), Warning: null));
@@ -363,10 +363,10 @@ public class AgentFilesWriterTests
         // Arrange
         var content = Utf8("@AGENTS.md\n" + ManagedSection.BeginMarker + "\n");
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Skipped), Warning: null));
@@ -380,10 +380,10 @@ public class AgentFilesWriterTests
         // Arrange
         var content = Utf8("# Claude\n\n" + ManagedSection.Text + "\n");
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Unchanged), Warning: null));
@@ -400,10 +400,10 @@ public class AgentFilesWriterTests
         const string suffix = "\n\nKeep me.\n";
         var content = prefix + ManagedSection.BeginMarker + "\nold\n" + ManagedSection.EndMarker + suffix;
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, Utf8(content));
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Updated), Warning: null));
@@ -417,10 +417,10 @@ public class AgentFilesWriterTests
         // Arrange
         var content = Utf8("# Claude\n" + ManagedSection.EndMarker + "\n");
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Entry.Should().Be(new InitEntry(ClaudeMdPath, EntryResult.Skipped));
@@ -438,10 +438,10 @@ public class AgentFilesWriterTests
         // Arrange
         var fileSystem = new MockFileSystem();
         fileSystem.AddDirectory(Root);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var result = sut.WriteClaudeMd(Root);
+        var result = AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         result.Should().Be(new AgentFileResult(new InitEntry(ClaudeMdPath, EntryResult.Created), Warning: null));
@@ -455,10 +455,10 @@ public class AgentFilesWriterTests
         // Arrange
         byte[] content = [.. Utf8("# Claude\n"), 0xFF, .. Utf8("\n")];
         var fileSystem = CreateRootWithFile(ClaudeMdFullPath, content);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.WriteClaudeMd(Root);
+        var act = () => AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         act.Should().Throw<FileOperationException>()
@@ -479,10 +479,10 @@ public class AgentFilesWriterTests
         fileSystem.AddDirectory(Root);
         fileSystem.AddFile(outsideFullPath, new MockFileData(outsideContent) { LastWriteTime = FixedPastWriteTime });
         fileSystem.File.CreateSymbolicLink(ClaudeMdFullPath, outsideFullPath);
-        var sut = new AgentFilesWriter(fileSystem);
+        var files = new RepositoryFiles(fileSystem, Root);
 
         // Act
-        var act = () => sut.WriteClaudeMd(Root);
+        var act = () => AgentFilesWriter.WriteClaudeMd(files);
 
         // Assert
         act.Should().Throw<FileOperationException>()
@@ -493,16 +493,15 @@ public class AgentFilesWriterTests
     }
 
     [Fact]
-    public void WriteClaudeMd_NullRoot_ThrowsArgumentNullException()
+    public void WriteClaudeMd_NullFiles_ThrowsArgumentNullException()
     {
-        // Arrange
-        var sut = new AgentFilesWriter(new MockFileSystem());
+        // Arrange — no files are given
 
         // Act
-        var act = () => sut.WriteClaudeMd(null!);
+        var act = () => AgentFilesWriter.WriteClaudeMd(null!);
 
         // Assert
-        act.Should().Throw<ArgumentNullException>();
+        act.Should().Throw<ArgumentNullException>().WithParameterName("files");
     }
 
     private static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
