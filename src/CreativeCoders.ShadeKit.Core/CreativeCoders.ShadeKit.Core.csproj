@@ -6,4 +6,18 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <ItemGroup>
+      <PackageReference Include="System.IO.Abstractions" />
+    </ItemGroup>
+
+    <!-- The shipped templates. The fixed prefix is read by EmbeddedTemplateSource; keep both in sync. -->
+    <ItemGroup>
+        <EmbeddedResource Include="Templates/Resources/**/*.md"
+                          LogicalName="ShadeKit.Templates/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="CreativeCoders.ShadeKit.Core.UnitTests" />
+    </ItemGroup>
+
 </Project>

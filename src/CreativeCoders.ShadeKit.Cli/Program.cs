@@ -1,9 +1,6 @@
-﻿namespace CreativeCoders.ShadeKit.Cli;
+namespace CreativeCoders.ShadeKit.Cli;
 
-class Program
+internal static class Program
 {
-    static void Main(string[] args)
-    {
-        Console.WriteLine("Hello, World!");
-    }
+    internal static Task<int> Main(string[] args) => ShadeKitApp.RunAsync(args);
 }
