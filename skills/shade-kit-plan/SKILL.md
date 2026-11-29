@@ -22,7 +22,7 @@ description: SHADE Kit step skill for the Create Dev Plan step – checks the De
 ## Inputs
 
 - `spec.md` (and `diagnosis.md` for `bugfix`), the code base.
-- Templates `.shadekit/templates/plan.md`, `.shadekit/templates/checks/dor.md`.
+- Templates `.shadekit/templates/plan.md`, `.shadekit/templates/checks/definition-of-ready.md`.
 
 ## Start checks
 
@@ -70,7 +70,7 @@ description: SHADE Kit step skill for the Create Dev Plan step – checks the De
 
 ## Artifacts
 
-- `.shadekit/features/<id>/checks/dor.md` (via `shade-kit-checklist`)
+- `.shadekit/features/<id>/checks/definition-of-ready.md` (via `shade-kit-checklist`)
 - `.shadekit/features/<id>/plan.md`
 
 ## Rules

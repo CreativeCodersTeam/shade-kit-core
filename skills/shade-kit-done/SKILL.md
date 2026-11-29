@@ -19,7 +19,7 @@ Close the feature after the DoD check, the manual verification by the human, and
 ## Inputs
 
 - `spec.md`, `plan.md`, `review.md`, `verification.md`, `config.json` (`report`, `coverageThreshold`).
-- Templates `.shadekit/templates/checks/dod.md`, `.shadekit/templates/report.md`.
+- Templates `.shadekit/templates/checks/definition-of-done.md`, `.shadekit/templates/report.md`.
 
 ## Start checks
 
@@ -49,7 +49,7 @@ Close the feature after the DoD check, the manual verification by the human, and
 
 ## Artifacts
 
-- `.shadekit/features/<id>/checks/dod.md` (via `shade-kit-checklist`)
+- `.shadekit/features/<id>/checks/definition-of-done.md` (via `shade-kit-checklist`)
 - `.shadekit/features/<id>/report.md` (optional)
 
 ## Rules

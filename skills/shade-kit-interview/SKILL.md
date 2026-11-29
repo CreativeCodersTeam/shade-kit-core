@@ -1,6 +1,6 @@
 ---
 name: shade-kit-interview
-description: SHADE Kit helper skill, loaded only by other SHADE Kit skills (shade-kit-refine, shade-kit-plan) – asks the human one topic at a time with the agent's own proposal and alternatives and returns only the human's answers as decisions. Do not call it directly.
+description: SHADE Kit helper skill – asks the human one topic at a time with the agent's own proposal and alternatives and returns only the human's answers as decisions. Use only when shade-kit-refine or shade-kit-plan loads it or the user calls it by name (/shade-kit-interview). Never start it on your own.
 ---
 
 # shade-kit-interview
@@ -16,12 +16,15 @@ Run a structured interview so that decisions come from the human, not from the a
 
 - `shade-kit-refine` – findings from `research.md`.
 - `shade-kit-plan` – approvals and plan changes.
-- Later: `shade-kit-discuss` (open mode) – not part of the MVP.
+- Later: `shade-kit-discuss` (open mode) – the skill does not exist yet.
+- The human – called by name (`/shade-kit-interview`) to clarify topics of their own.
 
 ## Input from the caller
 
 - A list of topics; for each: context, the agent's proposal, alternatives.
 - Mode: `focused` (fixed topic list) or `open` (brainstorming). TODO: final mode names.
+- Called by the human: the human names the topics; the agent adds context, its proposal, and
+  alternatives for each. Mode `focused` unless the human asks for brainstorming.
 
 ## Steps
 
@@ -35,6 +38,8 @@ Run a structured interview so that decisions come from the human, not from the a
 - Decisions (topic → human's answer).
 - Open topics.
 - TODO: output format (list in the conversation or written section).
+- Called by the human: show the decisions and open topics in the conversation. They change no workflow
+  state and no artifact.
 
 ## Rules
 
@@ -43,6 +48,6 @@ Run a structured interview so that decisions come from the human, not from the a
 
 ## Agent-specific notes (P8)
 
-- **Claude Code:** `AskUserQuestion`.
-- **GitHub Copilot CLI:** TODO structured question tool, else plain text.
-- **OpenAI Codex CLI:** TODO structured question tool, else plain text.
+- **Claude Code:** `AskUserQuestion`; call form `/shade-kit-interview`.
+- **GitHub Copilot CLI:** TODO structured question tool, else plain text; TODO call form.
+- **OpenAI Codex CLI:** TODO structured question tool, else plain text; TODO call form.

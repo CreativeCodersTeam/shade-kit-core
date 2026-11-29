@@ -15,7 +15,8 @@ later runs.
 
 ## When to run
 
-- Profile: `feature` (MVP). TODO: `bugfix` (requirements from `diagnosis.md` written by `shade-kit-diagnose-bug`; at least one acceptance
+- Profile: `feature` and `bugfix`.
+  TODO: `bugfix` (requirements from `diagnosis.md` written by `shade-kit-diagnose-bug`; at least one acceptance
   criterion per requirement says the reproduction no longer shows the bug).
 - Phase: `spec`. Can run again.
 

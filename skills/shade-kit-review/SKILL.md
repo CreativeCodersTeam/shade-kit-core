@@ -1,6 +1,6 @@
 ---
 name: shade-kit-review
-description: SHADE Kit helper skill, loaded only by shade-kit-implement – runs an independent code review of the change in a separate context (subagent where available) and returns findings with severities for review.md. Do not call it directly.
+description: SHADE Kit helper skill – runs an independent code review of the change in a separate context (subagent where available) and returns findings with severities for review.md. Use only when shade-kit-implement loads it or the user calls it by name (/shade-kit-review). Never start it on your own.
 ---
 
 # shade-kit-review
@@ -15,12 +15,15 @@ Give an independent review whose judgement is not anchored on the implementing a
 ## Used by
 
 - `shade-kit-implement` – once per loop round.
+- The human – called by name (`/shade-kit-review`) for a review outside the loop.
 
 ## Input from the caller
 
 - The change to review (changed files or diff).
 - `spec.md` and `plan.md` of the current feature.
 - The review round number.
+- Called by the human: if the change is not named, ask for it. TODO: default change (for example the
+  uncommitted changes). Use `spec.md` and `plan.md` of the current feature if there is one; no round number.
 
 ## Steps
 
@@ -35,6 +38,8 @@ Give an independent review whose judgement is not anchored on the implementing a
 - Findings with severity, file, line, and reason.
 - Whether a blocker is open.
 - TODO: who writes the round into `review.md` – the caller or this helper.
+- Called by the human: show the findings in the conversation. TODO: whether a direct call writes a round
+  into `review.md`.
 
 ## Rules
 
@@ -43,6 +48,6 @@ Give an independent review whose judgement is not anchored on the implementing a
 
 ## Agent-specific notes (P8)
 
-- **Claude Code:** subagent via the Agent tool.
-- **GitHub Copilot CLI:** TODO subagent support, else a separate review pass.
-- **OpenAI Codex CLI:** TODO subagent support, else a separate review pass.
+- **Claude Code:** subagent via the Agent tool; call form `/shade-kit-review`.
+- **GitHub Copilot CLI:** TODO subagent support, else a separate review pass; TODO call form.
+- **OpenAI Codex CLI:** TODO subagent support, else a separate review pass; TODO call form.

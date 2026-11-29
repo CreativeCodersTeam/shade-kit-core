@@ -1,6 +1,6 @@
 ---
 name: shade-kit-checklist
-description: SHADE Kit helper skill, loaded only by shade-kit-plan (Definition of Ready) and shade-kit-done (Definition of Done) – checks a checklist copy item by item against the feature's artifacts and records result and evidence. Do not call it directly.
+description: SHADE Kit helper skill – checks a checklist copy (Definition of Ready or Definition of Done) item by item against the feature's artifacts and records result and evidence. Use only when shade-kit-plan or shade-kit-done loads it or the user calls it by name (/shade-kit-checklist). Never start it on your own.
 ---
 
 # shade-kit-checklist
@@ -16,18 +16,20 @@ Decide a gate (DoR or DoD) item by item and keep the record in the feature folde
 
 - `shade-kit-plan` – `dor` (gate into Implement).
 - `shade-kit-done` – `dod` (gate into Done).
+- The human – called by name (`/shade-kit-checklist`), for example to see the state of a gate early.
 
 ## Input from the caller
 
 - Checklist: `dor` or `dod`.
+- Called by the human: if the checklist is not named, ask for it. Resolve the current feature
+  (`shade-kit feature current --json`); if none, ask the human.
 
 ## Steps
 
 1. On the first check of the gate, copy the template from `.shadekit/templates/checks/` into the
-   feature's `checks/` folder.
+   feature's `checks/` folder under the same name: `dor` → `definition-of-ready.md`,
+   `dod` → `definition-of-done.md`.
    TODO: open point §9 – the CLI or this skill makes the copy.
-   TODO: file names – the concept says `dor.md` / `dod.md`, the templates on branch `feature/cli-init-repo`
-   are `definition-of-ready.md` / `definition-of-done.md`.
 2. Check every item against the artifacts (`spec.md`, `diagnosis.md`, `plan.md`, `review.md`,
    `verification.md`).
 3. Fill the table `ID | Criterion | Result | Evidence`: `pass`, `fail`, or `n/a` with a reason.
@@ -37,8 +39,12 @@ Decide a gate (DoR or DoD) item by item and keep the record in the feature folde
 
 - Overall result: `pass` (no `fail`) or `fail`.
 - The list of failed items with their evidence.
+- Called by the human: show both in the conversation and name `/shade-kit-plan` (`dor`) or
+  `/shade-kit-done` (`dod`) as the skill that runs the gate.
 
 ## Rules
+
+- A direct call never moves the phase. Only `shade-kit-plan` and `shade-kit-done` use the result as a gate.
 
 - Evidence points to a concrete artifact and section.
 - Manual check items (DOD-09) are never checked by the agent; only the human's check-off counts.
@@ -46,4 +52,6 @@ Decide a gate (DoR or DoD) item by item and keep the record in the feature folde
 
 ## Agent-specific notes (P8)
 
-- No agent-specific behaviour so far. TODO: confirm for Copilot CLI and Codex CLI.
+- **Claude Code:** call form `/shade-kit-checklist`.
+- **GitHub Copilot CLI:** TODO call form.
+- **OpenAI Codex CLI:** TODO call form.

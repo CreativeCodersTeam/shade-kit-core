@@ -67,4 +67,4 @@ None written by the skill. The CLI writes `feature.json` and `request.md`.
 Name the next skill the human can call:
 
 - profile `feature`: `/shade-kit-research`
-- profile `bugfix`: `/shade-kit-diagnose-bug` – TODO: not part of the MVP yet.
+- profile `bugfix`: `/shade-kit-diagnose-bug`

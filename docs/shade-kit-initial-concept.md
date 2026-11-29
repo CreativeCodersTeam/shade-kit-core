@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -71,7 +71,7 @@ One skill per step (**Decided**). Skill names below are **Proposed**.
 | `shade-kit-done` | DoD, manual verification, approval, optional report | Done |
 | `shade-kit-status` | Shows where the feature stands and which skill to call next | – |
 
-Helper skills, loaded only by other skills (**Proposed**):
+Helper skills, loaded by other skills or called by the human by name (**Proposed**). A direct call never moves the phase:
 
 | Helper | Purpose |
 |---|---|
