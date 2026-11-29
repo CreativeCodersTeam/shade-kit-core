@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!-- xUnit v3 test projects run on Microsoft.Testing.Platform (global.json) and are executables. -->
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <!-- Test names follow Method_Condition_ExpectedResult, so underscores in member names are intended. -->
+        <NoWarn>$(NoWarn);CA1707</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\CreativeCoders.ShadeKit.Cli\CreativeCoders.ShadeKit.Cli.csproj" />
+        <ProjectReference Include="..\..\src\CreativeCoders.ShadeKit.Core\CreativeCoders.ShadeKit.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="AwesomeAssertions" />
+      <PackageReference Include="FakeItEasy" />
+      <PackageReference Include="Spectre.Console.Testing" />
+      <PackageReference Include="xunit.v3" />
+    </ItemGroup>
+
+</Project>
