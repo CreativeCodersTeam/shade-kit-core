@@ -58,7 +58,7 @@ public class InitRunGuaranteeTests
         stdinProbe.ArgumentList.Add("--stdin");
 
         // Act
-        var probeResult = await ShadeKitProcess.RunAsync(stdinProbe);
+        var probeResult = await ProcessRunner.RunAsync(stdinProbe);
 
         // Assert
         startInfo.UseShellExecute.Should().BeFalse();
@@ -75,19 +75,18 @@ public class InitRunGuaranteeTests
 
     private static async Task PrepareRepositoryAsync(TempGitRepository repository, string scenario)
     {
-        await WriteFileAsync(repository, "README.md", "# Readme\n");
+        await repository.WriteAsync("README.md", "# Readme\n");
         if (scenario == MalformedAgentsMd)
         {
-            await WriteFileAsync(repository, "AGENTS.md", MalformedAgentsMdContent);
+            await repository.WriteAsync("AGENTS.md", MalformedAgentsMdContent);
         }
 
         await repository.RunGitAsync("add", "--all");
-        await repository.RunGitAsync("-c", "user.name=SHADE Kit Tests", "-c", "user.email=tests@example.invalid",
-            "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "--message", "Initial commit");
+        await repository.CommitAsync("Initial commit");
 
         // A modified and a staged file make the tracked status non-empty, so a change to the index would show.
-        await WriteFileAsync(repository, "README.md", "# Readme\n\nChanged.\n");
-        await WriteFileAsync(repository, "staged.txt", "staged\n");
+        await repository.WriteAsync("README.md", "# Readme\n\nChanged.\n");
+        await repository.WriteAsync("staged.txt", "staged\n");
         await repository.RunGitAsync("add", "staged.txt");
 
         if (scenario == ReRun)
@@ -106,12 +105,6 @@ public class InitRunGuaranteeTests
             InsideGitDirectory => ShadeKitProcess.RunAsync(repository.GitDirectory, "init", "--json"),
             _ => throw new ArgumentOutOfRangeException(nameof(scenario), scenario, "Unknown scenario.")
         };
-    }
-
-    private static Task WriteFileAsync(TempGitRepository repository, string relativePath, string content)
-    {
-        return File.WriteAllTextAsync(Path.Combine(repository.Root, relativePath), content,
-            TestContext.Current.CancellationToken);
     }
 
     private static Dictionary<string, string?> CurrentEnvironment()

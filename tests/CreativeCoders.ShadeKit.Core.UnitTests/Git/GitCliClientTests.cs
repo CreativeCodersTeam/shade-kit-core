@@ -10,20 +10,7 @@ public class GitCliClientTests
 
     [Fact]
     [Trait("Requirement", "FR-5")]
-    public async Task IsAvailableAsync_ExecutableMissing_ReturnsFalse()
-    {
-        // Arrange
-        var sut = new GitCliClient(MissingExecutable);
-
-        // Act
-        var isAvailable = await sut.IsAvailableAsync(TestContext.Current.CancellationToken);
-
-        // Assert
-        isAvailable.Should().BeFalse();
-    }
-
-    [Fact]
-    public async Task GetWorkingTreeRootAsync_ExecutableMissing_ThrowsWin32Exception()
+    public async Task GetWorkingTreeRootAsync_ExecutableMissing_ThrowsGitNotFoundException()
     {
         // Arrange
         var sut = new GitCliClient(MissingExecutable);
@@ -32,11 +19,11 @@ public class GitCliClientTests
         var act = () => sut.GetWorkingTreeRootAsync(".", TestContext.Current.CancellationToken);
 
         // Assert
-        await act.Should().ThrowAsync<Win32Exception>();
+        (await act.Should().ThrowAsync<GitNotFoundException>()).WithInnerException<Win32Exception>();
     }
 
     [Fact]
-    public async Task IsBareRepositoryAsync_ExecutableMissing_ThrowsWin32Exception()
+    public async Task IsBareRepositoryAsync_ExecutableMissing_ThrowsGitNotFoundException()
     {
         // Arrange
         var sut = new GitCliClient(MissingExecutable);
@@ -45,11 +32,11 @@ public class GitCliClientTests
         var act = () => sut.IsBareRepositoryAsync(".", TestContext.Current.CancellationToken);
 
         // Assert
-        await act.Should().ThrowAsync<Win32Exception>();
+        (await act.Should().ThrowAsync<GitNotFoundException>()).WithInnerException<Win32Exception>();
     }
 
     [Fact]
-    public async Task IsInsideGitDirAsync_ExecutableMissing_ThrowsWin32Exception()
+    public async Task IsInsideGitDirAsync_ExecutableMissing_ThrowsGitNotFoundException()
     {
         // Arrange
         var sut = new GitCliClient(MissingExecutable);
@@ -58,7 +45,7 @@ public class GitCliClientTests
         var act = () => sut.IsInsideGitDirAsync(".", TestContext.Current.CancellationToken);
 
         // Assert
-        await act.Should().ThrowAsync<Win32Exception>();
+        (await act.Should().ThrowAsync<GitNotFoundException>()).WithInnerException<Win32Exception>();
     }
 
     [Theory]
@@ -120,21 +107,6 @@ public class GitCliClientTests
 
         // Assert
         (await act.Should().ThrowAsync<ArgumentException>()).WithParameterName(nameof(directory));
-    }
-
-    [Fact]
-    public async Task IsAvailableAsync_CancellationRequested_ThrowsOperationCanceledException()
-    {
-        // Arrange
-        using var cancellationTokenSource = new CancellationTokenSource();
-        await cancellationTokenSource.CancelAsync();
-        var sut = new GitCliClient(MissingExecutable);
-
-        // Act
-        var act = () => sut.IsAvailableAsync(cancellationTokenSource.Token);
-
-        // Assert
-        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 
     [Fact]

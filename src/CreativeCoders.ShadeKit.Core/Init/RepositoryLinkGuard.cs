@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO.Abstractions;
 
 namespace CreativeCoders.ShadeKit.Core.Init;
@@ -30,7 +31,6 @@ internal sealed class RepositoryLinkGuard(IFileSystem fileSystem)
     /// <exception cref="ArgumentNullException">
     /// <paramref name="root" /> or <paramref name="fullPath" /> is <see langword="null" />.
     /// </exception>
-    /// <exception cref="ArgumentException"><paramref name="fullPath" /> is not below <paramref name="root" />.</exception>
     /// <exception cref="IOException">
     /// A link leads to a location outside <paramref name="root" />, or more than 40 links have to be followed; the
     /// message names the link by its path relative to <paramref name="root" />.
@@ -42,10 +42,8 @@ internal sealed class RepositoryLinkGuard(IFileSystem fileSystem)
         ArgumentNullException.ThrowIfNull(fullPath);
 
         var fullRoot = Path.GetFullPath(root);
-        if (!ShadeKitPaths.IsBelow(fullRoot, fullPath))
-        {
-            throw new ArgumentException($"The path '{fullPath}' is not below the root '{fullRoot}'.", nameof(fullPath));
-        }
+        Debug.Assert(ShadeKitPaths.IsBelow(fullRoot, fullPath),
+            "ShadeKitPaths.Resolve keeps every path below the root.");
 
         var remainingParts = new Queue<string>(SplitBelowRoot(fullRoot, fullPath));
         var current = fullRoot;

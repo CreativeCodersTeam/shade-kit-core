@@ -51,6 +51,7 @@ internal static class ShadeKitApp
                 .AddSingleton<ITemplateSource, EmbeddedTemplateSource>()
                 .AddSingleton<InitService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
+                .AddSingleton(new CliInfo(CliInformationalVersion))
                 .AddSingleton(_ => CreateConsole()))
             .Build();
     }

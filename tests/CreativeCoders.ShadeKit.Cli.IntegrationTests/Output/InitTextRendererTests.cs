@@ -10,10 +10,10 @@ public class InitTextRendererTests
 {
     private const string Root = "/repos/my [team] repo";
 
-    public static TheoryData<InitOutcome, string[]> Outcomes => new TheoryData<InitOutcome, string[]>
+    public static TheoryData<Envelope<InitData>, string[]> Envelopes => new TheoryData<Envelope<InitData>, string[]>
     {
         {
-            new InitOutcome(
+            Envelope<InitData>.Success(
                 new InitData(Root,
                 [
                     new InitEntry(".shadekit/config.json", EntryResult.Created),
@@ -21,8 +21,7 @@ public class InitTextRendererTests
                     new InitEntry("AGENTS.md", EntryResult.Updated),
                     new InitEntry("CLAUDE.md", EntryResult.Unchanged)
                 ]),
-                [new ShadeKitWarning(ShadeKitCodes.ManagedSectionMalformed, "AGENTS.md has [one] begin marker.")],
-                Error: null),
+                [new ShadeKitWarning(ShadeKitCodes.ManagedSectionMalformed, "AGENTS.md has [one] begin marker.")]),
             [
                 $"Repository root: {Root}",
                 "  created    .shadekit/config.json",
@@ -33,26 +32,28 @@ public class InitTextRendererTests
             ]
         },
         {
-            new InitOutcome(new InitData(Root, Entries: []), Warnings: [], Error: null),
+            Envelope<InitData>.Success(new InitData(Root, Entries: []), warnings: []),
             [$"Repository root: {Root}"]
         },
         {
-            new InitOutcome(Data: null, Warnings: [],
-                new ShadeKitError(ShadeKitCodes.NotAGitRepo, "'/tmp/[x]' is not inside a git working tree.")),
+            Envelope<InitData>.Failure(
+                new ShadeKitError(ShadeKitCodes.NotAGitRepo, "'/tmp/[x]' is not inside a git working tree."),
+                warnings: []),
             ["Error not-a-git-repo: '/tmp/[x]' is not inside a git working tree."]
         }
     };
 
     [Theory]
     [Trait("Requirement", "FR-21")]
-    [MemberData(nameof(Outcomes))]
-    public void Render_Outcome_PrintsRootEntriesWarningsAndErrors(InitOutcome outcome, string[] expectedLines)
+    [MemberData(nameof(Envelopes))]
+    public void Render_Envelope_PrintsRootEntriesWarningsAndErrors(Envelope<InitData> envelope,
+        string[] expectedLines)
     {
         // Arrange
         using var console = new TestConsole().Width(int.MaxValue);
 
         // Act
-        InitTextRenderer.Render(outcome, console);
+        InitTextRenderer.Render(envelope, console);
 
         // Assert
         console.Output.Split('\n').Select(line => line.TrimEnd()).Where(line => line.Length > 0)

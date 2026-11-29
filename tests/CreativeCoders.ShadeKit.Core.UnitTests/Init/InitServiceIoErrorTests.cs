@@ -45,21 +45,20 @@ public class InitServiceIoErrorTests
         // Arrange
         const int failingWriteNumber = 3;
         var mockFileSystem = CreateFreshRoot();
-        var sut = new InitService(CreateGitInWorkTree(), FaultyFileSystem.FailOnWrite(mockFileSystem, failingWriteNumber),
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), FaultyFileSystem.FailOnWrite(mockFileSystem, failingWriteNumber),
             Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
         var failingPath = WritePaths[failingWriteNumber - 1];
-        outcome.Ok.Should().BeFalse();
-        outcome.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
+        envelope.Ok.Should().BeFalse();
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"{FaultyFileSystem.FailureMessage} ({failingPath})"));
-        outcome.Warnings.Should().BeEmpty();
+        envelope.Warnings.Should().BeEmpty();
         WritePaths.Take(failingWriteNumber - 1).Should()
             .AllSatisfy(path => mockFileSystem.File.Exists(FullPath(path)).Should().BeTrue(path));
         WritePaths.Skip(failingWriteNumber - 1).Should()
@@ -73,36 +72,35 @@ public class InitServiceIoErrorTests
     {
         // Arrange
         var mockFileSystem = CreateFreshRoot();
-        var git = CreateGitInWorkTree();
+        var git = FakeGit.InWorkTree(RepositoryRoot);
         var faultySut = new InitService(git, FaultyFileSystem.FailOnWrite(mockFileSystem, failingWriteNumber),
             Templates);
         var request = new InitRequest(StartDirectory, CliVersion);
 
         // Act
-        var failedOutcome = await faultySut.InitializeAsync(request, TestContext.Current.CancellationToken);
+        var failedEnvelope = await faultySut.InitializeAsync(request, TestContext.Current.CancellationToken);
         var contentsAfterFailure = WritePaths.Take(failingWriteNumber - 1)
             .ToDictionary(path => path, path => mockFileSystem.File.ReadAllBytes(FullPath(path)));
-        var rerunOutcome = await new InitService(git, mockFileSystem, Templates)
+        var rerunEnvelope = await new InitService(git, mockFileSystem, Templates)
             .InitializeAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
         var failingPath = WritePaths[failingWriteNumber - 1];
-        failedOutcome.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
-        failedOutcome.Data.Should().BeNull();
-        failedOutcome.Error.Should().NotBeNull();
-        failedOutcome.Error.Code.Should().Be(ShadeKitCodes.IoError);
-        failedOutcome.Error.Message.Should().EndWith($"({failingPath})");
+        failedEnvelope.Data.Should().BeNull();
+        failedEnvelope.Error.Should().NotBeNull();
+        failedEnvelope.Error.Code.Should().Be(ShadeKitCodes.IoError);
+        failedEnvelope.Error.Message.Should().EndWith($"({failingPath})");
 
-        rerunOutcome.Ok.Should().BeTrue();
-        rerunOutcome.Data.Should().NotBeNull();
-        rerunOutcome.Data.Entries.Select(entry => entry.Path).Should().Equal(WritePaths);
-        rerunOutcome.Data.Entries.Take(failingWriteNumber - 1).Should().AllSatisfy(entry =>
+        rerunEnvelope.Ok.Should().BeTrue();
+        rerunEnvelope.Data.Should().NotBeNull();
+        rerunEnvelope.Data.Entries.Select(entry => entry.Path).Should().Equal(WritePaths);
+        rerunEnvelope.Data.Entries.Take(failingWriteNumber - 1).Should().AllSatisfy(entry =>
         {
             entry.Result.Should().BeOneOf([EntryResult.Skipped, EntryResult.Unchanged], entry.Path);
             mockFileSystem.File.ReadAllBytes(FullPath(entry.Path)).Should().Equal(contentsAfterFailure[entry.Path],
                 entry.Path);
         });
-        rerunOutcome.Data.Entries.Skip(failingWriteNumber - 1).Should().AllSatisfy(entry =>
+        rerunEnvelope.Data.Entries.Skip(failingWriteNumber - 1).Should().AllSatisfy(entry =>
         {
             entry.Result.Should().Be(EntryResult.Created, entry.Path);
             mockFileSystem.File.Exists(FullPath(entry.Path)).Should().BeTrue(entry.Path);
@@ -120,16 +118,16 @@ public class InitServiceIoErrorTests
             .Throws(new UnauthorizedAccessException("Access denied."));
         var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(mockFileSystem));
         A.CallTo(() => fileSystem.File).Returns(file);
-        var sut = new InitService(CreateGitInWorkTree(), fileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Ok.Should().BeFalse();
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Access denied. ({AgentsMdPath})"));
+        envelope.Ok.Should().BeFalse();
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Access denied. ({AgentsMdPath})"));
         (await mockFileSystem.File.ReadAllBytesAsync(FullPath(AgentsMdPath), TestContext.Current.CancellationToken))
             .Should().Equal("# Project\n"u8.ToArray());
         mockFileSystem.File.Exists(FullPath(".shadekit/config.json")).Should().BeTrue();
@@ -146,17 +144,17 @@ public class InitServiceIoErrorTests
         // through IFile.WriteAllBytes(string, ReadOnlySpan<byte>), which a FakeItEasy proxy cannot intercept.
         mockFileSystem.AddFile(FullPath(AgentsMdPath),
             new MockFileData(existingContent) { Attributes = FileAttributes.ReadOnly });
-        var sut = new InitService(CreateGitInWorkTree(), mockFileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), mockFileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().NotBeNull();
-        outcome.Error.Code.Should().Be(ShadeKitCodes.IoError);
-        outcome.Error.Message.Should().EndWith($" ({AgentsMdPath})");
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().NotBeNull();
+        envelope.Error.Code.Should().Be(ShadeKitCodes.IoError);
+        envelope.Error.Message.Should().EndWith($" ({AgentsMdPath})");
         (await mockFileSystem.File.ReadAllBytesAsync(FullPath(AgentsMdPath), TestContext.Current.CancellationToken))
             .Should().Equal(existingContent);
         mockFileSystem.File.Exists(FullPath(ClaudeMdPath)).Should().BeFalse();
@@ -170,18 +168,18 @@ public class InitServiceIoErrorTests
         mockFileSystem.AddFile(FullPath(AgentsMdPath), new MockFileData("# Project\n<!-- shade-kit:begin -->\n"u8.ToArray()));
         // AGENTS.md is left untouched because of its malformed markers, so CLAUDE.md takes its write number.
         var claudeMdWriteNumber = WritePaths.Length - 1;
-        var sut = new InitService(CreateGitInWorkTree(),
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot),
             FaultyFileSystem.FailOnWrite(mockFileSystem, claudeMdWriteNumber), Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"{FaultyFileSystem.FailureMessage} ({ClaudeMdPath})"));
-        outcome.Warnings.Should().ContainSingle()
+        envelope.Warnings.Should().ContainSingle()
             .Which.Code.Should().Be(ShadeKitCodes.ManagedSectionMalformed);
     }
 
@@ -191,17 +189,17 @@ public class InitServiceIoErrorTests
         // Arrange
         var mockFileSystem = CreateFreshRoot();
         mockFileSystem.AddFile(FullPath(".shadekit"), new MockFileData("not a directory\n"u8.ToArray()));
-        var sut = new InitService(CreateGitInWorkTree(), mockFileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), mockFileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().NotBeNull();
-        outcome.Error.Code.Should().Be(ShadeKitCodes.IoError);
-        outcome.Error.Message.Should().EndWith($" ({WritePaths[0]})");
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().NotBeNull();
+        envelope.Error.Code.Should().Be(ShadeKitCodes.IoError);
+        envelope.Error.Message.Should().EndWith($" ({WritePaths[0]})");
         mockFileSystem.File.Exists(FullPath(AgentsMdPath)).Should().BeFalse();
     }
 
@@ -215,15 +213,15 @@ public class InitServiceIoErrorTests
             .Throws(new UnauthorizedAccessException("Access denied."));
         var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(mockFileSystem));
         A.CallTo(() => fileSystem.File).Returns(file);
-        var sut = new InitService(CreateGitInWorkTree(), fileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Access denied. ({WritePaths[1]})"));
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Access denied. ({WritePaths[1]})"));
         mockFileSystem.File.Exists(FullPath(WritePaths[0])).Should().BeTrue();
         mockFileSystem.File.Exists(FullPath(WritePaths[2])).Should().BeFalse();
     }
@@ -238,15 +236,15 @@ public class InitServiceIoErrorTests
         A.CallTo(() => file.ReadAllBytes(FullPath(ClaudeMdPath))).Throws(new IOException("Read failed."));
         var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(mockFileSystem));
         A.CallTo(() => fileSystem.File).Returns(file);
-        var sut = new InitService(CreateGitInWorkTree(), fileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Read failed. ({ClaudeMdPath})"));
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError, $"Read failed. ({ClaudeMdPath})"));
         mockFileSystem.File.Exists(FullPath(AgentsMdPath)).Should().BeTrue();
     }
 
@@ -258,17 +256,16 @@ public class InitServiceIoErrorTests
         var mockFileSystem = CreateFreshRoot();
         byte[] existingContent = [0x23, 0xFF, 0x0A];
         mockFileSystem.AddFile(FullPath(AgentsMdPath), new MockFileData(existingContent));
-        var sut = new InitService(CreateGitInWorkTree(), mockFileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), mockFileSystem, Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Ok.Should().BeFalse();
-        outcome.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
+        envelope.Ok.Should().BeFalse();
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"{AgentsMdPath} is not valid UTF-8, so its managed section cannot be updated. ({AgentsMdPath})"));
         (await mockFileSystem.File.ReadAllBytesAsync(FullPath(AgentsMdPath), TestContext.Current.CancellationToken))
             .Should().Equal(existingContent);
@@ -286,26 +283,26 @@ public class InitServiceIoErrorTests
     {
         // Arrange
         var mockFileSystem = CreateFreshRoot();
-        var git = CreateGitInWorkTree();
+        var git = FakeGit.InWorkTree(RepositoryRoot);
         var faultySut = new InitService(git, FaultyFileSystem.FailOnContentWrite(mockFileSystem, FullPath(failingPath)),
             Templates);
         var request = new InitRequest(StartDirectory, CliVersion);
 
         // Act
-        var failedOutcome = await faultySut.InitializeAsync(request, TestContext.Current.CancellationToken);
+        var failedEnvelope = await faultySut.InitializeAsync(request, TestContext.Current.CancellationToken);
         var existsAfterFailure = mockFileSystem.File.Exists(FullPath(failingPath));
-        var rerunOutcome = await new InitService(git, mockFileSystem, Templates)
+        var rerunEnvelope = await new InitService(git, mockFileSystem, Templates)
             .InitializeAsync(request, TestContext.Current.CancellationToken);
 
         // Assert
-        failedOutcome.Data.Should().BeNull();
-        failedOutcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
+        failedEnvelope.Data.Should().BeNull();
+        failedEnvelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"{FaultyFileSystem.FailureMessage} ({failingPath})"));
         existsAfterFailure.Should().BeFalse();
 
-        rerunOutcome.Ok.Should().BeTrue();
-        rerunOutcome.Data.Should().NotBeNull();
-        rerunOutcome.Data.Entries.Should().ContainSingle(entry => entry.Path == failingPath)
+        rerunEnvelope.Ok.Should().BeTrue();
+        rerunEnvelope.Data.Should().NotBeNull();
+        rerunEnvelope.Data.Entries.Should().ContainSingle(entry => entry.Path == failingPath)
             .Which.Result.Should().Be(EntryResult.Created);
         (await mockFileSystem.File.ReadAllBytesAsync(FullPath(failingPath), TestContext.Current.CancellationToken))
             .Should().NotBeEmpty();
@@ -318,16 +315,16 @@ public class InitServiceIoErrorTests
         // Arrange
         var mockFileSystem = CreateFreshRoot();
         var failingPath = WritePaths[0];
-        var sut = new InitService(CreateGitInWorkTree(),
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot),
             FaultyFileSystem.FailOnContentWrite(mockFileSystem, FullPath(failingPath), deleteFails: true), Templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"{FaultyFileSystem.FailureMessage} ({failingPath})"));
         mockFileSystem.File.Exists(FullPath(WritePaths[1])).Should().BeFalse();
     }
@@ -342,7 +339,7 @@ public class InitServiceIoErrorTests
             .Throws(new InvalidOperationException("Unexpected."));
         var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(mockFileSystem));
         A.CallTo(() => fileSystem.File).Returns(file);
-        var sut = new InitService(CreateGitInWorkTree(), fileSystem, Templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, Templates);
 
         // Act
         var act = () => sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
@@ -362,17 +359,6 @@ public class InitServiceIoErrorTests
 
     private static string FullPath(string relativePath)
     {
-        return Path.Combine(RepositoryRoot, relativePath);
-    }
-
-    private static IGitClient CreateGitInWorkTree()
-    {
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(true);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).Returns(RepositoryRoot);
-
-        return git;
+        return ShadeKitPaths.Resolve(RepositoryRoot, relativePath);
     }
 }

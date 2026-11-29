@@ -29,11 +29,9 @@ public class GitStateSnapshotTests
     {
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
-        await File.WriteAllTextAsync(Path.Combine(repository.Root, "file.txt"), "content\n",
-            TestContext.Current.CancellationToken);
+        await repository.WriteAsync("file.txt", "content\n");
         await repository.RunGitAsync("add", "file.txt");
-        await repository.RunGitAsync("-c", "user.name=SHADE Kit Tests", "-c", "user.email=tests@example.invalid",
-            "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "--message", "Initial commit");
+        await repository.CommitAsync("Initial commit");
         var before = await GitStateSnapshot.CaptureAsync(repository);
 
         switch (change)

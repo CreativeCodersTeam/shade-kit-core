@@ -1,3 +1,4 @@
+using System.Text;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Templates;
 
@@ -109,7 +110,6 @@ public class EmbeddedTemplateSourceTests
     {
         // Arrange
         var source = new EmbeddedTemplateSource();
-        byte[] utf8Bom = [0xEF, 0xBB, 0xBF];
 
         // Act
         var templates = source.GetTemplates();
@@ -119,7 +119,8 @@ public class EmbeddedTemplateSourceTests
         templates.Should().AllSatisfy(template =>
         {
             template.Content.Span.IndexOf((byte)'\r').Should().Be(-1, $"{template.RelativePath} must use LF only");
-            template.Content.Span.StartsWith(utf8Bom).Should().BeFalse($"{template.RelativePath} must have no BOM");
+            template.Content.Span.StartsWith(Encoding.UTF8.Preamble).Should()
+                .BeFalse($"{template.RelativePath} must have no BOM");
         });
     }
 }

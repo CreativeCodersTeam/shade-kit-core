@@ -41,13 +41,11 @@ public class GitCliClientTests
         var sut = new GitCliClient();
 
         // Act
-        var isAvailable = await sut.IsAvailableAsync(TestContext.Current.CancellationToken);
         var workingTreeRoot = await sut.GetWorkingTreeRootAsync(queriedDirectory, TestContext.Current.CancellationToken);
         var isBare = await sut.IsBareRepositoryAsync(queriedDirectory, TestContext.Current.CancellationToken);
         var isInsideGitDir = await sut.IsInsideGitDirAsync(queriedDirectory, TestContext.Current.CancellationToken);
 
         // Assert
-        isAvailable.Should().BeTrue();
         workingTreeRoot.Should().Be(expectsWorkingTreeRoot ? repository!.Root : null);
         isBare.Should().Be(expectedIsBare);
         isInsideGitDir.Should().Be(expectedIsInsideGitDir);
@@ -92,17 +90,14 @@ public class GitCliClientTests
     {
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
-        await File.WriteAllTextAsync(Path.Combine(repository.Root, "README.md"), "readme\n",
-            TestContext.Current.CancellationToken);
+        await repository.WriteAsync("README.md", "readme\n");
         await repository.RunGitAsync("add", "README.md");
-        await repository.RunGitAsync("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
-            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "initial");
+        await repository.CommitAsync("initial");
         var subdirectory = Directory.CreateDirectory(Path.Combine(repository.Root, "sub")).FullName;
-        var before = ReadGitState(repository.GitDirectory);
+        var before = await GitStateSnapshot.CaptureAsync(repository);
         var sut = new GitCliClient();
 
         // Act
-        await sut.IsAvailableAsync(TestContext.Current.CancellationToken);
         foreach (var directory in new[] { repository.Root, subdirectory, repository.GitDirectory })
         {
             await sut.GetWorkingTreeRootAsync(directory, TestContext.Current.CancellationToken);
@@ -111,22 +106,8 @@ public class GitCliClientTests
         }
 
         // Assert
-        var after = ReadGitState(repository.GitDirectory);
-        before.Should().ContainKey("refs/heads/main");
-        after.Should().BeEquivalentTo(before);
-    }
-
-    [Fact]
-    public async Task IsAvailableAsync_GitInstalled_ReturnsTrue()
-    {
-        // Arrange
-        var sut = new GitCliClient();
-
-        // Act
-        var isAvailable = await sut.IsAvailableAsync(TestContext.Current.CancellationToken);
-
-        // Assert
-        isAvailable.Should().BeTrue();
+        before.References.Should().Contain("refs/heads/main");
+        (await GitStateSnapshot.CaptureAsync(repository)).Should().Be(before);
     }
 
     [Fact]
@@ -146,28 +127,5 @@ public class GitCliClientTests
         workingTreeRoot.Should().BeNull();
         isBare.Should().BeFalse();
         isInsideGitDir.Should().BeFalse();
-    }
-
-    private static Dictionary<string, byte[]> ReadGitState(string gitDirectory)
-    {
-        var state = new Dictionary<string, byte[]>
-        {
-            ["config"] = File.ReadAllBytes(Path.Combine(gitDirectory, "config")),
-            ["HEAD"] = File.ReadAllBytes(Path.Combine(gitDirectory, "HEAD"))
-        };
-
-        var packedRefs = Path.Combine(gitDirectory, "packed-refs");
-        if (File.Exists(packedRefs))
-        {
-            state["packed-refs"] = File.ReadAllBytes(packedRefs);
-        }
-
-        foreach (var file in Directory.EnumerateFiles(Path.Combine(gitDirectory, "refs"), "*", SearchOption.AllDirectories))
-        {
-            var key = Path.GetRelativePath(gitDirectory, file).Replace(Path.DirectorySeparatorChar, '/');
-            state[key] = File.ReadAllBytes(file);
-        }
-
-        return state;
     }
 }

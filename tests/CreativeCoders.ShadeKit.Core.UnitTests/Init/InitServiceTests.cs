@@ -3,6 +3,7 @@ using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Git;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Templates;
+using CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 using FakeItEasy;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
@@ -28,23 +29,23 @@ public class InitServiceTests
         var fileSystem = new MockFileSystem();
         fileSystem.AddDirectory(StartDirectory);
         var templates = new EmbeddedTemplateSource();
-        var sut = new InitService(CreateGitInWorkTree(RepositoryRoot), fileSystem, templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, templates);
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Ok.Should().BeTrue();
-        outcome.Data.Should().NotBeNull();
-        outcome.Data.Root.Should().Be(RepositoryRoot);
-        Path.IsPathRooted(outcome.Data.Root).Should().BeTrue();
+        envelope.Ok.Should().BeTrue();
+        envelope.Data.Should().NotBeNull();
+        envelope.Data.Root.Should().Be(RepositoryRoot);
+        Path.IsPathRooted(envelope.Data.Root).Should().BeTrue();
 
         var expectedStructurePaths = LeadingStructurePaths
             .Concat(templates.GetTemplates().Select(template => ".shadekit/templates/" + template.RelativePath))
             .Concat(TrailingStructurePaths);
-        outcome.Data.Entries.Select(entry => entry.Path).Should().StartWith(expectedStructurePaths);
-        outcome.Data.Entries.Should().AllSatisfy(entry =>
+        envelope.Data.Entries.Select(entry => entry.Path).Should().StartWith(expectedStructurePaths);
+        envelope.Data.Entries.Should().AllSatisfy(entry =>
         {
             entry.Path.Should().NotContain("\\");
             entry.Path.Should().NotStartWith("/");
@@ -61,14 +62,14 @@ public class InitServiceTests
         // Arrange
         var fileSystem = new MockFileSystem();
         fileSystem.AddDirectory(StartDirectory);
-        var pathsBefore = fileSystem.AllPaths.ToList();
+        var before = FileSystemSnapshot.Capture(fileSystem);
         var templates = A.Fake<ITemplateSource>();
         A.CallTo(() => templates.GetTemplates()).Returns(
         [
             new ShippedTemplate("spec.md", "# Spec\n"u8.ToArray()),
             new ShippedTemplate("../evil.md", "evil\n"u8.ToArray())
         ]);
-        var sut = new InitService(CreateGitInWorkTree(RepositoryRoot), fileSystem, templates);
+        var sut = new InitService(FakeGit.InWorkTree(RepositoryRoot), fileSystem, templates);
 
         // Act
         var act = () => sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
@@ -76,17 +77,6 @@ public class InitServiceTests
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>();
-        fileSystem.AllPaths.Should().BeEquivalentTo(pathsBefore);
-    }
-
-    private static IGitClient CreateGitInWorkTree(string root)
-    {
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(true);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).Returns(root);
-
-        return git;
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 }

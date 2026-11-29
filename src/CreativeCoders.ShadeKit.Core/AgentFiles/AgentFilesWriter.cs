@@ -17,41 +17,27 @@ public sealed record AgentFileResult(InitEntry Entry, ShadeKitWarning? Warning);
 /// Writes the managed section into the agent instruction files at a repository root.
 /// </summary>
 /// <remarks>
-/// Before a file is read or created, the symbolic links on its way are checked with
-/// <see cref="RepositoryLinkGuard" />, so a link that leads outside the repository root is never followed. A missing
-/// file is created as UTF-8 without BOM; if its content cannot be written completely, it is removed again. In an
+/// Files are read and written through <see cref="RepositoryFiles" />, so a symbolic link that leads outside the
+/// repository root is never followed and every IO failure names the file. A missing file is created as UTF-8 without
+/// BOM; if its content cannot be written completely, it is removed again. In an
 /// existing file the managed section is applied with
 /// <see cref="ManagedSectionEditor.Apply" />: the file is written only if its content changes, a UTF-8 BOM at its
 /// start is kept, and a file with malformed markers is left untouched and reported with the warning
 /// <see cref="ShadeKitCodes.ManagedSectionMalformed" />. A <c>CLAUDE.md</c> that imports <c>AGENTS.md</c> with an
 /// <see cref="AgentsMdImport" /> line gets no managed section, because it already receives it through the import. An
-/// existing file that is not valid UTF-8 is left untouched and reported as an <see cref="IOException" />.
+/// existing file that is not valid UTF-8 is left untouched and reported as a <see cref="FileOperationException" />.
 /// </remarks>
 /// <param name="fileSystem">The file system to read from and write to.</param>
 internal sealed class AgentFilesWriter(IFileSystem fileSystem)
 {
     /// <summary>
-    /// The path of the shared agent instruction file, relative to the repository root.
-    /// </summary>
-    public const string AgentsMdFile = "AGENTS.md";
-
-    /// <summary>
-    /// The path of the Claude Code instruction file, relative to the repository root.
-    /// </summary>
-    public const string ClaudeMdFile = "CLAUDE.md";
-
-    /// <summary>
     /// The line with which <c>CLAUDE.md</c> imports <c>AGENTS.md</c>.
     /// </summary>
     public const string AgentsMdImport = "@AGENTS.md";
 
-    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
+    private const string AgentsMdFile = "AGENTS.md";
 
-    // Invalid UTF-8 throws instead of being replaced, so bytes outside the section are never changed silently.
-    private static readonly UTF8Encoding StrictUtf8WithoutBom =
-        new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
-    private readonly RepositoryLinkGuard _linkGuard = new RepositoryLinkGuard(fileSystem);
+    private const string ClaudeMdFile = "CLAUDE.md";
 
     /// <summary>
     /// Writes the managed section into <c>AGENTS.md</c> at the specified repository root.
@@ -64,20 +50,15 @@ internal sealed class AgentFilesWriter(IFileSystem fileSystem)
     /// with a <see cref="ShadeKitCodes.ManagedSectionMalformed" /> warning if the markers are malformed.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="root" /> is <see langword="null" />.</exception>
-    /// <exception cref="IOException">
+    /// <exception cref="FileOperationException">
     /// The file cannot be read, created, or written; the existing file is not valid UTF-8 and is left untouched; or the
     /// file or a directory on its way is a symbolic link that leads outside <paramref name="root" />.
     /// </exception>
-    /// <exception cref="UnauthorizedAccessException">Access to the file is denied.</exception>
     public AgentFileResult WriteAgentsMd(string root)
     {
         ArgumentNullException.ThrowIfNull(root);
 
-        var fullPath = ResolveCheckedPath(root, AgentsMdFile);
-
-        return fileSystem.File.Exists(fullPath)
-            ? ApplySection(AgentsMdFile, fullPath, ReadExistingFile(AgentsMdFile, fullPath))
-            : CreateFile(AgentsMdFile, fullPath, ManagedSection.Text + "\n");
+        return Write(root, AgentsMdFile, ManagedSection.Text + "\n", skipExisting: _ => false);
     }
 
     /// <summary>
@@ -98,27 +79,15 @@ internal sealed class AgentFilesWriter(IFileSystem fileSystem)
     /// <see cref="WriteAgentsMd" />.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="root" /> is <see langword="null" />.</exception>
-    /// <exception cref="IOException">
+    /// <exception cref="FileOperationException">
     /// The file cannot be read, created, or written; the existing file is not valid UTF-8 and is left untouched; or the
     /// file or a directory on its way is a symbolic link that leads outside <paramref name="root" />.
     /// </exception>
-    /// <exception cref="UnauthorizedAccessException">Access to the file is denied.</exception>
     public AgentFileResult WriteClaudeMd(string root)
     {
         ArgumentNullException.ThrowIfNull(root);
 
-        var fullPath = ResolveCheckedPath(root, ClaudeMdFile);
-
-        if (!fileSystem.File.Exists(fullPath))
-        {
-            return CreateFile(ClaudeMdFile, fullPath, AgentsMdImport + "\n");
-        }
-
-        var existingFile = ReadExistingFile(ClaudeMdFile, fullPath);
-
-        return ContainsAgentsMdImport(existingFile.Content)
-            ? CreateResult(ClaudeMdFile, EntryResult.Skipped)
-            : ApplySection(ClaudeMdFile, fullPath, existingFile);
+        return Write(root, ClaudeMdFile, AgentsMdImport + "\n", skipExisting: ContainsAgentsMdImport);
     }
 
     private static bool ContainsAgentsMdImport(string content)
@@ -126,59 +95,64 @@ internal sealed class AgentFilesWriter(IFileSystem fileSystem)
         return content.Split('\n').Any(line => string.Equals(line.Trim(), AgentsMdImport, StringComparison.Ordinal));
     }
 
-    private string ResolveCheckedPath(string root, string relativePath)
+    // Creates a missing file with its initial content; otherwise applies the managed section, unless the decoded
+    // content of the existing file is to be skipped.
+    private AgentFileResult Write(string root, string relativePath, string newFileContent,
+        Func<string, bool> skipExisting)
     {
-        var fullPath = ShadeKitPaths.Resolve(root, relativePath);
-        _linkGuard.EnsureInsideRoot(root, fullPath);
+        var files = new RepositoryFiles(fileSystem, root);
 
-        return fullPath;
+        if (!files.FileExists(relativePath))
+        {
+            files.CreateNew(relativePath, Utf8.WithoutBom.GetBytes(newFileContent));
+
+            return CreateResult(relativePath, EntryResult.Created);
+        }
+
+        var existingFile = ReadExistingFile(files, relativePath);
+
+        return skipExisting(existingFile.Content)
+            ? CreateResult(relativePath, EntryResult.Skipped)
+            : ApplySection(files, relativePath, existingFile);
     }
 
-    private AgentFileResult CreateFile(string relativePath, string fullPath, string content)
+    private static ExistingFile ReadExistingFile(RepositoryFiles files, string relativePath)
     {
-        NewFile.Create(fileSystem, fullPath, StrictUtf8WithoutBom.GetBytes(content));
-
-        return CreateResult(relativePath, EntryResult.Created);
-    }
-
-    private ExistingFile ReadExistingFile(string relativePath, string fullPath)
-    {
-        var bytes = fileSystem.File.ReadAllBytes(fullPath);
-        var bom = bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom : [];
+        var bytes = files.ReadAllBytes(relativePath);
+        var hasBom = bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble);
+        var content = bytes.AsSpan(hasBom ? Encoding.UTF8.Preamble.Length : 0);
 
         try
         {
-            return new ExistingFile(bom, StrictUtf8WithoutBom.GetString(bytes.AsSpan(bom.Length)));
+            return new ExistingFile(hasBom, Utf8.WithoutBom.GetString(content));
         }
         catch (DecoderFallbackException exception)
         {
             // Strict decoding keeps the bytes outside the section identical; a file it cannot decode stays untouched.
-            throw new IOException($"{relativePath} is not valid UTF-8, so its managed section cannot be updated.",
-                exception);
+            throw new FileOperationException(relativePath,
+                new IOException($"{relativePath} is not valid UTF-8, so its managed section cannot be updated.",
+                    exception));
         }
     }
 
-    private AgentFileResult ApplySection(string relativePath, string fullPath, ExistingFile existingFile)
+    private static AgentFileResult ApplySection(RepositoryFiles files, string relativePath, ExistingFile existingFile)
     {
         var edit = ManagedSectionEditor.Apply(existingFile.Content);
 
-        return edit.Change switch
+        return edit switch
         {
-            ManagedSectionChange.Replaced or ManagedSectionChange.Appended =>
-                UpdateFile(relativePath, fullPath, existingFile.Bom, edit),
-            ManagedSectionChange.Unchanged => CreateResult(relativePath, EntryResult.Unchanged),
-            ManagedSectionChange.Malformed => CreateMalformedResult(relativePath),
+            { NewContent: { } newContent } => UpdateFile(files, relativePath, existingFile.HasBom, newContent),
+            { Change: ManagedSectionChange.Unchanged } => CreateResult(relativePath, EntryResult.Unchanged),
+            { Change: ManagedSectionChange.Malformed } => CreateMalformedResult(relativePath),
             _ => throw new UnreachableException($"Unknown managed section change '{edit.Change}'.")
         };
     }
 
-    private AgentFileResult UpdateFile(string relativePath, string fullPath, byte[] bom, ManagedSectionEdit edit)
+    private static AgentFileResult UpdateFile(RepositoryFiles files, string relativePath, bool hasBom,
+        string newContent)
     {
-        var newContent = edit.NewContent
-                         ?? throw new InvalidOperationException(
-                             $"The managed section edit '{edit.Change}' carries no new content.");
-
-        fileSystem.File.WriteAllBytes(fullPath, [.. bom, .. StrictUtf8WithoutBom.GetBytes(newContent)]);
+        var encodedContent = Utf8.WithoutBom.GetBytes(newContent);
+        files.WriteAllBytes(relativePath, hasBom ? [.. Encoding.UTF8.Preamble, .. encodedContent] : encodedContent);
 
         return CreateResult(relativePath, EntryResult.Updated);
     }
@@ -197,6 +171,6 @@ internal sealed class AgentFilesWriter(IFileSystem fileSystem)
         return new AgentFileResult(new InitEntry(relativePath, EntryResult.Skipped), warning);
     }
 
-    // The decoded text of an existing file, and the UTF-8 BOM it starts with (empty if there is none).
-    private sealed record ExistingFile(byte[] Bom, string Content);
+    // The decoded text of an existing file, and whether it starts with a UTF-8 BOM.
+    private sealed record ExistingFile(bool HasBom, string Content);
 }

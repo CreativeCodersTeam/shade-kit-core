@@ -4,6 +4,7 @@ using System.Text;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Templates;
+using CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 using FakeItEasy;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
@@ -46,8 +47,6 @@ public class ShadeKitStructureWriterTests
         ".shadekit/features/.gitkeep",
         ".shadekit/discussions/.gitkeep"
     ];
-
-    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
     [Fact]
     [Trait("Requirement", "FR-7")]
@@ -124,14 +123,14 @@ public class ShadeKitStructureWriterTests
         var templates = new EmbeddedTemplateSource().GetTemplates();
         var sut = new ShadeKitStructureWriter(fileSystem);
         sut.Write(Root, templates, CliVersion);
-        var before = Snapshot(fileSystem);
+        var before = FileSystemSnapshot.Capture(fileSystem);
 
         // Act
         var entries = sut.Write(Root, templates, "9.9.9");
 
         // Assert
         entries.Should().Equal(ExpectedStructurePaths.Select(path => new InitEntry(path, EntryResult.Skipped)));
-        Snapshot(fileSystem).Should().BeEquivalentTo(before);
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 
     [Fact]
@@ -189,7 +188,7 @@ public class ShadeKitStructureWriterTests
         foreach (var entry in entries)
         {
             var bytes = fileSystem.File.ReadAllBytes(FullPath(entry.Path));
-            bytes.Take(Utf8Bom.Length).Should().NotEqual(Utf8Bom, entry.Path);
+            bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble).Should().BeFalse(entry.Path);
             bytes.Should().NotContain((byte)'\r', entry.Path);
             var decode = () => new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(bytes);
             decode.Should().NotThrow(entry.Path);
@@ -213,7 +212,7 @@ public class ShadeKitStructureWriterTests
     {
         // Arrange
         var fileSystem = CreateEmptyRoot();
-        var pathsBefore = fileSystem.AllPaths.ToList();
+        var before = FileSystemSnapshot.Capture(fileSystem);
         IReadOnlyList<ShippedTemplate> templates =
         [
             new ShippedTemplate("spec.md", "# Spec\n"u8.ToArray()),
@@ -226,7 +225,7 @@ public class ShadeKitStructureWriterTests
 
         // Assert
         act.Should().Throw<InvalidOperationException>();
-        fileSystem.AllPaths.Should().BeEquivalentTo(pathsBefore);
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 
     [Fact]
@@ -302,14 +301,6 @@ public class ShadeKitStructureWriterTests
 
     private static string FullPath(string relativePath)
     {
-        return Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
-    }
-
-    private static Dictionary<string, byte[]?> Snapshot(MockFileSystem fileSystem)
-    {
-        return fileSystem.AllPaths.ToDictionary(
-            path => path,
-            path => fileSystem.FileExists(path) ? fileSystem.GetFile(path).Contents : null,
-            StringComparer.Ordinal);
+        return ShadeKitPaths.Resolve(Root, relativePath);
     }
 }

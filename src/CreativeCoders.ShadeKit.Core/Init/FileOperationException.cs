@@ -5,7 +5,8 @@ namespace CreativeCoders.ShadeKit.Core.Init;
 /// </summary>
 /// <remarks>
 /// The original <see cref="IOException" /> or <see cref="UnauthorizedAccessException" /> is available as
-/// <see cref="Exception.InnerException" />.
+/// <see cref="Exception.InnerException" />. <see cref="Exception.Message" /> is the message of the original exception
+/// followed by the relative path in parentheses.
 /// </remarks>
 internal sealed class FileOperationException : IOException
 {
@@ -18,7 +19,7 @@ internal sealed class FileOperationException : IOException
     /// <paramref name="relativePath" /> or <paramref name="innerException" /> is <see langword="null" />.
     /// </exception>
     public FileOperationException(string relativePath, Exception innerException)
-        : base($"The file operation on '{relativePath}' failed: {innerException?.Message}", innerException)
+        : base($"{innerException?.Message} ({relativePath})", innerException)
     {
         ArgumentNullException.ThrowIfNull(relativePath);
         ArgumentNullException.ThrowIfNull(innerException);

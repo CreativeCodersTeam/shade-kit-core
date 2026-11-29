@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
 using CreativeCoders.ShadeKit.Core.Output;
@@ -22,7 +21,7 @@ public class InitPreconditionTests
         var result = await ShadeKitProcess.RunAsync(directory.Path, "init", "--json");
 
         // Assert
-        ReadErrorCode(result).Should().Be(ShadeKitCodes.NotAGitRepo);
+        result.ErrorCode().Should().Be(ShadeKitCodes.NotAGitRepo);
         result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
         CaptureSnapshot(directory.Path).Should().BeEquivalentTo(before);
     }
@@ -39,7 +38,7 @@ public class InitPreconditionTests
         var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
 
         // Assert
-        ReadErrorCode(result).Should().Be(ShadeKitCodes.BareRepo);
+        result.ErrorCode().Should().Be(ShadeKitCodes.BareRepo);
         result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
         CaptureSnapshot(repository.Root).Should().BeEquivalentTo(before);
     }
@@ -56,16 +55,9 @@ public class InitPreconditionTests
         var result = await ShadeKitProcess.RunAsync(repository.GitDirectory, "init", "--json");
 
         // Assert
-        ReadErrorCode(result).Should().Be(ShadeKitCodes.InsideGitDir);
+        result.ErrorCode().Should().Be(ShadeKitCodes.InsideGitDir);
         result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
         CaptureSnapshot(repository.Root).Should().BeEquivalentTo(before);
-    }
-
-    private static string? ReadErrorCode(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("error").GetProperty("code").GetString();
     }
 
     /// <summary>

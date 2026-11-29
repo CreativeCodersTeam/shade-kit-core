@@ -5,20 +5,11 @@ namespace CreativeCoders.ShadeKit.Core.Git;
 /// </summary>
 /// <remarks>
 /// All git access of the kit goes through this interface. Implementations never change git state or git
-/// configuration.
+/// configuration. Every query throws <see cref="GitNotFoundException" /> when the git executable cannot be found or
+/// started.
 /// </remarks>
 public interface IGitClient
 {
-    /// <summary>
-    /// Determines whether the git executable can be found and started.
-    /// </summary>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>
-    /// A task that represents the asynchronous operation. The task result is <see langword="true" /> if git can be
-    /// started and reports its version; otherwise, <see langword="false" />.
-    /// </returns>
-    Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default);
-
     /// <summary>
     /// Gets the root of the working tree that contains the specified directory.
     /// </summary>
@@ -28,6 +19,7 @@ public interface IGitClient
     /// A task that represents the asynchronous operation. The task result contains the absolute path of the
     /// working-tree root, or <see langword="null" /> if <paramref name="directory" /> is not inside a working tree.
     /// </returns>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     Task<string?> GetWorkingTreeRootAsync(string directory, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -39,6 +31,7 @@ public interface IGitClient
     /// A task that represents the asynchronous operation. The task result is <see langword="true" /> if the repository
     /// is bare; <see langword="false" /> if it is not bare or <paramref name="directory" /> is not in a repository.
     /// </returns>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     Task<bool> IsBareRepositoryAsync(string directory, CancellationToken cancellationToken = default);
 
     /// <summary>
@@ -51,5 +44,6 @@ public interface IGitClient
     /// <paramref name="directory" /> is inside a git directory (this includes a bare repository); otherwise,
     /// <see langword="false" />, also when it is not in a repository.
     /// </returns>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     Task<bool> IsInsideGitDirAsync(string directory, CancellationToken cancellationToken = default);
 }

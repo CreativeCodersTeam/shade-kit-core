@@ -64,6 +64,71 @@ internal sealed class TempGitRepository : IDisposable
     }
 
     /// <summary>
+    /// Commits the staged changes with a fixed test identity, without signing and without hooks.
+    /// </summary>
+    /// <param name="message">The commit message.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    /// <exception cref="InvalidOperationException">git exits with a non-zero exit code.</exception>
+    public Task CommitAsync(string message)
+    {
+        return RunGitAsync("-c", "user.name=SHADE Kit Tests", "-c", "user.email=tests@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "--no-verify", "--message", message);
+    }
+
+    /// <summary>
+    /// Gets the full path of the specified path below <see cref="Root"/>.
+    /// </summary>
+    /// <param name="relativePath">The path relative to <see cref="Root"/>, with <c>/</c> as separator.</param>
+    /// <returns>The full path with the separator of the platform.</returns>
+    public string PathOf(string relativePath)
+    {
+        return Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+    }
+
+    /// <summary>
+    /// Reads all bytes of the specified file below <see cref="Root"/>.
+    /// </summary>
+    /// <param name="relativePath">The path relative to <see cref="Root"/>, with <c>/</c> as separator.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the bytes.</returns>
+    public Task<byte[]> ReadBytesAsync(string relativePath)
+    {
+        return File.ReadAllBytesAsync(PathOf(relativePath), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Reads the specified file below <see cref="Root"/> as text.
+    /// </summary>
+    /// <param name="relativePath">The path relative to <see cref="Root"/>, with <c>/</c> as separator.</param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the text.</returns>
+    public Task<string> ReadTextAsync(string relativePath)
+    {
+        return File.ReadAllTextAsync(PathOf(relativePath), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Writes the specified bytes to the specified file below <see cref="Root"/>, replacing an existing file.
+    /// </summary>
+    /// <param name="relativePath">The path relative to <see cref="Root"/>, with <c>/</c> as separator.</param>
+    /// <param name="content">The content of the file.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task WriteAsync(string relativePath, byte[] content)
+    {
+        return File.WriteAllBytesAsync(PathOf(relativePath), content, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
+    /// Writes the specified text as UTF-8 without BOM to the specified file below <see cref="Root"/>, replacing an
+    /// existing file.
+    /// </summary>
+    /// <param name="relativePath">The path relative to <see cref="Root"/>, with <c>/</c> as separator.</param>
+    /// <param name="content">The content of the file.</param>
+    /// <returns>A task that represents the asynchronous operation.</returns>
+    public Task WriteAsync(string relativePath, string content)
+    {
+        return WriteAsync(relativePath, Encoding.UTF8.GetBytes(content));
+    }
+
+    /// <summary>
     /// Deletes the repository directory and everything in it.
     /// </summary>
     public void Dispose()
@@ -111,22 +176,14 @@ internal sealed class TempGitRepository : IDisposable
 
         startInfo.Environment[TempDirectory.GitCeilingDirectoriesVariable] = TempDirectory.BasePath;
 
-        using var process = Process.Start(startInfo)
-                            ?? throw new InvalidOperationException("git could not be started.");
-        process.StandardInput.Close();
+        var result = await ProcessRunner.RunAsync(startInfo).ConfigureAwait(false);
 
-        var outputTask = process.StandardOutput.ReadToEndAsync();
-        var errorTask = process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync().ConfigureAwait(false);
-        var output = await outputTask.ConfigureAwait(false);
-        var error = await errorTask.ConfigureAwait(false);
-
-        if (process.ExitCode != 0)
+        if (result.ExitCode != 0)
         {
             throw new InvalidOperationException(
-                $"git {string.Join(' ', args)} failed with exit code {process.ExitCode}: {error}");
+                $"git {string.Join(' ', args)} failed with exit code {result.ExitCode}: {result.StandardError}");
         }
 
-        return output;
+        return result.StandardOutput;
     }
 }

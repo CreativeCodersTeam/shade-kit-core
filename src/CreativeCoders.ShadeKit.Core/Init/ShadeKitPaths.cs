@@ -54,30 +54,6 @@ internal static class ShadeKitPaths
     }
 
     /// <summary>
-    /// Gets the paths of all files of the <c>.shadekit/</c> structure, in the order in which <c>init</c> reports them.
-    /// </summary>
-    /// <param name="templates">The shipped templates, in the order of the shipped template set.</param>
-    /// <returns>
-    /// The paths of <c>config.json</c>, <c>.gitignore</c>, every template in the order of
-    /// <paramref name="templates" />, <c>features/.gitkeep</c>, and <c>discussions/.gitkeep</c>, each relative to the
-    /// repository root. Directories are not part of the list.
-    /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="templates" /> is <see langword="null" />.</exception>
-    public static IReadOnlyList<string> StructureFiles(IReadOnlyList<ShippedTemplate> templates)
-    {
-        ArgumentNullException.ThrowIfNull(templates);
-
-        return
-        [
-            ConfigFile,
-            GitIgnoreFile,
-            .. templates.Select(TemplateFile),
-            FeaturesKeepFile,
-            DiscussionsKeepFile
-        ];
-    }
-
-    /// <summary>
     /// Resolves the specified relative path to a full path below the specified repository root.
     /// </summary>
     /// <remarks>

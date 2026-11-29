@@ -99,7 +99,8 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(expectedChange, expectedContent));
+        edit.Change.Should().Be(expectedChange);
+        edit.NewContent.Should().Be(expectedContent);
     }
 
     [Theory]
@@ -113,7 +114,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Appended, expectedContent));
+        edit.Should().Be(ManagedSectionEdit.Appended(expectedContent));
     }
 
     [Fact]
@@ -126,7 +127,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Appended, LfSection + "\n"));
+        edit.Should().Be(ManagedSectionEdit.Appended(LfSection + "\n"));
     }
 
     [Theory]
@@ -145,7 +146,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Malformed, null));
+        edit.Should().Be(ManagedSectionEdit.Malformed);
     }
 
     [Theory]
@@ -160,7 +161,8 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(expectedChange, expectedContent));
+        edit.Change.Should().Be(expectedChange);
+        edit.NewContent.Should().Be(expectedContent);
         (edit.NewContent ?? string.Empty).Replace("\r\n", string.Empty, StringComparison.Ordinal)
             .Should().NotContain("\n");
     }
@@ -182,7 +184,7 @@ public class ManagedSectionEditorTests
         var secondEdit = ManagedSectionEditor.Apply(firstEdit.NewContent!);
 
         // Assert
-        secondEdit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Unchanged, null));
+        secondEdit.Should().Be(ManagedSectionEdit.Unchanged);
     }
 
     [Fact]
@@ -195,7 +197,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Replaced, "A\n" + LfSection + "\n"));
+        edit.Should().Be(ManagedSectionEdit.Replaced("A\n" + LfSection + "\n"));
     }
 
     [Theory]
@@ -209,8 +211,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Appended,
-            existingContent + "\n" + LfSection + "\n"));
+        edit.Should().Be(ManagedSectionEdit.Appended(existingContent + "\n" + LfSection + "\n"));
     }
 
     [Theory]
@@ -226,7 +227,7 @@ public class ManagedSectionEditorTests
         var edit = ManagedSectionEditor.Apply(existingContent);
 
         // Assert
-        edit.Should().Be(new ManagedSectionEdit(ManagedSectionChange.Appended, expectedPrefix + section + lineBreak));
+        edit.Should().Be(ManagedSectionEdit.Appended(expectedPrefix + section + lineBreak));
     }
 
     [Fact]

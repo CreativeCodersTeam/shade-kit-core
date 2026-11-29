@@ -173,19 +173,6 @@ public class RepositoryLinkGuardTests
     }
 
     [Fact]
-    public void EnsureInsideRoot_PathNotBelowRoot_ThrowsArgumentException()
-    {
-        // Arrange
-        var sut = new RepositoryLinkGuard(CreateFileSystem());
-
-        // Act
-        var act = () => sut.EnsureInsideRoot(Root, Path.Combine(OutsideDirectory, "AGENTS.md"));
-
-        // Assert
-        act.Should().Throw<ArgumentException>();
-    }
-
-    [Fact]
     public void EnsureInsideRoot_NullArguments_ThrowsArgumentNullException()
     {
         // Arrange
@@ -211,6 +198,6 @@ public class RepositoryLinkGuardTests
 
     private static string FullPath(string relativePath)
     {
-        return Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
+        return ShadeKitPaths.Resolve(Root, relativePath);
     }
 }

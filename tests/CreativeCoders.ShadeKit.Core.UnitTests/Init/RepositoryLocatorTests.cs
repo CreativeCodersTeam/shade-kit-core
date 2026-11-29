@@ -2,6 +2,7 @@ using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Git;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
+using CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 using FakeItEasy;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
@@ -17,7 +18,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_WorkTreeSubdirectory_ReturnsRootReportedByGit()
     {
         // Arrange
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -35,7 +36,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_NotARepository_ReturnsNotAGitRepo()
     {
         // Arrange
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: false, workingTreeRoot: null);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: false, workingTreeRoot: null);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -53,7 +54,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_BareRepository_ReturnsBareRepo()
     {
         // Arrange — git reports a bare repository as bare and as inside the git directory
-        var git = CreateGit(isAvailable: true, isBare: true, isInsideGitDir: true, workingTreeRoot: null);
+        var git = FakeGit.Create(isBare: true, isInsideGitDir: true, workingTreeRoot: null);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -71,7 +72,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_InsideGitDir_ReturnsInsideGitDir()
     {
         // Arrange — inside .git, git reports no working-tree root
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: true, workingTreeRoot: null);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: true, workingTreeRoot: null);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -89,18 +90,18 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_GitUnavailable_ReturnsGitNotFoundWithoutFurtherQueries()
     {
         // Arrange
-        var git = CreateGit(isAvailable: false, isBare: false, isInsideGitDir: false, workingTreeRoot: null);
+        var git = FakeGit.Missing();
         var sut = new RepositoryLocator(git);
 
         // Act
         var location = await sut.LocateAsync(StartDirectory, TestContext.Current.CancellationToken);
 
-        // Assert
+        // Assert — the first query fails, so no further query is made
         location.Root.Should().BeNull();
         location.Error.Should().NotBeNull();
         location.Error.Code.Should().Be(ShadeKitCodes.GitNotFound);
         location.Error.Message.Should().Contain(StartDirectory);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).MustNotHaveHappened();
+        A.CallTo(() => git.IsBareRepositoryAsync(StartDirectory, A<CancellationToken>._)).MustHaveHappenedOnceExactly();
         A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).MustNotHaveHappened();
         A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).MustNotHaveHappened();
     }
@@ -110,7 +111,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_BareRepository_MakesNoFurtherQueries()
     {
         // Arrange — inside-git-dir = false isolates the bare check from the inside-git-dir check
-        var git = CreateGit(isAvailable: true, isBare: true, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
+        var git = FakeGit.Create(isBare: true, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -129,7 +130,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_InsideGitDirWithRoot_ReturnsInsideGitDirWithoutRootQuery()
     {
         // Arrange — a root that git would report must not win over the inside-git-dir check
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: true, workingTreeRoot: RepositoryRoot);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: true, workingTreeRoot: RepositoryRoot);
         var sut = new RepositoryLocator(git);
 
         // Act
@@ -146,7 +147,7 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_GitQueryThrows_PropagatesException()
     {
         // Arrange
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
         A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._))
             .ThrowsAsync(new InvalidOperationException("git failed"));
         var sut = new RepositoryLocator(git);
@@ -162,8 +163,8 @@ public class RepositoryLocatorTests
     public async Task LocateAsync_GitQueryCanceled_PropagatesOperationCanceledException()
     {
         // Arrange
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._))
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
+        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._))
             .ThrowsAsync(new OperationCanceledException());
         var sut = new RepositoryLocator(git);
 
@@ -180,14 +181,13 @@ public class RepositoryLocatorTests
         // Arrange
         using var cancellationTokenSource = new CancellationTokenSource();
         var token = cancellationTokenSource.Token;
-        var git = CreateGit(isAvailable: true, isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
+        var git = FakeGit.Create(isBare: false, isInsideGitDir: false, workingTreeRoot: RepositoryRoot);
         var sut = new RepositoryLocator(git);
 
         // Act
         await sut.LocateAsync(StartDirectory, token);
 
         // Assert
-        A.CallTo(() => git.IsAvailableAsync(token)).MustHaveHappenedOnceExactly();
         A.CallTo(() => git.IsBareRepositoryAsync(StartDirectory, token)).MustHaveHappenedOnceExactly();
         A.CallTo(() => git.IsInsideGitDirAsync(StartDirectory, token)).MustHaveHappenedOnceExactly();
         A.CallTo(() => git.GetWorkingTreeRootAsync(StartDirectory, token)).MustHaveHappenedOnceExactly();
@@ -206,16 +206,5 @@ public class RepositoryLocatorTests
         // Assert
         await act.Should().ThrowAsync<ArgumentNullException>();
         A.CallTo(git).MustNotHaveHappened();
-    }
-
-    private static IGitClient CreateGit(bool isAvailable, bool isBare, bool isInsideGitDir, string? workingTreeRoot)
-    {
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(isAvailable);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).Returns(isBare);
-        A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).Returns(isInsideGitDir);
-        A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).Returns(workingTreeRoot);
-
-        return git;
     }
 }

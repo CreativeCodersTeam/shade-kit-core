@@ -16,8 +16,9 @@ namespace CreativeCoders.ShadeKit.Cli.Init;
 /// <param name="initService">The service that runs <c>init</c>.</param>
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
+/// <param name="cliInfo">The information about the running CLI.</param>
 [CliCommand(["init"], Description = "Sets up the SHADE Kit structure in the current git repository.")]
-public sealed class InitCommand(InitService initService, IJsonOutput jsonOutput, IAnsiConsole console)
+public sealed class InitCommand(InitService initService, IJsonOutput jsonOutput, IAnsiConsole console, CliInfo cliInfo)
     : ICliCommand<InitOptions>
 {
     /// <summary>
@@ -25,26 +26,27 @@ public sealed class InitCommand(InitService initService, IJsonOutput jsonOutput,
     /// </summary>
     /// <param name="options">The parsed command-line options.</param>
     /// <returns>
-    /// A task that represents the asynchronous operation. The task result carries the exit code of the outcome:
-    /// <see cref="ShadeKitExitCodes.Success" /> or <see cref="ShadeKitExitCodes.Failure" />.
+    /// A task that represents the asynchronous operation. The task result carries the exit code:
+    /// <see cref="ShadeKitExitCodes.Success" /> if <c>init</c> succeeded; otherwise,
+    /// <see cref="ShadeKitExitCodes.Failure" />.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="options" /> is <see langword="null" />.</exception>
     public async Task<CommandResult> ExecuteAsync(InitOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var request = new InitRequest(Environment.CurrentDirectory, ShadeKitApp.CliInformationalVersion);
-        var outcome = await initService.InitializeAsync(request).ConfigureAwait(false);
+        var request = new InitRequest(Environment.CurrentDirectory, cliInfo.InformationalVersion);
+        var envelope = await initService.InitializeAsync(request).ConfigureAwait(false);
 
         if (options.Json)
         {
-            jsonOutput.Write(ShadeKitJson.Serialize(outcome.ToEnvelope()));
+            jsonOutput.Write(ShadeKitJson.Serialize(envelope));
         }
         else
         {
-            InitTextRenderer.Render(outcome, console);
+            InitTextRenderer.Render(envelope, console);
         }
 
-        return new CommandResult(outcome.ExitCode);
+        return new CommandResult(envelope.Ok ? ShadeKitExitCodes.Success : ShadeKitExitCodes.Failure);
     }
 }

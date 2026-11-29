@@ -1,10 +1,11 @@
-using System.Text.Json;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
+using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 
 namespace CreativeCoders.ShadeKit.Cli.IntegrationTests.Init;
 
+// These tests check what init does to files and links, so they run init in-process.
 public class InitRepositoryLinkTests
 {
     private const string AgentsMdPath = "AGENTS.md";
@@ -26,11 +27,11 @@ public class InitRepositoryLinkTests
             Path.GetRelativePath(repository.Root, outsideFile));
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Failure, result.StandardOutput + result.StandardError);
-        ReadError(result).Should().Be((ShadeKitCodes.IoError,
+        envelope.Ok.Should().BeFalse();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             $"'{AgentsMdPath}' is a link to a path outside the repository root. ({AgentsMdPath})"));
         (await File.ReadAllBytesAsync(outsideFile, TestContext.Current.CancellationToken))
             .Should().Equal(outsideContent);
@@ -48,11 +49,11 @@ public class InitRepositoryLinkTests
         Directory.CreateSymbolicLink(Path.Combine(repository.Root, ".shadekit"), outside.Path);
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Failure, result.StandardOutput + result.StandardError);
-        ReadError(result).Should().Be((ShadeKitCodes.IoError,
+        envelope.Ok.Should().BeFalse();
+        envelope.Error.Should().Be(new ShadeKitError(ShadeKitCodes.IoError,
             "'.shadekit' is a link to a path outside the repository root. (.shadekit/config.json)"));
         Directory.EnumerateFileSystemEntries(outside.Path).Should().BeEmpty();
         File.Exists(Path.Combine(repository.Root, AgentsMdPath)).Should().BeFalse();
@@ -71,34 +72,13 @@ public class InitRepositoryLinkTests
         File.CreateSymbolicLink(claudeMdFullPath, AgentsMdPath);
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        ReadEntries(result).TakeLast(2).Should().Equal(
-            KeyValuePair.Create(AgentsMdPath, "updated"),
-            KeyValuePair.Create(ClaudeMdPath, "unchanged"));
+        envelope.Ok.Should().BeTrue();
+        envelope.Data!.Entries.TakeLast(2).Should().Equal(
+            new InitEntry(AgentsMdPath, EntryResult.Updated),
+            new InitEntry(ClaudeMdPath, EntryResult.Unchanged));
         new FileInfo(claudeMdFullPath).LinkTarget.Should().Be(AgentsMdPath);
-    }
-
-    private static (string Code, string Message) ReadError(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-        var error = document.RootElement.GetProperty("error");
-
-        return (error.GetProperty("code").GetString() ?? string.Empty,
-            error.GetProperty("message").GetString() ?? string.Empty);
-    }
-
-    // The entries in the order of data.entries, as pairs of path and result.
-    private static List<KeyValuePair<string, string>> ReadEntries(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("data").GetProperty("entries").EnumerateArray()
-            .Select(entry => KeyValuePair.Create(
-                entry.GetProperty("path").GetString() ?? string.Empty,
-                entry.GetProperty("result").GetString() ?? string.Empty))
-            .ToList();
     }
 }

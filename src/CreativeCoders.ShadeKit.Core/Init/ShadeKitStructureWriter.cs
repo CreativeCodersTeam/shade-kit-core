@@ -1,5 +1,4 @@
 using System.IO.Abstractions;
-using System.Text;
 using CreativeCoders.ShadeKit.Core.Config;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
@@ -12,9 +11,8 @@ namespace CreativeCoders.ShadeKit.Core.Init;
 /// <remarks>
 /// A path that already exists, as a file or as a directory, is skipped without being opened, so existing content is
 /// never read, parsed, or changed. Directories are created as needed. All paths are resolved and checked before the
-/// first write. Before a missing file is created, the symbolic links on its way are checked with
-/// <see cref="RepositoryLinkGuard" />, so no file is created outside the repository root. A file is created only if it
-/// does not exist when it is opened, so a file that appears after the existence check is not overwritten either; a
+/// first write. Missing files are created through <see cref="RepositoryFiles" />, so no file is created outside the
+/// repository root through a symbolic link, a file that appears after the existence check is not overwritten, and a
 /// file whose content cannot be written completely is removed again. Created files are written as they are: text is
 /// UTF-8 without BOM with LF line endings, templates keep their shipped bytes.
 /// </remarks>
@@ -22,10 +20,6 @@ namespace CreativeCoders.ShadeKit.Core.Init;
 internal sealed class ShadeKitStructureWriter(IFileSystem fileSystem)
 {
     private const string GitIgnoreContent = "features/current-feature.json\n";
-
-    private static readonly UTF8Encoding Utf8WithoutBom = new UTF8Encoding(encoderShouldEmitUTF8Identifier: false);
-
-    private readonly RepositoryLinkGuard _linkGuard = new RepositoryLinkGuard(fileSystem);
 
     /// <summary>
     /// Creates every missing file of the <c>.shadekit/</c> structure below the specified repository root.
@@ -36,9 +30,10 @@ internal sealed class ShadeKitStructureWriter(IFileSystem fileSystem)
     /// The informational version of the CLI, written without build metadata into a newly created <c>config.json</c>.
     /// </param>
     /// <returns>
-    /// One entry per file of <see cref="ShadeKitPaths.StructureFiles" />, in that order, with a path relative to
-    /// <paramref name="root" /> and the result <see cref="EntryResult.Created" /> or
-    /// <see cref="EntryResult.Skipped" />.
+    /// One entry per file of the structure, with a path relative to <paramref name="root" /> and the result
+    /// <see cref="EntryResult.Created" /> or <see cref="EntryResult.Skipped" />, in this order: <c>config.json</c>,
+    /// <c>.gitignore</c>, every template in the order of <paramref name="templates" />, <c>features/.gitkeep</c>, and
+    /// <c>discussions/.gitkeep</c>. Directories are not part of the list.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="root" />, <paramref name="templates" />, or <paramref name="cliInformationalVersion" /> is
@@ -61,64 +56,48 @@ internal sealed class ShadeKitStructureWriter(IFileSystem fileSystem)
         ArgumentNullException.ThrowIfNull(templates);
         ArgumentNullException.ThrowIfNull(cliInformationalVersion);
 
-        var contents = CreateContents(templates, cliInformationalVersion);
-        var files = ShadeKitPaths.StructureFiles(templates)
-            .Select(path => (RelativePath: path, FullPath: ShadeKitPaths.Resolve(root, path)))
-            .ToArray();
+        var structureFiles = CreateStructureFiles(templates, cliInformationalVersion);
 
-        return files
-            .Select(file => new InitEntry(file.RelativePath,
-                WriteIfMissing(root, file.RelativePath, file.FullPath, contents[file.RelativePath])))
+        // Every path is checked before the first write, so an invalid path leaves the file system unchanged.
+        foreach (var file in structureFiles)
+        {
+            _ = ShadeKitPaths.Resolve(root, file.RelativePath);
+        }
+
+        var files = new RepositoryFiles(fileSystem, root);
+
+        return structureFiles
+            .Select(file => new InitEntry(file.RelativePath, CreateIfMissing(files, file)))
             .ToArray();
     }
 
-    private static Dictionary<string, ReadOnlyMemory<byte>> CreateContents(IReadOnlyList<ShippedTemplate> templates,
+    private static StructureFile[] CreateStructureFiles(IReadOnlyList<ShippedTemplate> templates,
         string cliInformationalVersion)
     {
         var config = ShadeKitJson.Serialize(ShadeKitConfig.CreateDefault(cliInformationalVersion));
 
-        var contents = new Dictionary<string, ReadOnlyMemory<byte>>(StringComparer.Ordinal)
-        {
-            [ShadeKitPaths.ConfigFile] = Utf8WithoutBom.GetBytes(config),
-            [ShadeKitPaths.GitIgnoreFile] = Utf8WithoutBom.GetBytes(GitIgnoreContent),
-            [ShadeKitPaths.FeaturesKeepFile] = ReadOnlyMemory<byte>.Empty,
-            [ShadeKitPaths.DiscussionsKeepFile] = ReadOnlyMemory<byte>.Empty
-        };
-
-        foreach (var template in templates)
-        {
-            contents[ShadeKitPaths.TemplateFile(template)] = template.Content;
-        }
-
-        return contents;
+        return
+        [
+            new StructureFile(ShadeKitPaths.ConfigFile, Utf8.WithoutBom.GetBytes(config)),
+            new StructureFile(ShadeKitPaths.GitIgnoreFile, Utf8.WithoutBom.GetBytes(GitIgnoreContent)),
+            .. templates.Select(template => new StructureFile(ShadeKitPaths.TemplateFile(template), template.Content)),
+            new StructureFile(ShadeKitPaths.FeaturesKeepFile, ReadOnlyMemory<byte>.Empty),
+            new StructureFile(ShadeKitPaths.DiscussionsKeepFile, ReadOnlyMemory<byte>.Empty)
+        ];
     }
 
-    private EntryResult WriteIfMissing(string root, string relativePath, string fullPath, ReadOnlyMemory<byte> content)
+    private static EntryResult CreateIfMissing(RepositoryFiles files, StructureFile file)
     {
-        try
-        {
-            return CreateIfMissing(root, fullPath, content);
-        }
-        catch (Exception exception) when (FileOperationException.IsIoFailure(exception))
-        {
-            throw new FileOperationException(relativePath, exception);
-        }
-    }
-
-    private EntryResult CreateIfMissing(string root, string fullPath, ReadOnlyMemory<byte> content)
-    {
-        if (fileSystem.File.Exists(fullPath) || fileSystem.Directory.Exists(fullPath))
+        if (files.FileOrDirectoryExists(file.RelativePath))
         {
             return EntryResult.Skipped;
         }
 
-        _linkGuard.EnsureInsideRoot(root, fullPath);
-
-        var directory = fileSystem.Path.GetDirectoryName(fullPath)
-                        ?? throw new InvalidOperationException($"The path '{fullPath}' has no parent directory.");
-        fileSystem.Directory.CreateDirectory(directory);
-        NewFile.Create(fileSystem, fullPath, content.Span);
+        files.CreateNew(file.RelativePath, file.Content);
 
         return EntryResult.Created;
     }
+
+    // One file of the structure: its path relative to the repository root and the content it is created with.
+    private sealed record StructureFile(string RelativePath, ReadOnlyMemory<byte> Content);
 }

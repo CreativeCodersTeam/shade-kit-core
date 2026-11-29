@@ -1,6 +1,8 @@
+using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
+using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
 
@@ -39,8 +41,6 @@ public class InitStructureTests
         ".shadekit/discussions/.gitkeep"
     ];
 
-    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
-
     [Fact]
     [Trait("Requirement", "AC-1")]
     public async Task Init_FreshRepository_CreatesCompleteStructure()
@@ -55,28 +55,28 @@ public class InitStructureTests
         result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
         foreach (var path in StructurePaths)
         {
-            File.Exists(FullPath(repository, path)).Should().BeTrue(path);
+            File.Exists(repository.PathOf(path)).Should().BeTrue(path);
         }
 
         foreach (var template in new EmbeddedTemplateSource().GetTemplates())
         {
             var path = TemplatesDirectory + template.RelativePath;
-            (await ReadBytesAsync(repository, path)).Should().Equal(template.Content.ToArray(), path);
+            (await repository.ReadBytesAsync(path)).Should().Equal(template.Content.ToArray(), path);
         }
 
-        (await ReadTextAsync(repository, ConfigPath)).Should().Be(ExpectedConfigJson());
-        (await ReadTextAsync(repository, ".shadekit/.gitignore")).Should().Be("features/current-feature.json\n");
-        (await ReadBytesAsync(repository, ".shadekit/features/.gitkeep")).Should().BeEmpty();
-        (await ReadBytesAsync(repository, ".shadekit/discussions/.gitkeep")).Should().BeEmpty();
+        (await repository.ReadTextAsync(ConfigPath)).Should().Be(ExpectedConfigJson());
+        (await repository.ReadTextAsync(".shadekit/.gitignore")).Should().Be("features/current-feature.json\n");
+        (await repository.ReadBytesAsync(".shadekit/features/.gitkeep")).Should().BeEmpty();
+        (await repository.ReadBytesAsync(".shadekit/discussions/.gitkeep")).Should().BeEmpty();
 
         foreach (var path in StructurePaths)
         {
-            var bytes = await ReadBytesAsync(repository, path);
-            bytes.Take(Utf8Bom.Length).Should().NotEqual(Utf8Bom, path);
+            var bytes = await repository.ReadBytesAsync(path);
+            bytes.AsSpan().StartsWith(Encoding.UTF8.Preamble).Should().BeFalse(path);
             bytes.Should().NotContain((byte)'\r', path);
         }
 
-        ReadEntryResults(result).Should().Contain(StructurePaths.Select(path => KeyValuePair.Create(path, Created)));
+        result.Entries().Should().Contain(StructurePaths.Select(path => KeyValuePair.Create(path, Created)));
     }
 
     [Fact]
@@ -85,35 +85,32 @@ public class InitStructureTests
     {
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
-        var firstRun = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
-        firstRun.ExitCode.Should().Be(ShadeKitExitCodes.Success, firstRun.StandardOutput + firstRun.StandardError);
+        (await InProcessInit.RunAsync(repository.Root)).Ok.Should().BeTrue();
 
         var changedConfig = "{\n  \"schemaVersion\": 1,\n  \"defaultProfile\": \"bugfix\"\n}\n"u8.ToArray();
         var changedSpec = "# Team spec template\r\n\r\nOur own wording.\r\n"u8.ToArray();
-        await File.WriteAllBytesAsync(FullPath(repository, ConfigPath), changedConfig,
-            TestContext.Current.CancellationToken);
-        await File.WriteAllBytesAsync(FullPath(repository, SpecTemplatePath), changedSpec,
-            TestContext.Current.CancellationToken);
-        File.Delete(FullPath(repository, PlanTemplatePath));
+        await repository.WriteAsync(ConfigPath, changedConfig);
+        await repository.WriteAsync(SpecTemplatePath, changedSpec);
+        File.Delete(repository.PathOf(PlanTemplatePath));
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        (await ReadBytesAsync(repository, ConfigPath)).Should().Equal(changedConfig);
-        (await ReadBytesAsync(repository, SpecTemplatePath)).Should().Equal(changedSpec);
+        envelope.Ok.Should().BeTrue();
+        (await repository.ReadBytesAsync(ConfigPath)).Should().Equal(changedConfig);
+        (await repository.ReadBytesAsync(SpecTemplatePath)).Should().Equal(changedSpec);
         var shippedPlan = new EmbeddedTemplateSource().GetTemplates()
             .Single(template => template.RelativePath == "plan.md");
-        (await ReadBytesAsync(repository, PlanTemplatePath)).Should().Equal(shippedPlan.Content.ToArray());
+        (await repository.ReadBytesAsync(PlanTemplatePath)).Should().Equal(shippedPlan.Content.ToArray());
 
-        var entryResults = ReadEntryResults(result);
-        entryResults.Should().Contain(ConfigPath, Skipped);
-        entryResults.Should().Contain(SpecTemplatePath, Skipped);
-        entryResults.Should().Contain(PlanTemplatePath, Created);
-        entryResults.Should().Contain(StructurePaths
+        var entries = envelope.Data!.Entries;
+        entries.Should().Contain(new InitEntry(ConfigPath, EntryResult.Skipped));
+        entries.Should().Contain(new InitEntry(SpecTemplatePath, EntryResult.Skipped));
+        entries.Should().Contain(new InitEntry(PlanTemplatePath, EntryResult.Created));
+        entries.Should().Contain(StructurePaths
             .Where(path => path != PlanTemplatePath)
-            .Select(path => KeyValuePair.Create(path, Skipped)));
+            .Select(path => new InitEntry(path, EntryResult.Skipped)));
     }
 
     [Fact]
@@ -124,22 +121,21 @@ public class InitStructureTests
         using var repository = await TempGitRepository.CreateAsync();
         var invalidConfig = "{ \"schemaVersion\": 1, this is not json\n"u8.ToArray();
         Directory.CreateDirectory(Path.Combine(repository.Root, ".shadekit"));
-        await File.WriteAllBytesAsync(FullPath(repository, ConfigPath), invalidConfig,
-            TestContext.Current.CancellationToken);
+        await repository.WriteAsync(ConfigPath, invalidConfig);
 
         // Act
         var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
 
         // Assert
         result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        (await ReadBytesAsync(repository, ConfigPath)).Should().Equal(invalidConfig);
+        (await repository.ReadBytesAsync(ConfigPath)).Should().Equal(invalidConfig);
         result.StandardError.Should().BeEmpty();
         using var document = JsonDocument.Parse(result.StandardOutput);
         var envelope = document.RootElement;
         envelope.GetProperty("ok").GetBoolean().Should().BeTrue();
         envelope.GetProperty("warnings").GetArrayLength().Should().Be(0);
         envelope.GetProperty("error").ValueKind.Should().Be(JsonValueKind.Null);
-        ReadEntryResults(result).Should().Contain(ConfigPath, Skipped);
+        result.Entries().Should().Contain(KeyValuePair.Create(ConfigPath, Skipped));
     }
 
     private static string ExpectedConfigJson()
@@ -160,31 +156,5 @@ public class InitStructureTests
                  }
 
                  """;
-    }
-
-    private static Dictionary<string, string> ReadEntryResults(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("data").GetProperty("entries").EnumerateArray()
-            .ToDictionary(
-                entry => entry.GetProperty("path").GetString() ?? string.Empty,
-                entry => entry.GetProperty("result").GetString() ?? string.Empty,
-                StringComparer.Ordinal);
-    }
-
-    private static string FullPath(TempGitRepository repository, string relativePath)
-    {
-        return Path.Combine(repository.Root, relativePath.Replace('/', Path.DirectorySeparatorChar));
-    }
-
-    private static Task<byte[]> ReadBytesAsync(TempGitRepository repository, string relativePath)
-    {
-        return File.ReadAllBytesAsync(FullPath(repository, relativePath), TestContext.Current.CancellationToken);
-    }
-
-    private static Task<string> ReadTextAsync(TempGitRepository repository, string relativePath)
-    {
-        return File.ReadAllTextAsync(FullPath(repository, relativePath), TestContext.Current.CancellationToken);
     }
 }

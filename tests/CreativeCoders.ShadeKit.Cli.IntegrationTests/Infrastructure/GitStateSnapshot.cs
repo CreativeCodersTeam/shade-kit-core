@@ -30,13 +30,16 @@ internal sealed record GitStateSnapshot(
     {
         ArgumentNullException.ThrowIfNull(repository);
 
-        var status = await repository.RunGitAsync("status", "--porcelain=v1").ConfigureAwait(false);
-        var head = await repository.RunGitAsync("symbolic-ref", "HEAD").ConfigureAwait(false);
-        var references = await repository.RunGitAsync("for-each-ref").ConfigureAwait(false);
-        var config = await File.ReadAllBytesAsync(Path.Combine(repository.GitDirectory, "config"))
-            .ConfigureAwait(false);
+        // The queries only read, so they run in parallel.
+        var statusTask = repository.RunGitAsync("status", "--porcelain=v1");
+        var headTask = repository.RunGitAsync("symbolic-ref", "HEAD");
+        var referencesTask = repository.RunGitAsync("for-each-ref");
+        var configTask = File.ReadAllBytesAsync(Path.Combine(repository.GitDirectory, "config"));
+        await Task.WhenAll(statusTask, headTask, referencesTask, configTask).ConfigureAwait(false);
 
-        return new GitStateSnapshot(WithoutUntrackedLines(status), head, references, config);
+        return new GitStateSnapshot(WithoutUntrackedLines(await statusTask.ConfigureAwait(false)),
+            await headTask.ConfigureAwait(false), await referencesTask.ConfigureAwait(false),
+            await configTask.ConfigureAwait(false));
     }
 
     /// <summary>

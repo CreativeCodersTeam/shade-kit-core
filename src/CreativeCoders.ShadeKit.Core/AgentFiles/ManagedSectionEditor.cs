@@ -29,12 +29,72 @@ public enum ManagedSectionChange
 /// <summary>
 /// Represents the result of applying the managed section to a file's content.
 /// </summary>
-/// <param name="Change">One of the enumeration values that specifies how the managed section changes.</param>
-/// <param name="NewContent">
-/// The complete new content to write if <paramref name="Change" /> is <see cref="ManagedSectionChange.Replaced" /> or
-/// <see cref="ManagedSectionChange.Appended" />; otherwise, <see langword="null" />.
-/// </param>
-public sealed record ManagedSectionEdit(ManagedSectionChange Change, string? NewContent);
+/// <remarks>
+/// <see cref="NewContent" /> is set exactly for <see cref="ManagedSectionChange.Replaced" /> and
+/// <see cref="ManagedSectionChange.Appended" />. Instances are created only through the factory members, which keep
+/// this rule.
+/// </remarks>
+public sealed record ManagedSectionEdit
+{
+    private ManagedSectionEdit(ManagedSectionChange change, string? newContent)
+    {
+        Change = change;
+        NewContent = newContent;
+    }
+
+    /// <summary>
+    /// Gets the edit for content whose managed section is already current.
+    /// </summary>
+    /// <value>An edit with <see cref="ManagedSectionChange.Unchanged" /> and no new content.</value>
+    public static ManagedSectionEdit Unchanged { get; } = new ManagedSectionEdit(ManagedSectionChange.Unchanged, null);
+
+    /// <summary>
+    /// Gets the edit for content with malformed markers.
+    /// </summary>
+    /// <value>An edit with <see cref="ManagedSectionChange.Malformed" /> and no new content.</value>
+    public static ManagedSectionEdit Malformed { get; } = new ManagedSectionEdit(ManagedSectionChange.Malformed, null);
+
+    /// <summary>
+    /// Gets how the managed section changes.
+    /// </summary>
+    /// <value>One of the enumeration values that specifies how the managed section changes.</value>
+    public ManagedSectionChange Change { get; }
+
+    /// <summary>
+    /// Gets the complete new content to write.
+    /// </summary>
+    /// <value>
+    /// The new content if <see cref="Change" /> is <see cref="ManagedSectionChange.Replaced" /> or
+    /// <see cref="ManagedSectionChange.Appended" />; otherwise, <see langword="null" />.
+    /// </value>
+    public string? NewContent { get; }
+
+    /// <summary>
+    /// Creates the edit for content whose marker span is replaced by the managed section.
+    /// </summary>
+    /// <param name="newContent">The complete new content.</param>
+    /// <returns>An edit with <see cref="ManagedSectionChange.Replaced" /> and <paramref name="newContent" />.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="newContent" /> is <see langword="null" />.</exception>
+    public static ManagedSectionEdit Replaced(string newContent)
+    {
+        ArgumentNullException.ThrowIfNull(newContent);
+
+        return new ManagedSectionEdit(ManagedSectionChange.Replaced, newContent);
+    }
+
+    /// <summary>
+    /// Creates the edit for content to which the managed section is appended.
+    /// </summary>
+    /// <param name="newContent">The complete new content.</param>
+    /// <returns>An edit with <see cref="ManagedSectionChange.Appended" /> and <paramref name="newContent" />.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="newContent" /> is <see langword="null" />.</exception>
+    public static ManagedSectionEdit Appended(string newContent)
+    {
+        ArgumentNullException.ThrowIfNull(newContent);
+
+        return new ManagedSectionEdit(ManagedSectionChange.Appended, newContent);
+    }
+}
 
 /// <summary>
 /// Provides the text logic that writes the managed section into a file's existing content.
@@ -61,7 +121,7 @@ public static class ManagedSectionEditor
     /// </para>
     /// <para>
     /// Text outside the markers stays byte for byte identical. Every line break that is written uses the line ending
-    /// that <see cref="LineEndings.Detect" /> returns for <paramref name="existingContent" />.
+    /// that <see cref="LineEndings.DetectLineBreak" /> returns for <paramref name="existingContent" />.
     /// </para>
     /// </remarks>
     /// <exception cref="ArgumentNullException">
@@ -71,28 +131,25 @@ public static class ManagedSectionEditor
     {
         ArgumentNullException.ThrowIfNull(existingContent);
 
-        var lineEnding = LineEndings.Detect(existingContent);
-        var section = LineEndings.Convert(ManagedSection.Text, lineEnding);
-
-        var beginCount = CountOccurrences(existingContent, ManagedSection.BeginMarker);
-        var endCount = CountOccurrences(existingContent, ManagedSection.EndMarker);
-
-        if (beginCount == 0 && endCount == 0)
-        {
-            return Append(existingContent, section, lineEnding);
-        }
-
-        if (beginCount != 1 || endCount != 1)
-        {
-            return new ManagedSectionEdit(ManagedSectionChange.Malformed, null);
-        }
+        var lineBreak = LineEndings.DetectLineBreak(existingContent);
+        var section = ManagedSection.Text.Replace("\n", lineBreak, StringComparison.Ordinal);
 
         var beginIndex = existingContent.IndexOf(ManagedSection.BeginMarker, StringComparison.Ordinal);
         var endIndex = existingContent.IndexOf(ManagedSection.EndMarker, StringComparison.Ordinal);
 
-        return endIndex < beginIndex
-            ? new ManagedSectionEdit(ManagedSectionChange.Malformed, null)
-            : Replace(existingContent, section, beginIndex, endIndex + ManagedSection.EndMarker.Length);
+        if (beginIndex < 0 && endIndex < 0)
+        {
+            return Append(existingContent, section, lineBreak);
+        }
+
+        var isWellFormed = beginIndex >= 0
+                           && endIndex > beginIndex
+                           && IsOnlyOccurrence(existingContent, ManagedSection.BeginMarker, beginIndex)
+                           && IsOnlyOccurrence(existingContent, ManagedSection.EndMarker, endIndex);
+
+        return isWellFormed
+            ? Replace(existingContent, section, beginIndex, endIndex + ManagedSection.EndMarker.Length)
+            : ManagedSectionEdit.Malformed;
     }
 
     private static ManagedSectionEdit Replace(string existingContent, string section, int spanStart, int spanEnd)
@@ -101,40 +158,30 @@ public static class ManagedSectionEditor
 
         if (string.Equals(currentSection, section, StringComparison.Ordinal))
         {
-            return new ManagedSectionEdit(ManagedSectionChange.Unchanged, null);
+            return ManagedSectionEdit.Unchanged;
         }
 
         var newContent = string.Concat(existingContent.AsSpan(0, spanStart), section, existingContent.AsSpan(spanEnd));
 
-        return new ManagedSectionEdit(ManagedSectionChange.Replaced, newContent);
+        return ManagedSectionEdit.Replaced(newContent);
     }
 
-    private static ManagedSectionEdit Append(string existingContent, string section, LineEnding lineEnding)
+    private static ManagedSectionEdit Append(string existingContent, string section, string lineBreak)
     {
-        var lineBreak = LineEndings.Convert("\n", lineEnding);
-
         if (existingContent.Length == 0)
         {
-            return new ManagedSectionEdit(ManagedSectionChange.Appended, section + lineBreak);
+            return ManagedSectionEdit.Appended(section + lineBreak);
         }
 
         var finalLineBreak = existingContent.EndsWith('\n') ? string.Empty : lineBreak;
         var newContent = existingContent + finalLineBreak + lineBreak + section + lineBreak;
 
-        return new ManagedSectionEdit(ManagedSectionChange.Appended, newContent);
+        return ManagedSectionEdit.Appended(newContent);
     }
 
-    private static int CountOccurrences(string content, string marker)
+    // A marker cannot overlap itself, so a first occurrence that is also the last one is the only one.
+    private static bool IsOnlyOccurrence(string content, string marker, int firstIndex)
     {
-        var count = 0;
-
-        for (var index = content.IndexOf(marker, StringComparison.Ordinal);
-             index >= 0;
-             index = content.IndexOf(marker, index + marker.Length, StringComparison.Ordinal))
-        {
-            count++;
-        }
-
-        return count;
+        return content.LastIndexOf(marker, StringComparison.Ordinal) == firstIndex;
     }
 }

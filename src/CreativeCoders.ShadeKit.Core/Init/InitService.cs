@@ -39,9 +39,9 @@ public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplat
     /// <param name="request">The input of <c>init</c>.</param>
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
-    /// A task that represents the asynchronous operation. The task result contains the outcome: on success the
-    /// repository root, the processed entries (the <c>.shadekit/</c> structure, then <c>AGENTS.md</c>, then
-    /// <c>CLAUDE.md</c>), and the warnings in the same order; otherwise, no data and the error of the first
+    /// A task that represents the asynchronous operation. The task result contains the envelope of <c>init</c>: on
+    /// success the repository root, the processed entries (the <c>.shadekit/</c> structure, then <c>AGENTS.md</c>,
+    /// then <c>CLAUDE.md</c>), and the warnings in the same order; otherwise, no data and the error of the first
     /// precondition that failed, or an <see cref="ShadeKitCodes.IoError" /> error whose message ends with the
     /// root-relative failing path in parentheses, together with the warnings reported before the failure.
     /// </returns>
@@ -49,19 +49,18 @@ public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplat
     /// <exception cref="InvalidOperationException">
     /// A shipped template path leaves <c>.shadekit/templates/</c>; nothing has been written.
     /// </exception>
-    public async Task<InitOutcome> InitializeAsync(InitRequest request, CancellationToken cancellationToken = default)
+    public async Task<Envelope<InitData>> InitializeAsync(InitRequest request,
+        CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
 
         var location = await _locator.LocateAsync(request.StartDirectory, cancellationToken).ConfigureAwait(false);
 
-        if (location.Error is not null)
+        if (location.Root is not { } root)
         {
-            return new InitOutcome(Data: null, Warnings: [], location.Error);
+            // RepositoryLocation carries an error whenever it has no root.
+            return Envelope<InitData>.Failure(location.Error!, []);
         }
-
-        var root = location.Root
-                   ?? throw new InvalidOperationException("The repository location has neither a root nor an error.");
 
         var entries = new List<InitEntry>();
         var warnings = new List<ShadeKitWarning>();
@@ -69,47 +68,25 @@ public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplat
         try
         {
             entries.AddRange(_structureWriter.Write(root, templates.GetTemplates(), request.CliInformationalVersion));
-            AddAgentFile(WriteAgentFile(AgentFilesWriter.AgentsMdFile, () => _agentFilesWriter.WriteAgentsMd(root)),
-                entries, warnings);
-            AddAgentFile(WriteAgentFile(AgentFilesWriter.ClaudeMdFile, () => _agentFilesWriter.WriteClaudeMd(root)),
-                entries, warnings);
+            AddAgentFile(_agentFilesWriter.WriteAgentsMd(root));
+            AddAgentFile(_agentFilesWriter.WriteClaudeMd(root));
         }
         catch (FileOperationException exception)
         {
             // No rollback: what has been written stays, and a later init adds the rest.
-            return new InitOutcome(Data: null, warnings, CreateIoError(exception));
+            return Envelope<InitData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, exception.Message), warnings);
         }
 
-        return new InitOutcome(new InitData(root, entries), warnings, Error: null);
-    }
+        return Envelope<InitData>.Success(new InitData(root, entries), warnings);
 
-    private static AgentFileResult WriteAgentFile(string relativePath, Func<AgentFileResult> write)
-    {
-        try
+        void AddAgentFile(AgentFileResult agentFile)
         {
-            return write();
+            entries.Add(agentFile.Entry);
+
+            if (agentFile.Warning is not null)
+            {
+                warnings.Add(agentFile.Warning);
+            }
         }
-        catch (Exception exception) when (FileOperationException.IsIoFailure(exception))
-        {
-            throw new FileOperationException(relativePath, exception);
-        }
-    }
-
-    private static void AddAgentFile(AgentFileResult agentFile, List<InitEntry> entries,
-        List<ShadeKitWarning> warnings)
-    {
-        entries.Add(agentFile.Entry);
-
-        if (agentFile.Warning is not null)
-        {
-            warnings.Add(agentFile.Warning);
-        }
-    }
-
-    private static ShadeKitError CreateIoError(FileOperationException exception)
-    {
-        var cause = exception.InnerException ?? exception;
-
-        return new ShadeKitError(ShadeKitCodes.IoError, $"{cause.Message} ({exception.RelativePath})");
     }
 }

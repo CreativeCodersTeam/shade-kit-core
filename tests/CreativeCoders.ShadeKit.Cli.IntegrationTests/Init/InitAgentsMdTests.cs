@@ -1,25 +1,18 @@
 using System.Text;
-using System.Text.Json;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
 using CreativeCoders.ShadeKit.Core.AgentFiles;
+using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 
 namespace CreativeCoders.ShadeKit.Cli.IntegrationTests.Init;
 
+// These tests check file content, so they run init in-process; the command-line contract is covered by process tests.
 public class InitAgentsMdTests
 {
     private const string AgentsMdPath = "AGENTS.md";
 
     private const string ConfigPath = ".shadekit/config.json";
-
-    private const string Created = "created";
-
-    private const string Skipped = "skipped";
-
-    private const string Updated = "updated";
-
-    private const string Unchanged = "unchanged";
 
     private static readonly DateTime FixedPastWriteTimeUtc = new DateTime(2020, 1, 2, 3, 4, 5, DateTimeKind.Utc);
 
@@ -35,26 +28,26 @@ public class InitAgentsMdTests
         const string suffix = "\r\n\r\n## Own section\r\n\r\nKeep me.\r\n";
         var outdatedSection = ManagedSection.BeginMarker + "\r\n## Old section\r\n\r\nOutdated text.\r\n" +
                               ManagedSection.EndMarker;
-        await WriteAgentsMdAsync(repository, prefix + outdatedSection + suffix);
+        await repository.WriteAsync(AgentsMdPath, prefix + outdatedSection + suffix);
 
         // Act
-        var firstRun = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var firstRun = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        firstRun.ExitCode.Should().Be(ShadeKitExitCodes.Success, firstRun.StandardOutput + firstRun.StandardError);
+        firstRun.Ok.Should().BeTrue();
         var expectedBytes = Utf8(prefix + CrLfSection + suffix);
-        (await ReadAgentsMdAsync(repository)).Should().Equal(expectedBytes);
-        ReadEntryResults(firstRun).Should().Contain(AgentsMdPath, Updated);
+        (await repository.ReadBytesAsync(AgentsMdPath)).Should().Equal(expectedBytes);
+        firstRun.Data!.Entries.Should().Contain(new InitEntry(AgentsMdPath, EntryResult.Updated));
 
         // Act
-        File.SetLastWriteTimeUtc(AgentsMdFullPath(repository), FixedPastWriteTimeUtc);
-        var secondRun = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        File.SetLastWriteTimeUtc(repository.PathOf(AgentsMdPath), FixedPastWriteTimeUtc);
+        var secondRun = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        secondRun.ExitCode.Should().Be(ShadeKitExitCodes.Success, secondRun.StandardOutput + secondRun.StandardError);
-        ReadEntryResults(secondRun).Should().Contain(AgentsMdPath, Unchanged);
-        (await ReadAgentsMdAsync(repository)).Should().Equal(expectedBytes);
-        File.GetLastWriteTimeUtc(AgentsMdFullPath(repository)).Should().Be(FixedPastWriteTimeUtc);
+        secondRun.Ok.Should().BeTrue();
+        secondRun.Data!.Entries.Should().Contain(new InitEntry(AgentsMdPath, EntryResult.Unchanged));
+        (await repository.ReadBytesAsync(AgentsMdPath)).Should().Equal(expectedBytes);
+        File.GetLastWriteTimeUtc(repository.PathOf(AgentsMdPath)).Should().Be(FixedPastWriteTimeUtc);
     }
 
     [Theory]
@@ -66,25 +59,23 @@ public class InitAgentsMdTests
     {
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
-        await WriteAgentsMdAsync(repository, content);
-        File.SetLastWriteTimeUtc(AgentsMdFullPath(repository), FixedPastWriteTimeUtc);
+        await repository.WriteAsync(AgentsMdPath, content);
+        File.SetLastWriteTimeUtc(repository.PathOf(AgentsMdPath), FixedPastWriteTimeUtc);
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        (await ReadAgentsMdAsync(repository)).Should().Equal(Utf8(content));
-        File.GetLastWriteTimeUtc(AgentsMdFullPath(repository)).Should().Be(FixedPastWriteTimeUtc);
+        envelope.Ok.Should().BeTrue();
+        (await repository.ReadBytesAsync(AgentsMdPath)).Should().Equal(Utf8(content));
+        File.GetLastWriteTimeUtc(repository.PathOf(AgentsMdPath)).Should().Be(FixedPastWriteTimeUtc);
 
-        var warnings = ReadWarnings(result);
-        warnings.Should().ContainSingle(warning => warning.Code == ShadeKitCodes.ManagedSectionMalformed)
+        envelope.Warnings.Should().ContainSingle(warning => warning.Code == ShadeKitCodes.ManagedSectionMalformed)
             .Which.Message.Should().Contain(AgentsMdPath);
 
-        var entryResults = ReadEntryResults(result);
-        entryResults.Should().Contain(AgentsMdPath, Skipped);
-        entryResults.Should().Contain(ConfigPath, Created);
-        File.Exists(Path.Combine(repository.Root, ".shadekit", "config.json")).Should().BeTrue();
+        envelope.Data!.Entries.Should().Contain(new InitEntry(AgentsMdPath, EntryResult.Skipped));
+        envelope.Data.Entries.Should().Contain(new InitEntry(ConfigPath, EntryResult.Created));
+        File.Exists(repository.PathOf(ConfigPath)).Should().BeTrue();
     }
 
     [Fact]
@@ -94,17 +85,17 @@ public class InitAgentsMdTests
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
         const string content = "# Project\r\n\r\nLast line without break.";
-        await WriteAgentsMdAsync(repository, content);
+        await repository.WriteAsync(AgentsMdPath, content);
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        var bytes = await ReadAgentsMdAsync(repository);
+        envelope.Ok.Should().BeTrue();
+        var bytes = await repository.ReadBytesAsync(AgentsMdPath);
         bytes.Should().Equal(Utf8(content + "\r\n" + "\r\n" + CrLfSection + "\r\n"));
         HasBareLineFeed(bytes).Should().BeFalse();
-        ReadEntryResults(result).Should().Contain(AgentsMdPath, Updated);
+        envelope.Data!.Entries.Should().Contain(new InitEntry(AgentsMdPath, EntryResult.Updated));
     }
 
     [Theory]
@@ -115,17 +106,17 @@ public class InitAgentsMdTests
     {
         // Arrange
         using var repository = await TempGitRepository.CreateAsync();
-        await WriteAgentsMdAsync(repository, content);
+        await repository.WriteAsync(AgentsMdPath, content);
 
         // Act
-        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json");
+        var envelope = await InProcessInit.RunAsync(repository.Root);
 
         // Assert
-        result.ExitCode.Should().Be(ShadeKitExitCodes.Success, result.StandardOutput + result.StandardError);
-        var bytes = await ReadAgentsMdAsync(repository);
+        envelope.Ok.Should().BeTrue();
+        var bytes = await repository.ReadBytesAsync(AgentsMdPath);
         bytes.Should().StartWith(Utf8(content));
         bytes.Should().Equal(Utf8(content + addedFinalBreak + "\n" + ManagedSection.Text + "\n"));
-        ReadEntryResults(result).Should().Contain(AgentsMdPath, Updated);
+        envelope.Data!.Entries.Should().Contain(new InitEntry(AgentsMdPath, EntryResult.Updated));
     }
 
     private static byte[] Utf8(string text) => Encoding.UTF8.GetBytes(text);
@@ -134,43 +125,5 @@ public class InitAgentsMdTests
     {
         return bytes.Where((value, index) => value == (byte)'\n' && (index == 0 || bytes[index - 1] != (byte)'\r'))
             .Any();
-    }
-
-    private static string AgentsMdFullPath(TempGitRepository repository)
-    {
-        return Path.Combine(repository.Root, AgentsMdPath);
-    }
-
-    private static Task WriteAgentsMdAsync(TempGitRepository repository, string content)
-    {
-        return File.WriteAllBytesAsync(AgentsMdFullPath(repository), Utf8(content),
-            TestContext.Current.CancellationToken);
-    }
-
-    private static Task<byte[]> ReadAgentsMdAsync(TempGitRepository repository)
-    {
-        return File.ReadAllBytesAsync(AgentsMdFullPath(repository), TestContext.Current.CancellationToken);
-    }
-
-    private static Dictionary<string, string> ReadEntryResults(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("data").GetProperty("entries").EnumerateArray()
-            .ToDictionary(
-                entry => entry.GetProperty("path").GetString() ?? string.Empty,
-                entry => entry.GetProperty("result").GetString() ?? string.Empty,
-                StringComparer.Ordinal);
-    }
-
-    private static ShadeKitWarning[] ReadWarnings(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("warnings").EnumerateArray()
-            .Select(warning => new ShadeKitWarning(
-                warning.GetProperty("code").GetString() ?? string.Empty,
-                warning.GetProperty("message").GetString() ?? string.Empty))
-            .ToArray();
     }
 }

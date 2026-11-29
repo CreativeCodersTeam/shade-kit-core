@@ -4,6 +4,7 @@ using CreativeCoders.ShadeKit.Core.Git;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
+using CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 using FakeItEasy;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
@@ -23,23 +24,21 @@ public class InitServicePreconditionTests
     public async Task InitializeAsync_GitUnavailable_FailsWithGitNotFoundAndWritesNothing()
     {
         // Arrange
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(false);
+        var git = FakeGit.Missing();
         var fileSystem = CreateRepositoryFileSystem();
-        var pathsBefore = fileSystem.AllPaths.ToList();
+        var before = FileSystemSnapshot.Capture(fileSystem);
         var sut = new InitService(git, fileSystem, A.Fake<ITemplateSource>());
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert
-        outcome.Ok.Should().BeFalse();
-        outcome.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().NotBeNull();
-        outcome.Error.Code.Should().Be(ShadeKitCodes.GitNotFound);
-        fileSystem.AllPaths.Should().BeEquivalentTo(pathsBefore);
+        envelope.Ok.Should().BeFalse();
+        envelope.Data.Should().BeNull();
+        envelope.Error.Should().NotBeNull();
+        envelope.Error.Code.Should().Be(ShadeKitCodes.GitNotFound);
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
         var existingContent =
             await fileSystem.File.ReadAllTextAsync(ExistingFile, TestContext.Current.CancellationToken);
         existingContent.Should().Be("readme\n");
@@ -50,21 +49,20 @@ public class InitServicePreconditionTests
     public async Task InitializeAsync_WorkTreeSubdirectory_SucceedsWithRootReportedByGit()
     {
         // Arrange
-        var git = CreateGitInWorkTree(RepositoryRoot);
+        var git = FakeGit.InWorkTree(RepositoryRoot);
         var fileSystem = CreateRepositoryFileSystem();
         var sut = new InitService(git, fileSystem, A.Fake<ITemplateSource>());
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
 
         // Assert — the structure lands at the root reported by git, not in the start directory
-        outcome.Ok.Should().BeTrue();
-        outcome.ExitCode.Should().Be(ShadeKitExitCodes.Success);
-        outcome.Error.Should().BeNull();
-        outcome.Warnings.Should().BeEmpty();
-        outcome.Data.Should().NotBeNull();
-        outcome.Data.Root.Should().Be(RepositoryRoot);
+        envelope.Ok.Should().BeTrue();
+        envelope.Error.Should().BeNull();
+        envelope.Warnings.Should().BeEmpty();
+        envelope.Data.Should().NotBeNull();
+        envelope.Data.Root.Should().Be(RepositoryRoot);
         A.CallTo(() => git.GetWorkingTreeRootAsync(StartDirectory, A<CancellationToken>._))
             .MustHaveHappenedOnceExactly();
         fileSystem.Directory.Exists(Path.Combine(RepositoryRoot, ".shadekit")).Should().BeTrue();
@@ -75,11 +73,11 @@ public class InitServicePreconditionTests
     public async Task InitializeAsync_GitQueryThrows_PropagatesExceptionAndWritesNothing()
     {
         // Arrange
-        var git = CreateGitInWorkTree(RepositoryRoot);
+        var git = FakeGit.InWorkTree(RepositoryRoot);
         A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._))
             .ThrowsAsync(new InvalidOperationException("git failed"));
         var fileSystem = CreateRepositoryFileSystem();
-        var pathsBefore = fileSystem.AllPaths.ToList();
+        var before = FileSystemSnapshot.Capture(fileSystem);
         var sut = new InitService(git, fileSystem, A.Fake<ITemplateSource>());
 
         // Act
@@ -88,7 +86,7 @@ public class InitServicePreconditionTests
 
         // Assert
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("git failed");
-        fileSystem.AllPaths.Should().BeEquivalentTo(pathsBefore);
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 
     [Theory]
@@ -102,93 +100,21 @@ public class InitServicePreconditionTests
         bool isInsideGitDir, string expectedCode)
     {
         // Arrange
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(true);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).Returns(isBare);
-        A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).Returns(isInsideGitDir);
-        A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).Returns((string?)null);
+        var git = FakeGit.Create(isBare, isInsideGitDir, workingTreeRoot: null);
         var fileSystem = CreateRepositoryFileSystem();
-        var pathsBefore = fileSystem.AllPaths.ToList();
+        var before = FileSystemSnapshot.Capture(fileSystem);
         var sut = new InitService(git, fileSystem, A.Fake<ITemplateSource>());
 
         // Act
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
+        var envelope = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
             TestContext.Current.CancellationToken);
-
-        // Assert
-        outcome.Ok.Should().BeFalse();
-        outcome.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
-        outcome.Data.Should().BeNull();
-        outcome.Error.Should().NotBeNull();
-        outcome.Error.Code.Should().Be(expectedCode);
-        fileSystem.AllPaths.Should().BeEquivalentTo(pathsBefore);
-    }
-
-    [Fact]
-    public async Task ToEnvelope_SuccessfulOutcome_ReturnsSuccessEnvelopeWithData()
-    {
-        // Arrange
-        var sut = new InitService(CreateGitInWorkTree(RepositoryRoot), CreateRepositoryFileSystem(),
-            A.Fake<ITemplateSource>());
-        var outcome = await sut.InitializeAsync(new InitRequest(StartDirectory, CliVersion),
-            TestContext.Current.CancellationToken);
-
-        // Act
-        var envelope = outcome.ToEnvelope();
-
-        // Assert
-        envelope.Ok.Should().BeTrue();
-        envelope.Data.Should().BeSameAs(outcome.Data);
-        envelope.Warnings.Should().BeEmpty();
-        envelope.Error.Should().BeNull();
-    }
-
-    [Fact]
-    public void ToEnvelope_FailedOutcome_ReturnsFailureEnvelopeWithError()
-    {
-        // Arrange
-        var error = new ShadeKitError(ShadeKitCodes.GitNotFound, "git cannot be started");
-        var outcome = new InitOutcome(null, [], error);
-
-        // Act
-        var envelope = outcome.ToEnvelope();
 
         // Assert
         envelope.Ok.Should().BeFalse();
         envelope.Data.Should().BeNull();
-        envelope.Warnings.Should().BeEmpty();
-        envelope.Error.Should().BeSameAs(error);
-    }
-
-    [Fact]
-    public void ToEnvelope_OutcomeWithWarnings_CarriesWarningsIntoEnvelope()
-    {
-        // Arrange
-        IReadOnlyList<ShadeKitWarning> warnings =
-            [new ShadeKitWarning(ShadeKitCodes.ManagedSectionMalformed, "AGENTS.md")];
-        var success = new InitOutcome(new InitData(RepositoryRoot, []), warnings, null);
-        var failure = new InitOutcome(null, warnings, new ShadeKitError(ShadeKitCodes.IoError, "disk full"));
-
-        // Act
-        var successEnvelope = success.ToEnvelope();
-        var failureEnvelope = failure.ToEnvelope();
-
-        // Assert
-        successEnvelope.Warnings.Should().Equal(warnings);
-        failureEnvelope.Warnings.Should().Equal(warnings);
-    }
-
-    [Fact]
-    public void ToEnvelope_OutcomeWithoutDataAndError_ThrowsInvalidOperationException()
-    {
-        // Arrange
-        var outcome = new InitOutcome(null, [], null);
-
-        // Act
-        var act = () => outcome.ToEnvelope();
-
-        // Assert
-        act.Should().Throw<InvalidOperationException>();
+        envelope.Error.Should().NotBeNull();
+        envelope.Error.Code.Should().Be(expectedCode);
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 
     [Fact]
@@ -213,16 +139,5 @@ public class InitServicePreconditionTests
         fileSystem.AddFile(ExistingFile, new MockFileData("readme\n"));
 
         return fileSystem;
-    }
-
-    private static IGitClient CreateGitInWorkTree(string root)
-    {
-        var git = A.Fake<IGitClient>();
-        A.CallTo(() => git.IsAvailableAsync(A<CancellationToken>._)).Returns(true);
-        A.CallTo(() => git.IsBareRepositoryAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.IsInsideGitDirAsync(A<string>._, A<CancellationToken>._)).Returns(false);
-        A.CallTo(() => git.GetWorkingTreeRootAsync(A<string>._, A<CancellationToken>._)).Returns(root);
-
-        return git;
     }
 }

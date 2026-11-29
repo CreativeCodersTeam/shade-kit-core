@@ -9,8 +9,8 @@ namespace CreativeCoders.ShadeKit.Core.Git;
 /// </summary>
 /// <remarks>
 /// Each query starts git without a shell, with standard input closed and standard output and standard error
-/// captured. Only <c>git --version</c> and <c>git rev-parse</c> queries are run, so git state and git configuration
-/// stay unchanged.
+/// captured. Only <c>git rev-parse</c> queries are run, so git state and git configuration stay unchanged. A git
+/// executable that cannot be started is reported as <see cref="GitNotFoundException" />.
 /// </remarks>
 public sealed class GitCliClient : IGitClient
 {
@@ -34,28 +34,12 @@ public sealed class GitCliClient : IGitClient
     }
 
     /// <inheritdoc />
-    /// <remarks>Runs <c>git --version</c>. A git executable that cannot be started yields <see langword="false" />.</remarks>
-    public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var result = await RunAsync(["--version"], cancellationToken).ConfigureAwait(false);
-
-            return result.Succeeded;
-        }
-        catch (Win32Exception)
-        {
-            return false;
-        }
-    }
-
-    /// <inheritdoc />
     /// <remarks>Runs <c>git rev-parse --show-toplevel</c> in <paramref name="directory" />.</remarks>
     /// <exception cref="ArgumentNullException"><paramref name="directory" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="directory" /> is empty or consists only of white-space characters.
     /// </exception>
-    /// <exception cref="Win32Exception">The git executable cannot be started.</exception>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     public async Task<string?> GetWorkingTreeRootAsync(string directory, CancellationToken cancellationToken = default)
     {
         var result = await RevParseAsync(directory, "--show-toplevel", cancellationToken).ConfigureAwait(false);
@@ -69,7 +53,7 @@ public sealed class GitCliClient : IGitClient
     /// <exception cref="ArgumentException">
     /// <paramref name="directory" /> is empty or consists only of white-space characters.
     /// </exception>
-    /// <exception cref="Win32Exception">The git executable cannot be started.</exception>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     public Task<bool> IsBareRepositoryAsync(string directory, CancellationToken cancellationToken = default)
     {
         return RevParseFlagAsync(directory, "--is-bare-repository", cancellationToken);
@@ -81,7 +65,7 @@ public sealed class GitCliClient : IGitClient
     /// <exception cref="ArgumentException">
     /// <paramref name="directory" /> is empty or consists only of white-space characters.
     /// </exception>
-    /// <exception cref="Win32Exception">The git executable cannot be started.</exception>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     public Task<bool> IsInsideGitDirAsync(string directory, CancellationToken cancellationToken = default)
     {
         return RevParseFlagAsync(directory, "--is-inside-git-dir", cancellationToken);
@@ -123,8 +107,7 @@ public sealed class GitCliClient : IGitClient
             startInfo.ArgumentList.Add(argument);
         }
 
-        using var process = Process.Start(startInfo)
-                            ?? throw new InvalidOperationException($"The git executable '{_gitExecutable}' did not start.");
+        using var process = StartProcess(startInfo);
         process.StandardInput.Close();
 
         try
@@ -141,6 +124,20 @@ public sealed class GitCliClient : IGitClient
         {
             StopProcess(process);
             throw;
+        }
+    }
+
+    private Process StartProcess(ProcessStartInfo startInfo)
+    {
+        try
+        {
+            return Process.Start(startInfo)
+                   ?? throw new InvalidOperationException($"The git executable '{_gitExecutable}' did not start.");
+        }
+        catch (Win32Exception exception)
+        {
+            throw new GitNotFoundException($"The git executable '{_gitExecutable}' cannot be found or started.",
+                exception);
         }
     }
 

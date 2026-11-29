@@ -56,7 +56,7 @@ public class InitUsageTests
 
         unknownOption.ExitCode.Should().Be(ShadeKitExitCodes.Usage,
             unknownOption.StandardOutput + unknownOption.StandardError);
-        ReadErrorCode(unknownOption).Should().Be(ShadeKitCodes.UsageError);
+        unknownOption.ErrorCode().Should().Be(ShadeKitCodes.UsageError);
     }
 
     [Fact]
@@ -88,12 +88,5 @@ public class InitUsageTests
             unknownCommand.StandardOutput + unknownCommand.StandardError);
 
         Directory.EnumerateFileSystemEntries(repository.Root).Select(Path.GetFileName).Should().Equal(".git");
-    }
-
-    private static string? ReadErrorCode(ProcessResult result)
-    {
-        using var document = JsonDocument.Parse(result.StandardOutput);
-
-        return document.RootElement.GetProperty("error").GetProperty("code").GetString();
     }
 }
