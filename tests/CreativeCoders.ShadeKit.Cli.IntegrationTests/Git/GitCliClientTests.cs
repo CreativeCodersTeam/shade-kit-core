@@ -111,6 +111,53 @@ public class GitCliClientTests
     }
 
     [Fact]
+    [Trait("Requirement", "cli-feature-commands:IF-6")]
+    public async Task GetCurrentBranchAsync_BranchOrDetachedHead_ReturnsShortNameOrNull()
+    {
+        // Arrange
+        using var repository = await TempGitRepository.CreateAsync();
+        var sut = new GitCliClient();
+
+        // Act
+        var initialBranch = await sut.GetCurrentBranchAsync(repository.Root, TestContext.Current.CancellationToken);
+        await repository.RunGitAsync("checkout", "--quiet", "-b", "feature/gh-142-x");
+        var featureBranch = await sut.GetCurrentBranchAsync(repository.Root, TestContext.Current.CancellationToken);
+        await repository.WriteAsync("README.md", "readme\n");
+        await repository.RunGitAsync("add", "README.md");
+        await repository.CommitAsync("initial");
+        await repository.RunGitAsync("checkout", "--quiet", "--detach");
+        var detachedBranch = await sut.GetCurrentBranchAsync(repository.Root, TestContext.Current.CancellationToken);
+
+        // Assert
+        initialBranch.Should().Be("main");
+        featureBranch.Should().Be("feature/gh-142-x");
+        detachedBranch.Should().BeNull();
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-commands:IF-6")]
+    public async Task GetUserAsync_ConfiguredOrEmptyValues_ReturnsValuesOrNull()
+    {
+        // Arrange
+        using var configuredRepository = await TempGitRepository.CreateAsync();
+        await configuredRepository.RunGitAsync("config", "--local", "user.name", "Jane Doe");
+        await configuredRepository.RunGitAsync("config", "--local", "user.email", "jane@example.invalid");
+        // Local empty values override the developer's global git config, so the global values cannot leak in.
+        using var emptyRepository = await TempGitRepository.CreateAsync();
+        await emptyRepository.RunGitAsync("config", "--local", "user.name", "");
+        await emptyRepository.RunGitAsync("config", "--local", "user.email", "");
+        var sut = new GitCliClient();
+
+        // Act
+        var configuredUser = await sut.GetUserAsync(configuredRepository.Root, TestContext.Current.CancellationToken);
+        var emptyUser = await sut.GetUserAsync(emptyRepository.Root, TestContext.Current.CancellationToken);
+
+        // Assert
+        configuredUser.Should().Be(new GitUser("Jane Doe", "jane@example.invalid"));
+        emptyUser.Should().Be(new GitUser(null, null));
+    }
+
+    [Fact]
     public async Task Queries_DirectoryMissing_ReturnNotARepositoryAnswers()
     {
         // Arrange

@@ -236,7 +236,7 @@ Goal: all feature services can locate an initialised repository, read `config.js
 errors to exit codes (FR-1, FR-2, FR-3, FR-20, IF-5, NFR-6).
 Depends on: none
 Parallel with: #2, #3
-Status: ready
+Status: done
 
 Consumes:
 - `RepositoryLocator.LocateAsync(string startDirectory, CancellationToken)` (existing, `Core/Init/RepositoryLocator.cs`)
@@ -271,16 +271,16 @@ Verifies:
   NFR-6 → automated  CoreArchitectureTests.CoreAssembly_ReferencedAssemblies_ExcludeCliFramework
 
 Todos:
-- [ ] Test `InitializedRepositoryLocatorTests.LocateAsync_RepositoryCheckFails_ReturnsLocatorError` for FR-1 (theory: bare, inside `.git`, no repository, git missing via `FakeGit`) — failing
-- [ ] Test `InitializedRepositoryLocatorTests.LocateAsync_ShadeKitFolderOrConfigMissing_ReturnsNotInitialized` for FR-2 (message names `shade-kit init`) — failing
-- [ ] Test `ShadeKitExitCodesTests.For_Error_ReturnsExitCodeOfErrorKind` for FR-3 — failing
-- [ ] Test `ShadeKitConfigReaderTests.Read_ConfigContent_ReturnsConfigWithDefaultsOrConfigInvalid` for FR-20 (rows: invalid JSON, array, missing/2 `schemaVersion`, wrong field type, missing `defaultProfile` → `feature`, missing `trackers` → `gh`, unknown field ignored) — failing
-- [ ] Test `ShadeKitCodesTests.Codes_FeatureCodeTable_MatchSpecifiedValues` for IF-5 (code, kind, exit per spec §6.5) — failing
-- [ ] Test `CoreArchitectureTests.CoreAssembly_ReferencedAssemblies_ExcludeCliFramework` for NFR-6 — failing
-- [ ] Add the codes and `ShadeKitExitCodes.For`
-- [ ] Implement `ShadeKitConfigReader` with `System.Text.Json` (`JsonDocument`); `defaultProfile` validity is checked by #9, not here
-- [ ] Implement `InitializedRepositoryLocator` on top of `RepositoryLocator` (FR-1) plus the existence check of `.shadekit/config.json` (FR-2)
-- [ ] XML documentation for all new types and members
+- [x] Test `InitializedRepositoryLocatorTests.LocateAsync_RepositoryCheckFails_ReturnsLocatorError` for FR-1 (theory: bare, inside `.git`, no repository, git missing via `FakeGit`) — failing
+- [x] Test `InitializedRepositoryLocatorTests.LocateAsync_ShadeKitFolderOrConfigMissing_ReturnsNotInitialized` for FR-2 (message names `shade-kit init`) — failing
+- [x] Test `ShadeKitExitCodesTests.For_Error_ReturnsExitCodeOfErrorKind` for FR-3 — failing
+- [x] Test `ShadeKitConfigReaderTests.Read_ConfigContent_ReturnsConfigWithDefaultsOrConfigInvalid` for FR-20 (rows: invalid JSON, array, missing/2 `schemaVersion`, wrong field type, missing `defaultProfile` → `feature`, missing `trackers` → `gh`, unknown field ignored) — failing
+- [x] Test `ShadeKitCodesTests.Codes_FeatureCodeTable_MatchSpecifiedValues` for IF-5 (code, kind, exit per spec §6.5) — failing
+- [x] Test `CoreArchitectureTests.CoreAssembly_ReferencedAssemblies_ExcludeCliFramework` for NFR-6 — failing
+- [x] Add the codes and `ShadeKitExitCodes.For`
+- [x] Implement `ShadeKitConfigReader` with `System.Text.Json` (`JsonDocument`); `defaultProfile` validity is checked by #9, not here
+- [x] Implement `InitializedRepositoryLocator` on top of `RepositoryLocator` (FR-1) plus the existence check of `.shadekit/config.json` (FR-2)
+- [x] XML documentation for all new types and members
 
 Done when: all six tests pass, build and full test run green.
 
@@ -290,7 +290,7 @@ Goal: pure functions for the ID pattern, ID composition, slug derivation, and ti
 FR-17, AC-3, AC-9, NFR-7).
 Depends on: none
 Parallel with: #1, #3, #4
-Status: ready
+Status: done
 
 Consumes: none
 
@@ -316,17 +316,17 @@ Verifies:
   NFR-7 → automated  FeatureIdsTests.IsValid_PathTraversalValues_ReturnsFalse
 
 Todos:
-- [ ] Test `FeatureIdsTests.IsValid_Value_MatchesIdPattern` for FR-6 — failing
-- [ ] Test `FeatureTitlesTests.FromText_Text_ReturnsFirstNonEmptyLineWithoutHashesAndLimited` for FR-14 — failing
-- [ ] Test `SlugsTests.FromTitle_Title_AppliesSlugRules` for FR-16 (one row per rule 1–5) — failing
-- [ ] Test `FeatureIdsTests.ForIssueAndForTimestamp_Input_ComposeSpecifiedFormat` for FR-17 — failing
-- [ ] Test `FeatureTitlesTests.FromFile_NoLevelOneHeading_FallsBackToFirstLineThenFileName` for AC-3 — failing
-- [ ] Test `SlugsTests.FromTitle_UmlautsPunctuationAndLongTitles_ReturnExpectedSlugs` for AC-9 — failing
-- [ ] Test `FeatureIdsTests.IsValid_PathTraversalValues_ReturnsFalse` for NFR-7 (`..`, `../x`, `a/b`, `a\b`, empty, upper case) — failing
-- [ ] Implement `FeatureIds` with a source-generated `Regex` (`[GeneratedRegex]`)
-- [ ] Implement `Slugs.FromTitle`: German umlaut mapping, then `NormalizationForm.FormD` and dropping non-spacing marks, then the run/trim/cut rules
-- [ ] Implement `FeatureTitles`; `Limit` cuts at 100 text elements (`StringInfo`), so no surrogate pair is split (G-10)
-- [ ] XML documentation
+- [x] Test `FeatureIdsTests.IsValid_Value_MatchesIdPattern` for FR-6 — failing
+- [x] Test `FeatureTitlesTests.FromText_Text_ReturnsFirstNonEmptyLineWithoutHashesAndLimited` for FR-14 — failing
+- [x] Test `SlugsTests.FromTitle_Title_AppliesSlugRules` for FR-16 (one row per rule 1–5) — failing
+- [x] Test `FeatureIdsTests.ForIssueAndForTimestamp_Input_ComposeSpecifiedFormat` for FR-17 — failing
+- [x] Test `FeatureTitlesTests.FromFile_NoLevelOneHeading_FallsBackToFirstLineThenFileName` for AC-3 — failing
+- [x] Test `SlugsTests.FromTitle_UmlautsPunctuationAndLongTitles_ReturnExpectedSlugs` for AC-9 — failing
+- [x] Test `FeatureIdsTests.IsValid_PathTraversalValues_ReturnsFalse` for NFR-7 (`..`, `../x`, `a/b`, `a\b`, empty, upper case) — failing
+- [x] Implement `FeatureIds` with a source-generated `Regex` (`[GeneratedRegex]`)
+- [x] Implement `Slugs.FromTitle`: German umlaut mapping, then `NormalizationForm.FormD` and dropping non-spacing marks, then the run/trim/cut rules
+- [x] Implement `FeatureTitles`; `Limit` cuts at 100 text elements (`StringInfo`), so no surrogate pair is split (G-10)
+- [x] XML documentation
 
 Done when: all seven tests pass, build and full test run green.
 
@@ -335,7 +335,7 @@ Done when: all seven tests pass, build and full test run green.
 Goal: `IGitClient` answers the current branch and the git user (IF-6, git part).
 Depends on: none
 Parallel with: #1, #2, #5, #6
-Status: ready
+Status: done
 
 Consumes: `GitCliClient` (existing)
 
@@ -356,12 +356,12 @@ Verifies:
   IF-6 → contract   GitCliClientTests.GetUserAsync_ConfiguredOrEmptyValues_ReturnsValuesOrNull
 
 Todos:
-- [ ] Test `GitCliClientTests.GetCurrentBranchAsync_BranchOrDetachedHead_ReturnsShortNameOrNull` for IF-6 (real git: `main` on a fresh repository, `feature/gh-142-x` after `checkout -b`, `null` after a commit and `checkout --detach`) — failing
-- [ ] Test `GitCliClientTests.GetUserAsync_ConfiguredOrEmptyValues_ReturnsValuesOrNull` for IF-6 (local values set; local values set to empty string → `null`, so the developer's global config does not leak in) — failing
-- [ ] Add the members to `IGitClient` and `GitUser`
-- [ ] Implement them in `GitCliClient` (exit code ≠ 0 → `null`)
-- [ ] Update `FakeGit` so every fake configures branch and user (FakeItEasy would return `""` otherwise)
-- [ ] XML documentation
+- [x] Test `GitCliClientTests.GetCurrentBranchAsync_BranchOrDetachedHead_ReturnsShortNameOrNull` for IF-6 (real git: `main` on a fresh repository, `feature/gh-142-x` after `checkout -b`, `null` after a commit and `checkout --detach`) — failing
+- [x] Test `GitCliClientTests.GetUserAsync_ConfiguredOrEmptyValues_ReturnsValuesOrNull` for IF-6 (local values set; local values set to empty string → `null`, so the developer's global config does not leak in) — failing
+- [x] Add the members to `IGitClient` and `GitUser`
+- [x] Implement them in `GitCliClient` (exit code ≠ 0 → `null`)
+- [x] Update `FakeGit` so every fake configures branch and user (FakeItEasy would return `""` otherwise)
+- [x] XML documentation
 
 Done when: both tests pass, existing `GitCliClientTests` and all other tests green.
 
@@ -371,7 +371,7 @@ Goal: read an issue through `gh` and render it into `request.md` (FR-8 URL part,
 NFR-8).
 Depends on: #1
 Parallel with: #2
-Status: ready
+Status: done
 
 Consumes: `ShadeKitCodes.GhNotFound`, `GhAuthRequired`, `IssueReadFailed`, `UnsupportedSource` — from #1
 
@@ -406,16 +406,16 @@ Verifies:
   NFR-8 → manual     Review: `Process.Start` appears only in `ExternalCommandRunner`; `gh` is reached only through `IGitHubIssueReader` — reviewer
 
 Todos:
-- [ ] Test `GitHubIssueUrlTests.TryParse_Value_AcceptsOnlyGitHubIssueUrlsAndCanonicalizes` for FR-8 (host case, trailing `/`, query, fragment, `http://`, `/pull/7`, other host) — failing
-- [ ] Test `GhCliIssueReaderTests.ReadAsync_GhFailures_MapToSpecifiedCodes` for FR-10 (executable missing → `gh-not-found`; `auth status` exit 1 → `gh-auth-required` naming `gh auth login`; `issue view` exit 1 → `issue-read-failed` with stderr) — failing
-- [ ] Test `IssueRequestRendererTests.Render_IssueWithComments_WritesTitleSourceBodyAndCommentsInOrder` for FR-13 — failing
-- [ ] Test `IssueRequestRendererTests.Render_IssueWithoutComments_MatchesSpecifiedFormatExactly` for IF-3 (byte-exact against spec §6.3) — failing
-- [ ] Test `GhCliIssueReaderTests.ReadAsync_AuthenticatedGh_RunsSpecifiedCommandsAndParsesJson` for IF-6 (arguments `auth status --hostname github.com`, then `issue view <canonical> --json title,body,comments,url`) — failing
-- [ ] Manual check NFR-8 noted for the review
-- [ ] Extract `ExternalCommandRunner` from `GitCliClient` (closed stdin, UTF-8, kill on cancel); `GitCliClient` keeps its public constructor and maps `ExecutableNotFoundException` to `GitNotFoundException` (existing `GitCliClientTests` stay unchanged and green)
-- [ ] Implement `GitHubIssueUrl`, `GhCliIssueReader` (C-1), `IssueRequestRenderer`; comment author is `author.login`, `createdAt` as `gh` returns it
-- [ ] Add `FakeCommandRunner` (scripted results per executable + arguments)
-- [ ] XML documentation
+- [x] Test `GitHubIssueUrlTests.TryParse_Value_AcceptsOnlyGitHubIssueUrlsAndCanonicalizes` for FR-8 (host case, trailing `/`, query, fragment, `http://`, `/pull/7`, other host) — failing
+- [x] Test `GhCliIssueReaderTests.ReadAsync_GhFailures_MapToSpecifiedCodes` for FR-10 (executable missing → `gh-not-found`; `auth status` exit 1 → `gh-auth-required` naming `gh auth login`; `issue view` exit 1 → `issue-read-failed` with stderr) — failing
+- [x] Test `IssueRequestRendererTests.Render_IssueWithComments_WritesTitleSourceBodyAndCommentsInOrder` for FR-13 — failing
+- [x] Test `IssueRequestRendererTests.Render_IssueWithoutComments_MatchesSpecifiedFormatExactly` for IF-3 (byte-exact against spec §6.3) — failing
+- [x] Test `GhCliIssueReaderTests.ReadAsync_AuthenticatedGh_RunsSpecifiedCommandsAndParsesJson` for IF-6 (arguments `auth status --hostname github.com`, then `issue view <canonical> --json title,body,comments,url`) — failing
+- [x] Manual check NFR-8 noted for the review
+- [x] Extract `ExternalCommandRunner` from `GitCliClient` (closed stdin, UTF-8, kill on cancel); `GitCliClient` keeps its public constructor and maps `ExecutableNotFoundException` to `GitNotFoundException` (existing `GitCliClientTests` stay unchanged and green)
+- [x] Implement `GitHubIssueUrl`, `GhCliIssueReader` (C-1), `IssueRequestRenderer`; comment author is `author.login`, `createdAt` as `gh` returns it
+- [x] Add `FakeCommandRunner` (scripted results per executable + arguments)
+- [x] XML documentation
 
 Done when: all five automated tests pass, build and full test run green.
 
@@ -425,7 +425,7 @@ Goal: decide the source kind and produce the `request.md` bytes for text and fil
 FR-12).
 Depends on: #1, #4
 Parallel with: #3
-Status: ready
+Status: done
 
 Consumes:
 - `GitHubIssueUrl.TryParse` — from #4
@@ -454,13 +454,13 @@ Verifies:
   FR-12 → unit   FileSourceReaderTests.Read_ValidFile_ReturnsExactBytesIncludingBom
 
 Todos:
-- [ ] Test `SourceDetectorTests.Detect_EmptyOrWhitespace_ReturnsUsageError` for FR-7 — failing
-- [ ] Test `SourceDetectorTests.Detect_Value_FollowsSpecifiedOrder` for FR-8 (rows: issue URL, other URL, `http://`, existing relative and absolute file, existing directory, missing `.md`/`.TXT`, multi-line text, single word) — failing
-- [ ] Test `FileSourceReaderTests.Read_TooLargeOrInvalidUtf8_ReturnsSourceInvalid` for FR-9 (1 MiB + 1 byte; invalid UTF-8; exactly 1 MiB accepted) — failing
-- [ ] Test `RequestContentTests.FromText_Text_KeepsTextAndEndsWithLineBreak` for FR-11 (CRLF inside kept; LF appended only when missing) — failing
-- [ ] Test `FileSourceReaderTests.Read_ValidFile_ReturnsExactBytesIncludingBom` for FR-12 (R-6) — failing
-- [ ] Implement the four types; UTF-8 check with `new UTF8Encoding(false, throwOnInvalidBytes: true)`
-- [ ] XML documentation
+- [x] Test `SourceDetectorTests.Detect_EmptyOrWhitespace_ReturnsUsageError` for FR-7 — failing
+- [x] Test `SourceDetectorTests.Detect_Value_FollowsSpecifiedOrder` for FR-8 (rows: issue URL, other URL, `http://`, existing relative and absolute file, existing directory, missing `.md`/`.TXT`, multi-line text, single word) — failing
+- [x] Test `FileSourceReaderTests.Read_TooLargeOrInvalidUtf8_ReturnsSourceInvalid` for FR-9 (1 MiB + 1 byte; invalid UTF-8; exactly 1 MiB accepted) — failing
+- [x] Test `RequestContentTests.FromText_Text_KeepsTextAndEndsWithLineBreak` for FR-11 (CRLF inside kept; LF appended only when missing) — failing
+- [x] Test `FileSourceReaderTests.Read_ValidFile_ReturnsExactBytesIncludingBom` for FR-12 (R-6) — failing
+- [x] Implement the four types; UTF-8 check with `new UTF8Encoding(false, throwOnInvalidBytes: true)`
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -470,7 +470,7 @@ Goal: the `feature.json` model, reading and listing features, creating a feature
 pointer file (IF-2, FR-22, FR-23, FR-41, FR-50, NFR-4).
 Depends on: #1, #2, #5
 Parallel with: #3
-Status: ready
+Status: done
 
 Consumes:
 - `FeatureIds.IsValid` — from #2
@@ -514,16 +514,16 @@ Verifies:
   NFR-4 → automated  FeatureStoreTests.Create_NewFeature_WritesJsonUtf8WithoutBomIndentedWithLf
 
 Todos:
-- [ ] Test `FeatureDocumentJsonTests.Serialize_NewFeature_MatchesSpecifiedShape` for IF-2 (field names and order as spec §6.2, `history` `[]`, `source.value` `null` for text) — failing
-- [ ] Test `FeatureStoreTests.Create_NewFeature_WritesRequestAndFeatureJsonBelowFeatureFolder` for FR-22 — failing
-- [ ] Test `FeatureDocumentTests.CreateNew_SourceKinds_SetsInitialStateAndSourceValue` for FR-23 — failing
-- [ ] Test `FeatureStoreTests.List_InvalidFolders_SkipsThemWithFeatureInvalidWarning` for FR-41 (rows: no `feature.json`, broken JSON, `schemaVersion` 2, missing field, `id` ≠ folder, unparseable `createdAt`, folder name not matching the ID pattern; files `current-feature.json` and `.gitkeep` ignored) — failing
-- [ ] Test `FeatureStoreTests.Create_WriteFails_RemovesFolderCreatedInThisRun` for FR-50 (`FaultyFileSystem.FailOnWrite`) — failing
-- [ ] Test `FeatureStoreTests.Create_NewFeature_WritesJsonUtf8WithoutBomIndentedWithLf` for NFR-4 — failing
-- [ ] Extend `RepositoryFiles` (all through the link guard and `FileOperationException`)
-- [ ] Implement `FeaturePaths`, `FeatureDocument`, `FeatureStore`, `CurrentFeaturePointer` (pointer JSON `{ "schemaVersion": 1, "id": "…" }` via `ShadeKitJson`)
-- [ ] Add `FeatureFolders` test helper
-- [ ] XML documentation
+- [x] Test `FeatureDocumentJsonTests.Serialize_NewFeature_MatchesSpecifiedShape` for IF-2 (field names and order as spec §6.2, `history` `[]`, `source.value` `null` for text) — failing
+- [x] Test `FeatureStoreTests.Create_NewFeature_WritesRequestAndFeatureJsonBelowFeatureFolder` for FR-22 — failing
+- [x] Test `FeatureDocumentTests.CreateNew_SourceKinds_SetsInitialStateAndSourceValue` for FR-23 — failing
+- [x] Test `FeatureStoreTests.List_InvalidFolders_SkipsThemWithFeatureInvalidWarning` for FR-41 (rows: no `feature.json`, broken JSON, `schemaVersion` 2, missing field, `id` ≠ folder, unparseable `createdAt`, folder name not matching the ID pattern; files `current-feature.json` and `.gitkeep` ignored) — failing
+- [x] Test `FeatureStoreTests.Create_WriteFails_RemovesFolderCreatedInThisRun` for FR-50 (`FaultyFileSystem.FailOnWrite`) — failing
+- [x] Test `FeatureStoreTests.Create_NewFeature_WritesJsonUtf8WithoutBomIndentedWithLf` for NFR-4 — failing
+- [x] Extend `RepositoryFiles` (all through the link guard and `FileOperationException`)
+- [x] Implement `FeaturePaths`, `FeatureDocument`, `FeatureStore`, `CurrentFeaturePointer` (pointer JSON `{ "schemaVersion": 1, "id": "…" }` via `ShadeKitJson`)
+- [x] Add `FeatureFolders` test helper
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -533,7 +533,7 @@ Goal: resolve the current feature (branch → pointer → none) and return it as
 FR-32, AC-17, AC-18, IF-4 current).
 Depends on: #1, #3, #6
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `InitializedRepositoryLocator.LocateAsync` — from #1
@@ -573,15 +573,15 @@ Verifies:
   IF-4  → contract     FeatureDataJsonTests.Serialize_FeatureCurrentData_MatchesSpecifiedShape
 
 Todos:
-- [ ] Test `CurrentFeatureResolverTests.ResolveAsync_BranchPointerOrNone_FollowsSpecifiedOrder` for FR-30 (rows: `feature/<id>` valid, branch segment not matching the pattern, branch to missing feature → pointer, detached → pointer, nothing → none) — failing
-- [ ] Test `CurrentFeatureResolverTests.ResolveAsync_InvalidOrStalePointer_WarnsAndResolvesNone` for FR-31 — failing
-- [ ] Test `FeatureCurrentServiceTests.GetCurrentAsync_NoCurrentFeature_ReturnsOkWithNullFeature` for FR-32 — failing
-- [ ] Test `FeatureCurrentTests.Current_BranchNamesFeature_BranchWinsOverPointerUnlessDetached` for AC-17 — failing
-- [ ] Test `FeatureCurrentTests.Current_StaleOrBrokenPointer_ReturnsNoneWithWarning` for AC-18 — failing
-- [ ] Test `FeatureDataJsonTests.Serialize_FeatureCurrentData_MatchesSpecifiedShape` for IF-4 (both forms of spec §6.4) — failing
-- [ ] Implement `CurrentFeatureResolver`, `FeatureCurrentData`, `FeatureCurrentService.GetCurrentAsync`
-- [ ] Add `Microsoft.Extensions.TimeProvider.Testing` to the integration test project; add `InProcessFeature` and `FeatureFixtures`
-- [ ] XML documentation
+- [x] Test `CurrentFeatureResolverTests.ResolveAsync_BranchPointerOrNone_FollowsSpecifiedOrder` for FR-30 (rows: `feature/<id>` valid, branch segment not matching the pattern, branch to missing feature → pointer, detached → pointer, nothing → none) — failing
+- [x] Test `CurrentFeatureResolverTests.ResolveAsync_InvalidOrStalePointer_WarnsAndResolvesNone` for FR-31 — failing
+- [x] Test `FeatureCurrentServiceTests.GetCurrentAsync_NoCurrentFeature_ReturnsOkWithNullFeature` for FR-32 — failing
+- [x] Test `FeatureCurrentTests.Current_BranchNamesFeature_BranchWinsOverPointerUnlessDetached` for AC-17 — failing
+- [x] Test `FeatureCurrentTests.Current_StaleOrBrokenPointer_ReturnsNoneWithWarning` for AC-18 — failing
+- [x] Test `FeatureDataJsonTests.Serialize_FeatureCurrentData_MatchesSpecifiedShape` for IF-4 (both forms of spec §6.4) — failing
+- [x] Implement `CurrentFeatureResolver`, `FeatureCurrentData`, `FeatureCurrentService.GetCurrentAsync`
+- [x] Add `Microsoft.Extensions.TimeProvider.Testing` to the integration test project; add `InProcessFeature` and `FeatureFixtures`
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -591,7 +591,7 @@ Goal: `feature new` creates a feature from text or a file, with all checks befor
 AC-6, AC-7, FR-21, IF-4 new).
 Depends on: #1, #2, #3, #4, #5, #6, #7
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `InitializedRepositoryLocator`, `ShadeKitConfigReader` — from #1; `FeatureIds`, `FeatureTitles`, `Slugs.FromTitle` — from #2
@@ -626,17 +626,17 @@ Verifies:
   IF-4  → contract     FeatureDataJsonTests.Serialize_FeatureNewData_MatchesSpecifiedShape
 
 Todos:
-- [ ] Test `FeatureNewTests.New_TextSource_CreatesFeatureFolderWithRequestAndFeatureJson` for AC-1 (`FakeTimeProvider` at 2026-11-29 14:15 with a fixed local time zone) — failing
-- [ ] Test `FeatureNewTests.New_MarkdownFile_CopiesFileAndUsesHeadingAsTitle` for AC-2 — failing
-- [ ] Test `FeatureNewTests.New_NonIssueUrl_FailsWithUnsupportedSourceAndWritesNothing` for AC-5 — failing
-- [ ] Test `FeatureNewTests.New_MissingFileOrDirectory_FailsWithSourceCodeAndWritesNothing` for AC-6 — failing
-- [ ] Test `FeatureNewTests.New_OversizedOrInvalidUtf8File_FailsWithSourceInvalidAndWritesNothing` for AC-7 — failing
-- [ ] Test `FeatureNewServiceTests.CreateAsync_AnyCheckFails_LeavesFileSystemUnchanged` for FR-21 (`FileSystemSnapshot` over every failing check of this task) — failing
-- [ ] Test `FeatureDataJsonTests.Serialize_FeatureNewData_MatchesSpecifiedShape` for IF-4 — failing
-- [ ] (implementation detail) Tests for `--title` precedence and an empty `--title` → `usage-error` (G-4)
-- [ ] Implement `FeatureNewService` for text and file: locate → config read (defaults only; profile rules in #9) → detect → read → title → slug → ID (`timeProvider.GetLocalNow()`) → git user → create → resolve current; a URL source returns `unsupported-source` until #11
-- [ ] Add the TimeProvider testing package to the unit test project; add `FakeIssueReader`; extend `InProcessFeature`
-- [ ] XML documentation
+- [x] Test `FeatureNewTests.New_TextSource_CreatesFeatureFolderWithRequestAndFeatureJson` for AC-1 (`FakeTimeProvider` at 2026-11-29 14:15 with a fixed local time zone) — failing
+- [x] Test `FeatureNewTests.New_MarkdownFile_CopiesFileAndUsesHeadingAsTitle` for AC-2 — failing
+- [x] Test `FeatureNewTests.New_NonIssueUrl_FailsWithUnsupportedSourceAndWritesNothing` for AC-5 — failing
+- [x] Test `FeatureNewTests.New_MissingFileOrDirectory_FailsWithSourceCodeAndWritesNothing` for AC-6 — failing
+- [x] Test `FeatureNewTests.New_OversizedOrInvalidUtf8File_FailsWithSourceInvalidAndWritesNothing` for AC-7 — failing
+- [x] Test `FeatureNewServiceTests.CreateAsync_AnyCheckFails_LeavesFileSystemUnchanged` for FR-21 (`FileSystemSnapshot` over every failing check of this task) — failing
+- [x] Test `FeatureDataJsonTests.Serialize_FeatureNewData_MatchesSpecifiedShape` for IF-4 — failing
+- [x] (implementation detail) Tests for `--title` precedence and an empty `--title` → `usage-error` (G-4)
+- [x] Implement `FeatureNewService` for text and file: locate → config read (defaults only; profile rules in #9) → detect → read → title → slug → ID (`timeProvider.GetLocalNow()`) → git user → create → resolve current; a URL source returns `unsupported-source` until #11
+- [x] Add the TimeProvider testing package to the unit test project; add `FakeIssueReader`; extend `InProcessFeature`
+- [x] XML documentation
 
 Done when: all seven tests pass, build and full test run green.
 
@@ -646,7 +646,7 @@ Goal: `feature new` applies the profile rules, the config errors, the git-user c
 (FR-15, FR-19, AC-12, AC-13, AC-15).
 Depends on: #1, #2, #3, #6, #8
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `ShadeKitConfigReader.Read` — from #1; `Slugs.IsValid` — from #2; `IGitClient.GetUserAsync`, `GitUser` — from #3
@@ -664,13 +664,13 @@ Verifies:
   AC-15 → acceptance   FeatureNewTests.New_ProfileAndConfigVariants_UsesDefaultsOrFailsWithSpecifiedCode
 
 Todos:
-- [ ] Test `FeatureNewServiceTests.CreateAsync_ProfileOptionOrDefault_UsesValidProfileOrFails` for FR-15 — failing
-- [ ] Test `FeatureNewServiceTests.CreateAsync_GitUserIncomplete_FailsWithGitUserMissing` for FR-19 (name missing, email missing) — failing
-- [ ] Test `FeatureNewTests.New_SameTitleInSameMinute_FailsWithFeatureExists` for AC-12 — failing
-- [ ] Test `FeatureNewTests.New_UserEmailMissing_FailsWithGitUserMissingAndWritesNothing` for AC-13 (local `user.email` set to empty) — failing
-- [ ] Test `FeatureNewTests.New_ProfileAndConfigVariants_UsesDefaultsOrFailsWithSpecifiedCode` for AC-15 — failing
-- [ ] Implement: `--profile` → `usage-error`; `defaultProfile` → `config-invalid`; `--slug` → `Slugs.IsValid` else `usage-error`; `FolderExists` → `feature-exists`; git user → `git-user-missing`; all before the first write
-- [ ] XML documentation
+- [x] Test `FeatureNewServiceTests.CreateAsync_ProfileOptionOrDefault_UsesValidProfileOrFails` for FR-15 — failing
+- [x] Test `FeatureNewServiceTests.CreateAsync_GitUserIncomplete_FailsWithGitUserMissing` for FR-19 (name missing, email missing) — failing
+- [x] Test `FeatureNewTests.New_SameTitleInSameMinute_FailsWithFeatureExists` for AC-12 — failing
+- [x] Test `FeatureNewTests.New_UserEmailMissing_FailsWithGitUserMissingAndWritesNothing` for AC-13 (local `user.email` set to empty) — failing
+- [x] Test `FeatureNewTests.New_ProfileAndConfigVariants_UsesDefaultsOrFailsWithSpecifiedCode` for AC-15 — failing — prefix row added by #11 (`New_ConfigWithoutTrackers_UsesPrefixGh`)
+- [x] Implement: `--profile` → `usage-error`; `defaultProfile` → `config-invalid`; `--slug` → `Slugs.IsValid` else `usage-error`; `FolderExists` → `feature-exists`; git user → `git-user-missing`; all before the first write
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -680,7 +680,7 @@ Goal: `feature new` sets the pointer, reports the current feature and the branch
 failures (FR-24, FR-25, FR-51, AC-16, AC-27).
 Depends on: #6, #7, #9
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `CurrentFeaturePointer.Write`, `FeatureStore.Create` rollback, `FaultyFileSystem` — from #6
@@ -699,13 +699,13 @@ Verifies:
   AC-27 → acceptance   FeatureNewIoErrorTests.CreateAsync_FeatureJsonWriteFails_ReturnsIoErrorAndRemovesFolder
 
 Todos:
-- [ ] Test `FeatureNewServiceTests.CreateAsync_Success_WritesPointerToNewFeature` for FR-24 — failing
-- [ ] Test `FeatureNewServiceTests.CreateAsync_BranchNamesOtherFeature_AddsBranchOverridesPointerWarning` for FR-25 — failing
-- [ ] Test `FeatureNewServiceTests.CreateAsync_PointerWriteFails_ReturnsOkWithPointerNotSet` for FR-51 — failing
-- [ ] Test `FeatureNewTests.New_OnMainBranch_BecomesCurrentThroughPointer` for AC-16 (followed by `InProcessFeature.CurrentAsync`) — failing
-- [ ] Test `FeatureNewIoErrorTests.CreateAsync_FeatureJsonWriteFails_ReturnsIoErrorAndRemovesFolder` for AC-27 (in-process with `FaultyFileSystem.FailOnContentWrite` on `feature.json`) — failing
-- [ ] Implement: write pointer after create; on `FileOperationException` of the pointer → `pointer-not-set` warning; `current` from the resolver after the run; warning when `BranchFeatureId` ≠ new ID
-- [ ] XML documentation
+- [x] Test `FeatureNewServiceTests.CreateAsync_Success_WritesPointerToNewFeature` for FR-24 — failing
+- [x] Test `FeatureNewServiceTests.CreateAsync_BranchNamesOtherFeature_AddsBranchOverridesPointerWarning` for FR-25 — failing
+- [x] Test `FeatureNewServiceTests.CreateAsync_PointerWriteFails_ReturnsOkWithPointerNotSet` for FR-51 — failing
+- [x] Test `FeatureNewTests.New_OnMainBranch_BecomesCurrentThroughPointer` for AC-16 (followed by `InProcessFeature.CurrentAsync`) — failing
+- [x] Test `FeatureNewIoErrorTests.CreateAsync_FeatureJsonWriteFails_ReturnsIoErrorAndRemovesFolder` for AC-27 (in-process with `FaultyFileSystem.FailOnContentWrite` on `feature.json`) — failing
+- [x] Implement: write pointer after create; on `FileOperationException` of the pointer → `pointer-not-set` warning; `current` from the resolver after the run; warning when `BranchFeatureId` ≠ new ID
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -715,7 +715,7 @@ Goal: `feature new` with an issue URL reads the issue, renders `request.md`, bui
 rejects duplicates by canonical URL (AC-4, AC-8, AC-10, AC-11, AC-30, FR-18, NFR-2).
 Depends on: #4, #6, #8, #10
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `GitHubIssueUrl`, `IGitHubIssueReader`, `IssueRequestRenderer` — from #4
@@ -737,15 +737,15 @@ Verifies:
   NFR-2 → manual       With the network off: `feature new --source "x" --json` succeeds; `feature new --source https://github.com/<owner>/<repo>/issues/1 --json` fails with `issue-read-failed` or `gh-auth-required` — developer
 
 Todos:
-- [ ] Test `FeatureNewServiceTests.CreateAsync_ExistingFolderOrSameIssueUrl_FailsWithFeatureExists` for FR-18 (same URL with other slug and other case; invalid features are ignored, G-11) — failing
-- [ ] Test `FeatureNewIssueTests.New_IssueUrl_RendersIssueAndUsesTrackerPrefix` for AC-4 — failing
-- [ ] Test `FeatureNewIssueTests.New_GhMissingUnauthenticatedOrFailing_FailsAndWritesNothing` for AC-8 — failing
-- [ ] Test `FeatureNewIssueTests.New_SlugOption_UsesValidSlugOrFailsWithUsageError` for AC-10 — failing
-- [ ] Test `FeatureNewIssueTests.New_SameIssueUrlAgain_FailsWithFeatureExistsUnlessOtherRepository` for AC-11 — failing
-- [ ] Test `FeatureNewIssueTests.New_IssueUrlWithFragmentOrHttp_StoresCanonicalUrlOrFails` for AC-30 — failing
-- [ ] Manual check NFR-2 noted for the developer
-- [ ] Implement the issue branch: read before any write; title from the issue; prefix `trackers["github.com"]`; `source.value` = canonical URL; duplicate check over valid features
-- [ ] XML documentation
+- [x] Test `FeatureNewServiceTests.CreateAsync_ExistingFolderOrSameIssueUrl_FailsWithFeatureExists` for FR-18 (same URL with other slug and other case; invalid features are ignored, G-11) — failing
+- [x] Test `FeatureNewIssueTests.New_IssueUrl_RendersIssueAndUsesTrackerPrefix` for AC-4 — failing
+- [x] Test `FeatureNewIssueTests.New_GhMissingUnauthenticatedOrFailing_FailsAndWritesNothing` for AC-8 — failing
+- [x] Test `FeatureNewIssueTests.New_SlugOption_UsesValidSlugOrFailsWithUsageError` for AC-10 — failing
+- [x] Test `FeatureNewIssueTests.New_SameIssueUrlAgain_FailsWithFeatureExistsUnlessOtherRepository` for AC-11 — failing
+- [x] Test `FeatureNewIssueTests.New_IssueUrlWithFragmentOrHttp_StoresCanonicalUrlOrFails` for AC-30 — failing
+- [x] Manual check NFR-2 noted for the developer
+- [x] Implement the issue branch: read before any write; title from the issue; prefix `trackers["github.com"]`; `source.value` = canonical URL; duplicate check over valid features
+- [x] XML documentation
 
 Done when: all six automated tests pass, build and full test run green.
 
@@ -755,7 +755,7 @@ Goal: `feature set <id>` validates the ID, writes the pointer, and warns when th
 AC-28, IF-4 set).
 Depends on: #2, #6, #7, #10
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `FeatureIds.IsValid` — from #2; `FeatureStore.Find`, `CurrentFeaturePointer.Write` — from #6
@@ -779,13 +779,13 @@ Verifies:
   IF-4  → contract     FeatureDataJsonTests.Serialize_FeatureSetData_MatchesSpecifiedShape
 
 Todos:
-- [ ] Test `FeatureSetServiceTests.SetAsync_InvalidId_FailsWithUsageErrorWithoutTouchingFiles` for FR-6 — failing
-- [ ] Test `FeatureSetServiceTests.SetAsync_UnknownOrValidId_FailsOrWritesPointer` for FR-33 — failing
-- [ ] Test `FeatureSetTests.Set_UnknownIdOrOtherBranch_FailsOrWarnsBranchOverridesPointer` for AC-19 — failing
-- [ ] Test `FeaturePointerIoErrorTests.NewAndSet_PointerWriteFails_NewWarnsAndSetFailsWithIoError` for AC-28 — failing
-- [ ] Test `FeatureDataJsonTests.Serialize_FeatureSetData_MatchesSpecifiedShape` for IF-4 — failing
-- [ ] Implement `SetAsync` (pointer IO error → `io-error`)
-- [ ] XML documentation
+- [x] Test `FeatureSetServiceTests.SetAsync_InvalidId_FailsWithUsageErrorWithoutTouchingFiles` for FR-6 — failing
+- [x] Test `FeatureSetServiceTests.SetAsync_UnknownOrValidId_FailsOrWritesPointer` for FR-33 — failing
+- [x] Test `FeatureSetTests.Set_UnknownIdOrOtherBranch_FailsOrWarnsBranchOverridesPointer` for AC-19 — failing
+- [x] Test `FeaturePointerIoErrorTests.NewAndSet_PointerWriteFails_NewWarnsAndSetFailsWithIoError` for AC-28 — failing
+- [x] Test `FeatureDataJsonTests.Serialize_FeatureSetData_MatchesSpecifiedShape` for IF-4 — failing
+- [x] Implement `SetAsync` (pointer IO error → `io-error`)
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -794,7 +794,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: list valid features sorted, mark the current one, and filter by phase (FR-40, FR-42, AC-20, AC-21, IF-4 list).
 Depends on: #1, #6, #7
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes: `InitializedRepositoryLocator` — from #1; `FeatureStore.List` — from #6; `CurrentFeatureResolver` — from #7
 
@@ -820,13 +820,13 @@ Verifies:
   IF-4  → contract     FeatureDataJsonTests.Serialize_FeatureListData_MatchesSpecifiedShape
 
 Todos:
-- [ ] Test `FeatureListServiceTests.ListAsync_Features_SortsByCreatedAtThenIdAndMarksCurrent` for FR-40 (different offsets compared as instants) — failing
-- [ ] Test `FeatureListFilterTests.Parse_PhaseAndActiveOptions_ReturnsFilterOrUsageError` for FR-42 — failing
-- [ ] Test `FeatureListTests.List_ValidAndBrokenFeatures_ReturnsSortedValidOnesAndWarning` for AC-20 — failing
-- [ ] Test `FeatureListTests.List_ActiveOrPhaseFilter_ReturnsMatchingFeaturesOrUsageError` for AC-21 — failing
-- [ ] Test `FeatureDataJsonTests.Serialize_FeatureListData_MatchesSpecifiedShape` for IF-4 — failing
-- [ ] Implement filter, data, and `FeatureListService` (filter errors before reading the store)
-- [ ] XML documentation
+- [x] Test `FeatureListServiceTests.ListAsync_Features_SortsByCreatedAtThenIdAndMarksCurrent` for FR-40 (different offsets compared as instants) — failing
+- [x] Test `FeatureListFilterTests.Parse_PhaseAndActiveOptions_ReturnsFilterOrUsageError` for FR-42 — failing
+- [x] Test `FeatureListTests.List_ValidAndBrokenFeatures_ReturnsSortedValidOnesAndWarning` for AC-20 — failing
+- [x] Test `FeatureListTests.List_ActiveOrPhaseFilter_ReturnsMatchingFeaturesOrUsageError` for AC-21 — failing
+- [x] Test `FeatureDataJsonTests.Serialize_FeatureListData_MatchesSpecifiedShape` for IF-4 — failing
+- [x] Implement filter, data, and `FeatureListService` (filter errors before reading the store)
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -835,7 +835,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: show one feature by ID or the current one, with its files (FR-6, FR-43, FR-44, AC-22, IF-4 show, NFR-1).
 Depends on: #1, #2, #6, #7
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes: `InitializedRepositoryLocator` — from #1; `FeatureIds.IsValid` — from #2; `FeatureStore.Find`,
 `RepositoryFiles.ListFiles` — from #6; `CurrentFeatureResolver` — from #7
@@ -860,14 +860,14 @@ Verifies:
   NFR-1 → automated    FeatureShowServiceTests.ShowAsync_ValidFeature_ReturnsRepositoryRelativeSlashPaths
 
 Todos:
-- [ ] Test `FeatureShowServiceTests.ShowAsync_InvalidId_FailsWithUsageError` for FR-6 — failing
-- [ ] Test `FeatureShowServiceTests.ShowAsync_IdOrCurrent_ResolvesTargetOrFailsWithSpecifiedCode` for FR-43 (`no-current-feature`, `feature-not-found`, `feature-invalid`) — failing
-- [ ] Test `FeatureShowServiceTests.ShowAsync_ValidFeature_ReturnsContentAndSortedFiles` for FR-44 — failing
-- [ ] Test `FeatureShowTests.Show_NoCurrentCurrentOrUnknownId_ReturnsSpecifiedResult` for AC-22 — failing
-- [ ] Test `FeatureDataJsonTests.Serialize_FeatureShowData_MatchesSpecifiedShape` for IF-4 (unknown fields of `feature.json` kept) — failing
-- [ ] Test `FeatureShowServiceTests.ShowAsync_ValidFeature_ReturnsRepositoryRelativeSlashPaths` for NFR-1 — failing
-- [ ] Implement `FeatureShowService`
-- [ ] XML documentation
+- [x] Test `FeatureShowServiceTests.ShowAsync_InvalidId_FailsWithUsageError` for FR-6 — failing
+- [x] Test `FeatureShowServiceTests.ShowAsync_IdOrCurrent_ResolvesTargetOrFailsWithSpecifiedCode` for FR-43 (`no-current-feature`, `feature-not-found`, `feature-invalid`) — failing
+- [x] Test `FeatureShowServiceTests.ShowAsync_ValidFeature_ReturnsContentAndSortedFiles` for FR-44 — failing
+- [x] Test `FeatureShowTests.Show_NoCurrentCurrentOrUnknownId_ReturnsSpecifiedResult` for AC-22 — failing
+- [x] Test `FeatureDataJsonTests.Serialize_FeatureShowData_MatchesSpecifiedShape` for IF-4 (unknown fields of `feature.json` kept) — failing
+- [x] Test `FeatureShowServiceTests.ShowAsync_ValidFeature_ReturnsRepositoryRelativeSlashPaths` for NFR-1 — failing
+- [x] Implement `FeatureShowService`
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -877,7 +877,7 @@ Goal: the five commands exist in the CLI, parse their options, and keep the enve
 FR-3, FR-4, AC-14, AC-23).
 Depends on: #1, #4, #7, #11, #12, #13, #14
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `ShadeKitExitCodes.For` — from #1; `GhCliIssueReader` — from #4
@@ -913,16 +913,16 @@ Verifies:
   AC-23 → acceptance   FeatureCommandTests.FeatureCommands_Json_WriteExactlyOneEnvelope
 
 Todos:
-- [ ] Test `FeatureCommandTests.FeatureCommands_SpecifiedArguments_AreAccepted` for IF-1 (every form of spec §6.1 via `ShadeKitProcess`) — failing
-- [ ] Test `FeatureCommandTests.FeatureCommands_DomainOrUsageErrors_ExitWithOneOrTwo` for FR-3 (`feature-not-found` → 1; `--profile quick`, `--phase foo`, `set ../x` → 2) — failing
-- [ ] Test `FeatureCommandTests.FeatureCommands_UnknownOption_ExitWithUsageErrorEnvelope` for FR-4 — failing
-- [ ] Test `FeatureCommandTests.FeatureCommands_NotInitialized_FailWithNotInitialized` for AC-14 — failing
-- [ ] Test `FeatureCommandTests.FeatureCommands_Json_WriteExactlyOneEnvelope` for AC-23 — failing
-- [ ] Confirm `CliCommandGroup`, `OptionValue`, and `IsRequired` against the referenced package 6.10.0 (finding K-5)
-- [ ] Add the command group, options, and commands; exit code via `ShadeKitExitCodes.For(envelope.Error)`
-- [ ] Register `FeatureNewService`, `FeatureCurrentService`, `FeatureListService`, `FeatureShowService`, `TimeProvider.System`, and `IGitHubIssueReader` → `GhCliIssueReader` in `ShadeKitApp.CreateHost()`
-- [ ] Extract `EnvelopeTextRenderer` from `InitTextRenderer` (existing `InitTextRendererTests` stay unchanged and green); add `FeatureTextRenderer` with warnings and errors only
-- [ ] XML documentation
+- [x] Test `FeatureCommandTests.FeatureCommands_SpecifiedArguments_AreAccepted` for IF-1 (every form of spec §6.1 via `ShadeKitProcess`) — failing
+- [x] Test `FeatureCommandTests.FeatureCommands_DomainOrUsageErrors_ExitWithOneOrTwo` for FR-3 (`feature-not-found` → 1; `--profile quick`, `--phase foo`, `set ../x` → 2) — failing
+- [x] Test `FeatureCommandTests.FeatureCommands_UnknownOption_ExitWithUsageErrorEnvelope` for FR-4 — failing
+- [x] Test `FeatureCommandTests.FeatureCommands_NotInitialized_FailWithNotInitialized` for AC-14 — failing
+- [x] Test `FeatureCommandTests.FeatureCommands_Json_WriteExactlyOneEnvelope` for AC-23 — failing
+- [x] Confirm `CliCommandGroup`, `OptionValue`, and `IsRequired` against the referenced package 6.10.0 (finding K-5)
+- [x] Add the command group, options, and commands; exit code via `ShadeKitExitCodes.For(envelope.Error)`
+- [x] Register `FeatureNewService`, `FeatureCurrentService`, `FeatureListService`, `FeatureShowService`, `TimeProvider.System`, and `IGitHubIssueReader` → `GhCliIssueReader` in `ShadeKitApp.CreateHost()`
+- [x] Extract `EnvelopeTextRenderer` from `InitTextRenderer` (existing `InitTextRendererTests` stay unchanged and green); add `FeatureTextRenderer` with warnings and errors only
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -932,7 +932,7 @@ Goal: the feature commands leave git state untouched, are not blocked by an inva
 wait for input (AC-26, AC-29, NFR-1, NFR-3, NFR-5).
 Depends on: #7, #15
 Parallel with: #17, #18
-Status: ready
+Status: done
 
 Consumes: the five commands — from #15; `GitStateSnapshot`, `ShadeKitProcess`, `FeatureFixtures` (existing / from #7)
 
@@ -948,11 +948,11 @@ Verifies:
   NFR-5 → manual       Time `feature new` and `feature list --json` once on a repository with 20 features; record the values (no target) — developer
 
 Todos:
-- [ ] Test `FeatureRunGuaranteeTests.FeatureCommands_AnyRun_LeaveGitStateUnchangedExceptShadeKitFiles` for AC-26 — failing
-- [ ] Test `FeatureRunGuaranteeTests.FeatureCommands_InvalidConfig_OnlyNewFailsWithConfigInvalid` for AC-29 — failing
-- [ ] Test `FeatureRunGuaranteeTests.FeatureCommands_StandardInputOpen_CompleteWithoutReading` for NFR-3 — failing
-- [ ] Manual checks NFR-1 and NFR-5 noted for the developer
-- [ ] Fix whatever the tests reveal (no new production files expected)
+- [x] Test `FeatureRunGuaranteeTests.FeatureCommands_AnyRun_LeaveGitStateUnchangedExceptShadeKitFiles` for AC-26 — failing
+- [x] Test `FeatureRunGuaranteeTests.FeatureCommands_InvalidConfig_OnlyNewFailsWithConfigInvalid` for AC-29 — failing
+- [x] Test `FeatureRunGuaranteeTests.FeatureCommands_StandardInputOpen_CompleteWithoutReading` for NFR-3 — failing
+- [x] Manual checks NFR-1 and NFR-5 noted for the developer
+- [x] Fix whatever the tests reveal (no new production files expected)
 
 Done when: all three automated tests pass, build and full test run green.
 
@@ -961,7 +961,7 @@ Done when: all three automated tests pass, build and full test run green.
 Goal: human-readable output of every feature command (FR-5, AC-24).
 Depends on: #15
 Parallel with: #16, #18
-Status: ready
+Status: done
 
 Consumes: `FeatureTextRenderer`, `EnvelopeTextRenderer`, the five commands — from #15
 
@@ -974,10 +974,10 @@ Verifies:
   AC-24 → acceptance   FeatureCommandTests.FeatureNewAndList_WithoutJson_PrintIdBranchAndTable
 
 Todos:
-- [ ] Test `FeatureTextRendererTests.Render_FeatureEnvelopes_PrintsSpecifiedLines` for FR-5 (Spectre `TestConsole`; markup characters in titles escaped) — failing
-- [ ] Test `FeatureCommandTests.FeatureNewAndList_WithoutJson_PrintIdBranchAndTable` for AC-24 — failing
-- [ ] Implement data rendering: `new` (ID, title, profile, folder, suggested branch), `list` (table, current marked), `current` / `show` / `set` (key-value lines)
-- [ ] XML documentation
+- [x] Test `FeatureTextRendererTests.Render_FeatureEnvelopes_PrintsSpecifiedLines` for FR-5 (Spectre `TestConsole`; markup characters in titles escaped) — failing
+- [x] Test `FeatureCommandTests.FeatureNewAndList_WithoutJson_PrintIdBranchAndTable` for AC-24 — failing
+- [x] Implement data rendering: `new` (ID, title, profile, folder, suggested branch), `list` (table, current marked), `current` / `show` / `set` (key-value lines)
+- [x] XML documentation
 
 Done when: both tests pass, build and full test run green.
 
@@ -986,7 +986,7 @@ Done when: both tests pass, build and full test run green.
 Goal: README and concept match the spec; the skills stay unchanged (FR-60, FR-61, FR-62, AC-25, NFR-9).
 Depends on: #15
 Parallel with: #16, #17
-Status: ready
+Status: done
 
 Consumes: the final command forms — from #15
 
@@ -1002,13 +1002,13 @@ Verifies:
   NFR-9 → manual   Review the test suite: no test starts `gh` or reaches GitHub (`GhCliIssueReader` only with `FakeCommandRunner`); integration tests use real git in `TempDirectory` — reviewer
 
 Todos:
-- [ ] Manual check FR-60 noted for the review
-- [ ] Manual check FR-61 noted for the review
-- [ ] Manual check FR-62 noted for the review
-- [ ] Manual check AC-25 noted for the review
-- [ ] Manual check NFR-9 noted for the review
-- [ ] Update README.md (Roadmap, command list)
-- [ ] Update `docs/shade-kit-initial-concept.md` (§3.1, §4.5, §6.6, §7; status line)
+- [x] Manual check FR-60 noted for the review
+- [x] Manual check FR-61 noted for the review
+- [x] Manual check FR-62 noted for the review
+- [x] Manual check AC-25 noted for the review
+- [x] Manual check NFR-9 noted for the review
+- [x] Update README.md (Roadmap, command list)
+- [x] Update `docs/shade-kit-initial-concept.md` (§3.1, §4.5, §6.6, §7; status line)
 
 Done when: the five manual checks are done and recorded, build and full test run green.
 
@@ -1161,3 +1161,47 @@ implementation are recorded here, not applied silently.
 
 | Date | Task | Change | Reason | Origin |
 |---|---|---|---|---|
+| 2026-11-30 | #1 | `ShadeKitConfigReader.Read` checks UTF-8 validity (`System.Text.Unicode.Utf8.IsValid`) before `JsonDocument.Parse` and reports `config-invalid` | `JsonDocument` accepts invalid UTF-8 inside strings and `GetString()` then throws; non-UTF-8 is not valid JSON (FR-20 "invalid JSON") | implement-dev-plan |
+| 2026-11-30 | #1 | Six extra tests beyond Verifies (`LocateAsync_ConfigFileExists_ReturnsRepositoryAtRootReportedByGit`, `LocateAsync_NullStartDirectory_ThrowsArgumentNullException`, `Read_InvalidConfig_ErrorMessageNamesReason`, `Read_InvalidUtf8InString_ReturnsConfigInvalid`, `Read_ConfigFileMissing_ThrowsFileOperationExceptionNamingPath`, `Read_NullFiles_ThrowsArgumentNullException`) | dotnet-tester coverage-gap pass; same test files | implement-dev-plan |
+| 2026-11-30 | #2 | `FeatureIds` is `internal static partial class` | `[GeneratedRegex]` (Todo) requires a partial class | implement-dev-plan |
+| 2026-11-30 | #2 | ID regex `^[a-z0-9]+(?:-[a-z0-9]+)*\z` instead of `…$` | .NET `$` matches before a final `\n`; `\z` keeps the whole-string meaning of the spec pattern | implement-dev-plan |
+| 2026-11-30 | #2 | `Slugs.FromTitle` normalises to FormC before the umlaut mapping | a decomposed `ü` (macOS file names) would otherwise become `u` instead of `ue` (FR-16 rule 2) | implement-dev-plan |
+| 2026-11-30 | #2 | `FeatureTitles.FromFile` ignores a leading U+FEFF; whitespace-only lines count as empty | BOM files (FR-12, R-6) must still find their `# ` heading; G-15 reading of AC-3 | implement-dev-plan |
+| 2026-11-30 | #11 | AC-4 test expects ID `gh-142-login-with-sso` for issue title `Login with SSO` | AC-4's `gh-142-login-sso` contradicts FR-16 (slug `login-with-sso`); per D-7 the test follows FR-16; spec fix left to the user | implement-dev-plan |
+| 2026-11-30 | #11 | `feature new` with an issue source checks the composed ID with `FeatureIds.IsValid` before any write; failure → `config-invalid` naming `trackers["github.com"]` | NFR-7 gap: the config prefix is only type-checked; per D-8 (user's own) | implement-dev-plan |
+| 2026-11-30 | #3 | `FakeGit.Create` gets the same optional `branch` / `user` parameters as `InWorkTree`; new `FakeGit.DefaultUser` holds `new GitUser("Test User", "test@example.invalid")` | every fake must configure the new members; one home for the default user value | implement-dev-plan |
+| 2026-11-30 | #3 | `GitCliClient` gets a private `RunInDirectoryAsync` (directory guard + `-C <dir>`); class remarks list rev-parse, symbolic-ref, `config --get` | DRY across the five queries; the old remark ("only rev-parse") became false | implement-dev-plan |
+| 2026-11-30 | #4 | `ExecutableNotFoundException` stays internal with `[SuppressMessage]` for Sonar S3871 (justification: never leaves Core, mapped by `GitCliClient` / `GhCliIssueReader`) | S3871 breaks the build; making it public would contradict the plan; reason recorded per Global Constraint 2a | implement-dev-plan |
+| 2026-11-30 | #4 | `GitCliClient` holds a concrete `ExternalCommandRunner` field (no injection ctor); `GitNotFoundException.InnerException` stays the original `Win32Exception` | CA1859 on an interface-typed private field; keeps the unchanged `…ExecutableMissing_ThrowsGitNotFoundException` test green | implement-dev-plan |
+| 2026-11-30 | #4 | `GitHubIssueUrl` is `public sealed partial record`; `TryParse(string value, [NotNullWhen(true)] out GitHubIssueUrl? url)` | `[GeneratedRegex]` needs `partial`; nullable flow for callers | implement-dev-plan |
+| 2026-11-30 | #4 | `IssueRequestRenderer`: blocks separated by one blank line; a block without a final LF gets one; an empty issue or comment body is left out with its blank line; `Source:` uses the canonical URL | reading of spec §6.3 / FR-13 for cases §6.3 does not show | implement-dev-plan |
+| 2026-11-30 | #5 | Todo row "exactly 1 MiB accepted" is the separate test `FileSourceReaderTests.Read_ExactlyMaxSize_ReturnsContent` (trait FR-9), not a row of `Read_TooLargeOrInvalidUtf8_ReturnsSourceInvalid` | the planned test asserts `source-invalid`; an accepted row cannot live in it | implement-dev-plan |
+| 2026-11-30 | #5 | `SourceDetection` / `FileSourceResult` declared in `SourceDetector.cs` / `FileSourceReader.cs`; UTF-8 check reuses `Utf8.StrictWithoutBom`; an unreadable source file → `io-error` naming the path | §5 lists no files for the result records; DRY; Global Constraint 6 (IO failures become `io-error`) | implement-dev-plan |
+| 2026-11-30 | #6 | Extra test files `UT/Features/CurrentFeaturePointerTests.cs` and `UT/Files/RepositoryFilesTests.cs` | `CurrentFeaturePointer` and the new `RepositoryFiles` members (e.g. `ListFiles`) had no planned test | implement-dev-plan |
+| 2026-11-30 | #6 | `FeatureDocument.CurrentSchemaVersion` / `InitialPhase` (internal consts); `ArgumentException` guards for invalid IDs in `CreateNew`, `FeaturePaths.*`, `CurrentFeaturePointer.Write` | one home for the constants; NFR-7 (IDs checked before they become paths) | implement-dev-plan |
+| 2026-11-30 | #6 | `RepositoryFiles.ListFiles` does not descend into symlinked subdirectories; `feature.json` with duplicate property names counts as invalid | following directory links can loop or leave the root; stricter reading of "valid JSON" (spec §3) | implement-dev-plan |
+| 2026-11-30 | #7 | `ResolvedBy.Pointer` carries `[SuppressMessage("Naming", "CA1720")]` | CA1720 breaks the build; member name and JSON name `pointer` are fixed by plan and spec §6.4 (reason recorded per Global Constraint 2a) | implement-dev-plan |
+| 2026-11-30 | #7 | `FeatureCurrentService` also maps a `GitNotFoundException` from `GetCurrentBranchAsync` to `git-not-found` | FR-1 code for a path the plan did not name; services do not throw for domain errors (Global Constraint 6) | implement-dev-plan |
+| 2026-11-30 | #7 | The resolver does not read the pointer when the branch resolved (no `pointer-invalid` / `stale-pointer` then) | FR-30 "otherwise the pointer"; FR-31's warnings belong to step 2 | implement-dev-plan |
+| 2026-11-30 | #7 | `InProcessFeature.CurrentAsync` uses only `GitCliClient` + `FileSystem` (FakeTimeProvider / issue reader wired by #8, #11); `FeatureFixtures.UserName` / `UserEmail` constants | YAGNI for `feature current`; one home for the git user values | implement-dev-plan |
+| 2026-11-30 | #8 | `FeatureNewService` stores the issue reader in `_issueReader` with `[SuppressMessage("Major Code Smell", "S1144")]` until #11 uses it | CS9113 / S1144 break the build; reason recorded per Global Constraint 2a; #11 removes the attribute | implement-dev-plan |
+| 2026-11-30 | #8 | `git-user-missing` check implemented already in #8 (tested in #9); `request.Slug` ignored until #9; a successful run carries the resolver's warnings | nullable `FeatureActor` forces the decision; an unvalidated slug must not become a path (NFR-7); FR-25 reports the current-feature resolution | implement-dev-plan |
+| 2026-11-30 | #8 | Extra unit tests in `FeatureNewServiceTests` (title precedence G-4 tests `CreateAsync_TitleOptionOrSource_UsesTrimmedOptionBeforeDerivedTitle`, `CreateAsync_TitleOptionLongerThanLimit_CutsTitleToLimit`, `CreateAsync_EmptyTitleOption_FailsWithUsageError`, plus 12 more) | implementation-detail Todo (G-4) and dotnet-tester coverage pass | implement-dev-plan |
+| 2026-11-30 | #9 | AC-15 row "a config without `trackers` gives the prefix `gh`" deferred to #11, to be added to `FeatureNewTests.New_ProfileAndConfigVariants_UsesDefaultsOrFailsWithSpecifiedCode` | issue sources (and so the tracker prefix) are wired only in #11 | implement-dev-plan |
+| 2026-11-30 | #9 | FR-19 / AC-13 tests were green from the start; nine extra unit tests (`--slug`, folder collision, check order) | #8 already implemented `git-user-missing`; dotnet-tester coverage of the task's rules | implement-dev-plan |
+| 2026-11-30 | #10 | #8 test `CreateAsync_TextSource_WritesFeatureAndReturnsData` now expects `current` = (new ID, `pointer`) | FR-24 makes the new feature current; the #8 expectation predated the pointer write | implement-dev-plan |
+| 2026-11-30 | #10 | AC-27 test was green before the #10 change; FR-51 test uses `FaultyFileSystem.FailOnWrite(mock, 3)`; warning order `pointer-not-set`, resolver warnings, `branch-overrides-pointer` | rollback (#6) and `io-error` mapping (#8) already covered AC-27; `CurrentFeaturePointer.Write` uses `File.WriteAllBytes`, which `FailOnContentWrite` cannot target | implement-dev-plan |
+| 2026-11-30 | #11 | AC-15 prefix row is the sibling test `FeatureNewTests.New_ConfigWithoutTrackers_UsesPrefixGh` (trait AC-15) in `IT/Feature/FeatureNewTests.cs`; #9 is now done | the existing AC-15 theory has no issue-reader parameter; file outside #11's Files, authorised by the #9 deferral | implement-dev-plan |
+| 2026-11-30 | #11 | #8 placeholder tests replaced: FR-21 row `https://…/issues/142 → unsupported-source` now uses `http://…`; `CreateAsync_IssueSource_DoesNotCallIssueReader` → `CreateAsync_IssueSource_WritesRenderedRequestAndCanonicalSource`; G-11 case is the separate test `CreateAsync_InvalidFeatureWithSameIssueUrl_IgnoresItAndCreatesFeature` | they pinned the pre-#11 placeholder; a success row cannot live in the "Fails" theory | implement-dev-plan |
+| 2026-11-30 | #11 | D-8 implemented with test `FeatureNewServiceTests.CreateAsync_TrackerPrefixGivesInvalidId_FailsWithConfigInvalidAndWritesNothing` (trait FR-20); a missing `trackers["github.com"]` in a hand-built config counts as empty prefix; the issue reader's own `url` is ignored, the requested canonical URL is used | per D-8; avoids a KeyNotFoundException; FR-23 `source.value` = canonical URL | implement-dev-plan |
+| 2026-11-30 | #12 | New test-double method `FaultyFileSystem.FailOnWriteTo(MockFileSystem inner, string failingFullPath)` in `UT/TestDoubles/FaultyFileSystem.cs` | AC-28 needs a failure of only the pointer write; `FailOnContentWrite` cannot target `File.WriteAllBytes`, `FailOnWrite(n)` depends on write order | implement-dev-plan |
+| 2026-11-30 | #12 | `GetCurrentAsync`'s exception mapping moved into a private `RunAsync<TData>` shared with `SetAsync`; `FeatureSetData` carries a CA1720 suppression (as `ResolvedBy.Pointer`); `set` keeps its own one-line branch-warning rule and message | DRY within the service; CA1720 breaks the build on the planned name `Pointer`; messages of `new` and `set` differ | implement-dev-plan |
+| 2026-11-30 | #13 | `FeatureListFilter(IReadOnlySet<string>? Phases)` → `FeatureListFilter(IReadOnlySet<string>? Phases, bool ActiveOnly)` + `bool Matches(string phase)` | FR-42 `--active` = phase "is not `done`"; a precomputed set {new, spec, implement} would hide valid features with other stored phases | implement-dev-plan |
+| 2026-11-30 | #13 | `FeatureListService` has its own private `RunAsync` exception mapping (same messages as `FeatureCurrentService`); `--phase` is split at `,` without trimming, case-sensitive, empty entries are usage errors; locate runs before the filter check | sharing the mapping needs an unplanned type (refactor candidate); literal FR-42 reading | implement-dev-plan |
+| 2026-11-30 | #14 | `feature show` without `<id>` reports the resolver's `pointer-invalid` / `stale-pointer` warnings (also next to `no-current-feature`); with `<id>` neither branch nor pointer is read; a third private `RunAsync` exception mapping in `FeatureShowService` | FR-31 warnings belong to the resolution `show` performs; the shared mapping needs an unplanned type (refactor candidate) | implement-dev-plan |
+| 2026-11-30 | #15 | Two extra tests in `FeatureCommandTests`: `FeatureCommands_OptionsAndValues_ReachServices` (IF-1) and `FeatureCommands_TextDomainOrUsageError_PrintErrorWithoutEnvelope` (FR-3); a valueless `--source` is passed to Core as `""` (Core reports `usage-error`, FR-7) | option-to-request mapping and text-mode exit codes were otherwise untested; validation stays in Core (NFR-6) | implement-dev-plan |
+| 2026-11-30 | #17 | Two extra tests `FeatureTextRendererTests.Render_NullEnvelope_ThrowsArgumentNullException` / `Render_NullConsole_ThrowsArgumentNullException`; #15's private `RenderMessages<TData>` became `Render<TData>` with a data delegate; list marks the current feature with `*`, an empty list prints `No features.` | documented argument contract was untested; one home for "data, then warnings, then error"; FR-5 leaves the exact layout open | implement-dev-plan |
+| 2026-11-30 | #18 | README: new section `## shade-kit feature` holds the command list (spec §6.1) and the codes; the Roadmap row links to it. Concept §6.6 keeps the old later-state example as an explicitly Proposed illustration; §7 also states the FR-16 slug rule; ID examples for "Login with SSO" use `gh-142-login-with-sso` | the README has no separate command list; the spec does not decide `history` entries; consistency with FR-16 per D-7 | implement-dev-plan |
+| 2026-11-30 | #10 | R-1: after `FeatureStore.Create`, a `FileOperationException` / `GitNotFoundException` from the resolver no longer fails `feature new`; `current` falls back to (new ID, `pointer`) when the pointer was written, else (null, `none`) with `pointer-not-set`; no new warning code. New tests `FeatureNewIoErrorTests.CreateAsync_PointerWriteAndReadFail_ReturnsOkWithPointerNotSetAndNoCurrentFeature`, `CreateAsync_BranchReadThrowsGitNotFoundAfterWrite_ReturnsOkWithNewFeatureByPointer`; new test double `FaultyFileSystem.FailOnReadAndWriteTo` | review F M-1 (FR-51), per D-9 | implement-dev-plan |
+| 2026-11-30 | #15 | R-2: `UsageErrorBoundary.MoveFlagsToEnd` moves bare `--json` / `--active` to the end before the host parses (also affects `init`: `init --json extra` → usage error). Consequences: `show --json true <id>` is now a usage error; `new --source --json "x"` now creates feature "x". New tests `FeatureShow_JsonBeforeId_ShowsThatFeatureAsJson`, `FeatureSet_JsonBeforeId_SetsThatFeatureAsJson`, `FeatureCommands_JsonBeforeStrayArgument_ExitWithUsageErrorEnvelope`, `FeatureList_ActiveAndJsonInEitherOrder_ListsOnlyActiveFeaturesAsJson`, `UsageErrorBoundaryTests.MoveFlagsToEnd_*`, `RunAsync_JsonBeforeValue_PassesFlagsLastToHost`, `RunAsync_ParserThrowsWithJsonBeforeValue_WritesUsageEnvelope` | review F M-2 (FR-4, IF-1; CreativeCoders.Cli 6.10.0 lets a bool option consume the next token), per D-9 | implement-dev-plan |
+| 2026-11-30 | #10 | R-3 (supersedes the fallback of the R-1 row): a resolver failure after `FeatureStore.Create` always reports `current` = (null, `none`), still `ok:true`, `pointer-not-set` only when the pointer write failed, no new code. Test `FeatureNewIoErrorTests.CreateAsync_BranchReadThrowsGitNotFoundAfterWrite_ReturnsOkWithNewFeatureByPointer` → `CreateAsync_BranchReadThrowsGitNotFoundAfterWrite_ReturnsOkWithoutCurrentFeature`. R-4: new tests `FeatureNewIoErrorTests.CreateAsync_PointerReadFailsAfterWrite_ReturnsOkWithoutCurrentFeature`, `InitUsageTests.Init_JsonBeforeStrayArgument_ExitsWithUsageErrorEnvelope`; new test double `FaultyFileSystem.FailOnReadOf` | review round 2 m-1 option A, s-2, s-3, per D-11; the failure may come from the branch side, so no resolution is claimed; spec FR-51 sentence left to the user | implement-dev-plan |

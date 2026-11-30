@@ -8,20 +8,34 @@ namespace CreativeCoders.ShadeKit.Cli;
 /// Turns usage errors and framework exit codes of the CLI host into the exit codes and output of SHADE Kit.
 /// </summary>
 /// <remarks>
+/// <para>
 /// The CreativeCoders CLI host lets the exceptions of its argument parser propagate. This boundary catches them,
 /// ends the run with <see cref="ShadeKitExitCodes.Usage" />, and reports a <see cref="ShadeKitCodes.UsageError" />:
 /// as the only JSON envelope on standard output when <c>--json</c> is among the arguments, otherwise as one line on
 /// standard error. Every other exception propagates.
+/// </para>
+/// <para>
+/// The argument parser takes the token after a <see cref="bool" /> option as its value. Before the host runs, the
+/// boundary therefore moves the flags <c>--json</c> and <c>--active</c> to the end of the arguments (see
+/// <see cref="MoveFlagsToEnd" />), so a flag before a positional value or a stray argument does not consume it.
+/// </para>
 /// </remarks>
 internal static class UsageErrorBoundary
 {
     private const string JsonOption = "--json";
 
+    private const string ActiveOption = "--active";
+
+    private static readonly string[] FlagOptions = [JsonOption, ActiveOption];
+
     /// <summary>
     /// Runs the CLI host and maps its result to a SHADE Kit exit code.
     /// </summary>
     /// <param name="args">The command-line arguments.</param>
-    /// <param name="runHost">The function that runs the CLI host with the arguments and returns its exit code.</param>
+    /// <param name="runHost">
+    /// The function that runs the CLI host with the arguments, reordered by <see cref="MoveFlagsToEnd" />, and returns
+    /// its exit code.
+    /// </param>
     /// <param name="standardOutput">The writer that receives the usage-error envelope.</param>
     /// <param name="standardError">The writer that receives the usage-error text.</param>
     /// <returns>
@@ -43,7 +57,7 @@ internal static class UsageErrorBoundary
 
         try
         {
-            return MapExitCode(await runHost(args).ConfigureAwait(false));
+            return MapExitCode(await runHost(MoveFlagsToEnd(args)).ConfigureAwait(false));
         }
         catch (Exception exception) when (exception is NotAllArgumentsMatchException
                                               or RequiredArgumentMissingException
@@ -54,6 +68,26 @@ internal static class UsageErrorBoundary
 
             return ShadeKitExitCodes.Usage;
         }
+    }
+
+    /// <summary>
+    /// Moves the flags <c>--json</c> and <c>--active</c> to the end of the specified arguments.
+    /// </summary>
+    /// <remarks>
+    /// Only tokens that equal a flag exactly, compared ordinally, are moved; for example <c>--JSON</c> or
+    /// <c>--source=--json</c> stay where they are. The moved flags keep their relative order, and so do all other
+    /// arguments. A flag at the end of the arguments has no value after it, so the argument parser reads it as
+    /// <see langword="true" />, and a token that followed it is parsed as a positional value or reported as an
+    /// unknown argument.
+    /// </remarks>
+    /// <param name="args">The command-line arguments.</param>
+    /// <returns>A new array with the arguments of <paramref name="args" /> and the flags last.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="args" /> is <see langword="null" />.</exception>
+    public static string[] MoveFlagsToEnd(string[] args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+
+        return [.. args.Where(argument => !IsFlag(argument)), .. args.Where(IsFlag)];
     }
 
     /// <summary>
@@ -74,6 +108,11 @@ internal static class UsageErrorBoundary
         return hostExitCode is ShadeKitExitCodes.Success or ShadeKitExitCodes.Failure or ShadeKitExitCodes.Usage
             ? hostExitCode
             : ShadeKitExitCodes.Usage;
+    }
+
+    private static bool IsFlag(string argument)
+    {
+        return FlagOptions.Contains(argument, StringComparer.Ordinal);
     }
 
     private static Task ReportUsageErrorAsync(string[] args, string message, TextWriter standardOutput,

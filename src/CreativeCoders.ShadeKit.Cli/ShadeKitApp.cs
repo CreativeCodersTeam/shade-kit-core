@@ -2,7 +2,9 @@ using System.IO.Abstractions;
 using System.Reflection;
 using CreativeCoders.Cli.Hosting;
 using CreativeCoders.ShadeKit.Cli.Output;
+using CreativeCoders.ShadeKit.Core.Features;
 using CreativeCoders.ShadeKit.Core.Git;
+using CreativeCoders.ShadeKit.Core.GitHub;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
@@ -15,8 +17,8 @@ namespace CreativeCoders.ShadeKit.Cli;
 /// Assembles and runs the <c>shade-kit</c> command-line application.
 /// </summary>
 /// <remarks>
-/// This is the composition root: it registers the Core services and the output channels, and lets the CreativeCoders
-/// CLI host discover the commands of this assembly.
+/// This is the composition root: it registers the Core services, the clock, the GitHub issue reader, and the output
+/// channels, and lets the CreativeCoders CLI host discover the commands and command groups of this assembly.
 /// </remarks>
 internal static class ShadeKitApp
 {
@@ -50,6 +52,12 @@ internal static class ShadeKitApp
                 .AddSingleton<IFileSystem, FileSystem>()
                 .AddSingleton<ITemplateSource, EmbeddedTemplateSource>()
                 .AddSingleton<InitService>()
+                .AddSingleton(TimeProvider.System)
+                .AddSingleton<IGitHubIssueReader, GhCliIssueReader>()
+                .AddSingleton<FeatureNewService>()
+                .AddSingleton<FeatureCurrentService>()
+                .AddSingleton<FeatureListService>()
+                .AddSingleton<FeatureShowService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
                 .AddSingleton(new CliInfo(CliInformationalVersion))
                 .AddSingleton(_ => CreateConsole()))

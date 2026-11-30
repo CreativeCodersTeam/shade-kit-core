@@ -1,6 +1,4 @@
-using System.ComponentModel;
-using System.Diagnostics;
-using System.Text;
+using CreativeCoders.ShadeKit.Core.Processes;
 
 namespace CreativeCoders.ShadeKit.Core.Git;
 
@@ -8,15 +6,22 @@ namespace CreativeCoders.ShadeKit.Core.Git;
 /// Provides an <see cref="IGitClient" /> that runs the <c>git</c> executable.
 /// </summary>
 /// <remarks>
-/// Each query starts git without a shell, with standard input closed and standard output and standard error
-/// captured. Only <c>git rev-parse</c> queries are run, so git state and git configuration stay unchanged. A git
-/// executable that cannot be started is reported as <see cref="GitNotFoundException" />.
+/// Each query starts git through <see cref="ExternalCommandRunner" />: without a shell, with standard input closed and
+/// standard output and standard error captured. Only read-only queries are run (<c>git rev-parse</c>,
+/// <c>git symbolic-ref</c> without a new value, and <c>git config --get</c>), so git state and git configuration stay
+/// unchanged. A git executable that cannot be started is reported as <see cref="GitNotFoundException" />.
 /// </remarks>
 public sealed class GitCliClient : IGitClient
 {
     private const string TrueOutput = "true";
 
+    private const string UserNameKey = "user.name";
+
+    private const string UserEmailKey = "user.email";
+
     private readonly string _gitExecutable;
+
+    private readonly ExternalCommandRunner _runner = new ExternalCommandRunner();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="GitCliClient" /> class that runs the specified git executable.
@@ -71,6 +76,51 @@ public sealed class GitCliClient : IGitClient
         return RevParseFlagAsync(directory, "--is-inside-git-dir", cancellationToken);
     }
 
+    /// <inheritdoc />
+    /// <remarks>
+    /// Runs <c>git symbolic-ref --quiet --short HEAD</c> in <paramref name="directory" />. A non-zero exit code, which
+    /// git returns for a detached HEAD and outside a repository, gives <see langword="null" />.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="directory" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="directory" /> is empty or consists only of white-space characters.
+    /// </exception>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
+    public async Task<string?> GetCurrentBranchAsync(string directory, CancellationToken cancellationToken = default)
+    {
+        var result = await RunInDirectoryAsync(directory, ["symbolic-ref", "--quiet", "--short", "HEAD"],
+            cancellationToken).ConfigureAwait(false);
+
+        return result.Succeeded ? result.Output : null;
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    /// Runs <c>git config --get user.name</c> and <c>git config --get user.email</c> in <paramref name="directory" />,
+    /// so the value of the most specific configuration scope wins. A non-zero exit code, which git returns for a value
+    /// that is not set, and an empty value both give <see langword="null" />.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="directory" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="directory" /> is empty or consists only of white-space characters.
+    /// </exception>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
+    public async Task<GitUser> GetUserAsync(string directory, CancellationToken cancellationToken = default)
+    {
+        var name = await GetConfigValueAsync(directory, UserNameKey, cancellationToken).ConfigureAwait(false);
+        var email = await GetConfigValueAsync(directory, UserEmailKey, cancellationToken).ConfigureAwait(false);
+
+        return new GitUser(name, email);
+    }
+
+    private async Task<string?> GetConfigValueAsync(string directory, string key, CancellationToken cancellationToken)
+    {
+        var result = await RunInDirectoryAsync(directory, ["config", "--get", key], cancellationToken)
+            .ConfigureAwait(false);
+
+        return result.Succeeded && result.Output.Length > 0 ? result.Output : null;
+    }
+
     private async Task<bool> RevParseFlagAsync(string directory, string option, CancellationToken cancellationToken)
     {
         var result = await RevParseAsync(directory, option, cancellationToken).ConfigureAwait(false);
@@ -80,76 +130,32 @@ public sealed class GitCliClient : IGitClient
 
     private Task<GitResult> RevParseAsync(string directory, string option, CancellationToken cancellationToken)
     {
+        return RunInDirectoryAsync(directory, ["rev-parse", option], cancellationToken);
+    }
+
+    private Task<GitResult> RunInDirectoryAsync(string directory, IReadOnlyList<string> arguments,
+        CancellationToken cancellationToken)
+    {
         // "-C ''" would make git query the current directory instead, so a blank directory is rejected.
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
 
         // "-C <directory>" makes git run as if started in that directory; a missing directory is a failed query.
-        return RunAsync(["-C", directory, "rev-parse", option], cancellationToken);
+        return RunAsync(["-C", directory, ..arguments], cancellationToken);
     }
 
-    private async Task<GitResult> RunAsync(IEnumerable<string> arguments, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
-#pragma warning disable S4036 // The user's git is resolved through PATH by design; the caller may pass an absolute path.
-        var startInfo = new ProcessStartInfo(_gitExecutable)
-#pragma warning restore S4036
-        {
-            UseShellExecute = false,
-            RedirectStandardInput = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
-        foreach (var argument in arguments)
-        {
-            startInfo.ArgumentList.Add(argument);
-        }
-
-        using var process = StartProcess(startInfo);
-        process.StandardInput.Close();
-
-        try
-        {
-            var outputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errorTask = process.StandardError.ReadToEndAsync(cancellationToken);
-            await process.WaitForExitAsync(cancellationToken).ConfigureAwait(false);
-            var output = await outputTask.ConfigureAwait(false);
-            await errorTask.ConfigureAwait(false);
-
-            return new GitResult(process.ExitCode, output.TrimEnd('\r', '\n'));
-        }
-        catch (OperationCanceledException)
-        {
-            StopProcess(process);
-            throw;
-        }
-    }
-
-    private Process StartProcess(ProcessStartInfo startInfo)
+    private async Task<GitResult> RunAsync(IReadOnlyList<string> arguments, CancellationToken cancellationToken)
     {
         try
         {
-            return Process.Start(startInfo)
-                   ?? throw new InvalidOperationException($"The git executable '{_gitExecutable}' did not start.");
+            var result = await _runner.RunAsync(_gitExecutable, arguments, cancellationToken).ConfigureAwait(false);
+
+            return new GitResult(result.ExitCode, result.StandardOutput.TrimEnd('\r', '\n'));
         }
-        catch (Win32Exception exception)
+        catch (ExecutableNotFoundException exception)
         {
+            // The operating-system error stays the inner exception, as it was before the runner was extracted.
             throw new GitNotFoundException($"The git executable '{_gitExecutable}' cannot be found or started.",
-                exception);
-        }
-    }
-
-    private static void StopProcess(Process process)
-    {
-        try
-        {
-            process.Kill(entireProcessTree: true);
-        }
-        catch (InvalidOperationException)
-        {
-            // The process has already exited; there is nothing left to stop.
+                exception.InnerException ?? exception);
         }
     }
 
