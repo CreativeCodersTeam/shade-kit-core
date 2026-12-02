@@ -8,9 +8,9 @@ namespace CreativeCoders.ShadeKit.Cli.Output;
 /// Renders the envelope of <c>init</c> as human-readable text.
 /// </summary>
 /// <remarks>
-/// The text lists the repository root, one line per entry with its entry result, the warnings in yellow, and the
-/// error in red. Every value taken from the envelope is escaped, so square brackets in paths and messages are printed
-/// as they are.
+/// The text lists the repository root, one line per entry with its entry result, and then the warnings and the error
+/// through <see cref="EnvelopeTextRenderer" />. Every value taken from the envelope is escaped, so square brackets in
+/// paths and messages are printed as they are.
 /// </remarks>
 internal static class InitTextRenderer
 {
@@ -34,16 +34,7 @@ internal static class InitTextRenderer
             RenderData(envelope.Data, console);
         }
 
-        foreach (var warning in envelope.Warnings)
-        {
-            console.MarkupLine($"[yellow]Warning {Markup.Escape(warning.Code)}: {Markup.Escape(warning.Message)}[/]");
-        }
-
-        if (envelope.Error is not null)
-        {
-            console.MarkupLine(
-                $"[red]Error {Markup.Escape(envelope.Error.Code)}: {Markup.Escape(envelope.Error.Message)}[/]");
-        }
+        EnvelopeTextRenderer.RenderMessages(envelope.Warnings, envelope.Error, console);
     }
 
     private static void RenderData(InitData data, IAnsiConsole console)

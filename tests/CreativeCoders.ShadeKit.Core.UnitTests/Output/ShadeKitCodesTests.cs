@@ -25,4 +25,38 @@ public class ShadeKitCodesTests
         code.Should().Be(expectedCode);
         exitCode.Should().Be(expectedExitCode);
     }
+
+    [Theory]
+    [Trait("Requirement", "cli-feature-commands:IF-5")]
+    [InlineData(ShadeKitCodes.NotInitialized, "not-initialized", "error", 1)]
+    [InlineData(ShadeKitCodes.ConfigInvalid, "config-invalid", "error", 1)]
+    [InlineData(ShadeKitCodes.UnsupportedSource, "unsupported-source", "error", 1)]
+    [InlineData(ShadeKitCodes.SourceFileNotFound, "source-file-not-found", "error", 1)]
+    [InlineData(ShadeKitCodes.SourceInvalid, "source-invalid", "error", 1)]
+    [InlineData(ShadeKitCodes.GhNotFound, "gh-not-found", "error", 1)]
+    [InlineData(ShadeKitCodes.GhAuthRequired, "gh-auth-required", "error", 1)]
+    [InlineData(ShadeKitCodes.IssueReadFailed, "issue-read-failed", "error", 1)]
+    [InlineData(ShadeKitCodes.GitUserMissing, "git-user-missing", "error", 1)]
+    [InlineData(ShadeKitCodes.FeatureExists, "feature-exists", "error", 1)]
+    [InlineData(ShadeKitCodes.FeatureNotFound, "feature-not-found", "error", 1)]
+    [InlineData(ShadeKitCodes.FeatureInvalid, "feature-invalid", "warning", 0)]
+    [InlineData(ShadeKitCodes.FeatureInvalid, "feature-invalid", "error", 1)]
+    [InlineData(ShadeKitCodes.NoCurrentFeature, "no-current-feature", "error", 1)]
+    [InlineData(ShadeKitCodes.PointerInvalid, "pointer-invalid", "warning", 0)]
+    [InlineData(ShadeKitCodes.StalePointer, "stale-pointer", "warning", 0)]
+    [InlineData(ShadeKitCodes.BranchOverridesPointer, "branch-overrides-pointer", "warning", 0)]
+    [InlineData(ShadeKitCodes.PointerNotSet, "pointer-not-set", "warning", 0)]
+    public void Codes_FeatureCodeTable_MatchSpecifiedValues(string code, string expectedCode, string kind,
+        int expectedExitCode)
+    {
+        // Arrange — a warning never becomes the error of the envelope, so the command ends without an error
+        var error = kind == "error" ? new ShadeKitError(code, "message") : null;
+
+        // Act
+        var exitCode = ShadeKitExitCodes.For(error);
+
+        // Assert
+        code.Should().Be(expectedCode);
+        exitCode.Should().Be(expectedExitCode);
+    }
 }

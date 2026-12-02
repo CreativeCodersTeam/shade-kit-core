@@ -6,8 +6,8 @@ using FakeItEasy.Core;
 namespace CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 
 /// <summary>
-/// Creates file systems that fail on a chosen file write or content write and pass every other call through to a
-/// <see cref="MockFileSystem" />.
+/// Creates file systems that fail on a chosen file write, file read, or content write and pass every other call
+/// through to a <see cref="MockFileSystem" />.
 /// </summary>
 internal static class FaultyFileSystem
 {
@@ -67,6 +67,109 @@ internal static class FaultyFileSystem
     }
 
     /// <summary>
+    /// Creates a file system that throws an <see cref="IOException" /> on every file write to the specified path.
+    /// </summary>
+    /// <remarks>
+    /// A write is a call of <see cref="IFile" /> as counted by <see cref="FailOnWrite" /> whose first argument is
+    /// <paramref name="failingFullPath" />, compared ordinally. The failing write throws before it reaches
+    /// <paramref name="inner" />, so it leaves no trace there; all other calls, including writes to other paths, are
+    /// passed through to <paramref name="inner" />. The limitation of <see cref="FailOnWrite" /> for methods with a
+    /// <see cref="ReadOnlySpan{T}" /> parameter applies here as well.
+    /// </remarks>
+    /// <param name="inner">The file system that receives every call that does not fail.</param>
+    /// <param name="failingFullPath">The full path of the file whose writes fail.</param>
+    /// <returns>A file system that wraps <paramref name="inner" /> and fails on every write to the path.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="inner" /> or <paramref name="failingFullPath" /> is <see langword="null" />.
+    /// </exception>
+    public static IFileSystem FailOnWriteTo(MockFileSystem inner, string failingFullPath)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        ArgumentNullException.ThrowIfNull(failingFullPath);
+
+        var file = A.Fake<IFile>(options => options.Wrapping(inner.File));
+        A.CallTo(file)
+            .Where(call => IsWrite(call) && TargetsPath(call, failingFullPath),
+                writer => writer.Write($"a call that writes file content to {failingFullPath}"))
+            .Throws(_ => new IOException(FailureMessage));
+
+        var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(inner));
+        A.CallTo(() => fileSystem.File).Returns(file);
+
+        return fileSystem;
+    }
+
+    /// <summary>
+    /// Creates a file system that throws an <see cref="IOException" /> on every file write to and every file read
+    /// from the specified path.
+    /// </summary>
+    /// <remarks>
+    /// A write is a call as counted by <see cref="FailOnWrite" />; a read is a call of <see cref="IFile" /> whose name
+    /// starts with <c>Read</c> or <c>Open</c>. Both count only when their first argument is
+    /// <paramref name="failingFullPath" />, compared ordinally. Calls that do not touch the content, such as
+    /// <c>IFile.Exists</c>, and all calls for other paths are passed through to <paramref name="inner" />, so the file
+    /// still exists but can be neither read nor written. The limitation of <see cref="FailOnWrite" /> for methods with
+    /// a <see cref="ReadOnlySpan{T}" /> parameter applies here as well.
+    /// </remarks>
+    /// <param name="inner">The file system that receives every call that does not fail.</param>
+    /// <param name="failingFullPath">The full path of the file whose reads and writes fail.</param>
+    /// <returns>A file system that wraps <paramref name="inner" /> and fails on every read and write of the path.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="inner" /> or <paramref name="failingFullPath" /> is <see langword="null" />.
+    /// </exception>
+    public static IFileSystem FailOnReadAndWriteTo(MockFileSystem inner, string failingFullPath)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        ArgumentNullException.ThrowIfNull(failingFullPath);
+
+        var file = A.Fake<IFile>(options => options.Wrapping(inner.File));
+        A.CallTo(file)
+            .Where(call => (IsWrite(call) || IsRead(call)) && TargetsPath(call, failingFullPath),
+                writer => writer.Write($"a call that reads or writes file content of {failingFullPath}"))
+            .Throws(_ => new IOException(FailureMessage));
+
+        var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(inner));
+        A.CallTo(() => fileSystem.File).Returns(file);
+
+        return fileSystem;
+    }
+
+    /// <summary>
+    /// Creates a file system that throws an <see cref="IOException" /> on every file read from the specified path and
+    /// passes every write to it through.
+    /// </summary>
+    /// <remarks>
+    /// A read is a call of <see cref="IFile" /> whose name starts with <c>Read</c> or <c>Open</c> and that is not a
+    /// write as counted by <see cref="FailOnWrite" />, so <c>OpenWrite</c> and <c>Open</c> for writing still succeed.
+    /// It counts only when its first argument is <paramref name="failingFullPath" />, compared ordinally. Calls that do
+    /// not touch the content, such as <c>IFile.Exists</c>, and all calls for other paths are passed through to
+    /// <paramref name="inner" />, so the file can be written but not read back. The limitation of
+    /// <see cref="FailOnWrite" /> for methods with a <see cref="ReadOnlySpan{T}" /> parameter applies here as well.
+    /// </remarks>
+    /// <param name="inner">The file system that receives every call that does not fail.</param>
+    /// <param name="failingFullPath">The full path of the file whose reads fail.</param>
+    /// <returns>A file system that wraps <paramref name="inner" /> and fails on every read of the path.</returns>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="inner" /> or <paramref name="failingFullPath" /> is <see langword="null" />.
+    /// </exception>
+    public static IFileSystem FailOnReadOf(MockFileSystem inner, string failingFullPath)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+        ArgumentNullException.ThrowIfNull(failingFullPath);
+
+        var file = A.Fake<IFile>(options => options.Wrapping(inner.File));
+        A.CallTo(file)
+            .Where(call => IsRead(call) && !IsWrite(call) && TargetsPath(call, failingFullPath),
+                writer => writer.Write($"a call that reads file content of {failingFullPath}"))
+            .Throws(_ => new IOException(FailureMessage));
+
+        var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(inner));
+        A.CallTo(() => fileSystem.File).Returns(file);
+
+        return fileSystem;
+    }
+
+    /// <summary>
     /// Creates a file system that opens the specified file normally but fails while its content is written.
     /// </summary>
     /// <remarks>
@@ -116,6 +219,19 @@ internal static class FaultyFileSystem
             _ => name.StartsWith("Write", StringComparison.Ordinal) ||
                  name.StartsWith("Append", StringComparison.Ordinal)
         };
+    }
+
+    private static bool IsRead(IFakeObjectCall call)
+    {
+        var name = call.Method.Name;
+
+        return name.StartsWith("Read", StringComparison.Ordinal) || name.StartsWith("Open", StringComparison.Ordinal);
+    }
+
+    private static bool TargetsPath(IFakeObjectCall call, string fullPath)
+    {
+        return call.Arguments.Count > 0 && call.Arguments[0] is string path &&
+               string.Equals(path, fullPath, StringComparison.Ordinal);
     }
 
     private static bool OpensForWriting(IFakeObjectCall call)

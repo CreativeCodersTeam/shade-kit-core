@@ -89,4 +89,27 @@ public class InitUsageTests
 
         Directory.EnumerateFileSystemEntries(repository.Root).Select(Path.GetFileName).Should().Equal(".git");
     }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-commands:FR-4")]
+    public async Task Init_JsonBeforeStrayArgument_ExitsWithUsageErrorEnvelope()
+    {
+        // Arrange
+        using var repository = await TempGitRepository.CreateAsync();
+
+        // Act
+        var result = await ShadeKitProcess.RunAsync(repository.Root, "init", "--json", "extra");
+
+        // Assert
+        result.ExitCode.Should().Be(ShadeKitExitCodes.Usage, result.StandardOutput + result.StandardError);
+        using (var envelope = JsonDocument.Parse(result.StandardOutput))
+        {
+            var root = envelope.RootElement;
+            root.GetProperty("ok").GetBoolean().Should().BeFalse();
+            root.GetProperty("data").ValueKind.Should().Be(JsonValueKind.Null);
+            root.GetProperty("error").GetProperty("code").GetString().Should().Be(ShadeKitCodes.UsageError);
+        }
+
+        Directory.EnumerateFileSystemEntries(repository.Root).Select(Path.GetFileName).Should().Equal(".git");
+    }
 }

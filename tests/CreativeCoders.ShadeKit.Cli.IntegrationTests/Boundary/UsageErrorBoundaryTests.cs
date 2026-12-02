@@ -43,6 +43,100 @@ public class UsageErrorBoundaryTests
         exitCode.Should().Be(expectedExitCode);
     }
 
+    // Arguments and the arguments after MoveFlagsToEnd.
+    public static TheoryData<string[], string[]> FlagOrders => new TheoryData<string[], string[]>
+    {
+        { ["feature", "show", JsonOption, "a-1"], ["feature", "show", "a-1", JsonOption] },
+        { ["feature", "show", JsonOption, "true", "a-1"], ["feature", "show", "true", "a-1", JsonOption] },
+        { ["feature", "current", JsonOption, "extra"], ["feature", "current", "extra", JsonOption] },
+        { ["init", JsonOption, "extra"], ["init", "extra", JsonOption] },
+        {
+            ["feature", "list", "--active", JsonOption, "--phase", "new"],
+            ["feature", "list", "--phase", "new", "--active", JsonOption]
+        },
+        {
+            ["feature", "list", JsonOption, "--phase", "new", "--active"],
+            ["feature", "list", "--phase", "new", JsonOption, "--active"]
+        },
+        { ["feature", "new", "--source", JsonOption], ["feature", "new", "--source", JsonOption] },
+        {
+            ["feature", "new", "--source", JsonOption, "text"], ["feature", "new", "--source", "text", JsonOption]
+        },
+        { ["init", "--JSON", "extra"], ["init", "--JSON", "extra"] },
+        { ["feature", "new", "--source=--json"], ["feature", "new", "--source=--json"] },
+        { [JsonOption, JsonOption, "init"], ["init", JsonOption, JsonOption] },
+        { [], [] }
+    };
+
+    [Theory]
+    [MemberData(nameof(FlagOrders))]
+    [Trait("Requirement", "cli-feature-commands:IF-1")]
+    [Trait("Requirement", "cli-feature-commands:FR-4")]
+    public void MoveFlagsToEnd_Arguments_MovesBareFlagsToEndInTheirOrder(string[] args, string[] expected)
+    {
+        // Arrange
+        var original = args.ToArray();
+
+        // Act
+        var moved = UsageErrorBoundary.MoveFlagsToEnd(args);
+
+        // Assert
+        moved.Should().Equal(expected);
+        args.Should().Equal(original);
+    }
+
+    [Fact]
+    public void MoveFlagsToEnd_NullArguments_ThrowsArgumentNullException()
+    {
+        // Act
+        var act = () => UsageErrorBoundary.MoveFlagsToEnd(null!);
+
+        // Assert
+        act.Should().Throw<ArgumentNullException>().WithParameterName("args");
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-commands:IF-1")]
+    public async Task RunAsync_JsonBeforeValue_PassesFlagsLastToHost()
+    {
+        // Arrange
+        string[]? hostArgs = null;
+        using var standardOutput = new StringWriter();
+        using var standardError = new StringWriter();
+
+        // Act
+        var exitCode = await UsageErrorBoundary.RunAsync(["feature", "show", JsonOption, "a-1"], args =>
+        {
+            hostArgs = args;
+
+            return Task.FromResult(ShadeKitExitCodes.Success);
+        }, standardOutput, standardError);
+
+        // Assert
+        exitCode.Should().Be(ShadeKitExitCodes.Success);
+        hostArgs.Should().Equal("feature", "show", "a-1", JsonOption);
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-commands:FR-4")]
+    public async Task RunAsync_ParserThrowsWithJsonBeforeValue_WritesUsageEnvelope()
+    {
+        // Arrange
+        var exception = new NotAllArgumentsMatchException(
+            [new OptionArgument { Kind = OptionArgumentKind.Value, Value = "extra" }]);
+        using var standardOutput = new StringWriter();
+        using var standardError = new StringWriter();
+
+        // Act
+        var exitCode = await UsageErrorBoundary.RunAsync(["feature", "current", JsonOption, "extra"],
+            _ => Task.FromException<int>(exception), standardOutput, standardError);
+
+        // Assert
+        exitCode.Should().Be(ShadeKitExitCodes.Usage);
+        standardError.ToString().Should().BeEmpty();
+        ReadUsageErrorMessage(standardOutput.ToString()).Should().Be("Unknown arguments: extra");
+    }
+
     [Theory]
     [InlineData(nameof(NotAllArgumentsMatchException), true)]
     [InlineData(nameof(NotAllArgumentsMatchException), false)]

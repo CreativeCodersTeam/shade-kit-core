@@ -46,4 +46,29 @@ public interface IGitClient
     /// </returns>
     /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     Task<bool> IsInsideGitDirAsync(string directory, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the short name of the branch that is checked out in the repository that contains the specified directory.
+    /// </summary>
+    /// <param name="directory">The directory whose repository is queried.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation. The task result contains the short branch name, for example
+    /// <c>feature/gh-142-x</c>, or <see langword="null" /> if HEAD is detached or <paramref name="directory" /> is not
+    /// in a repository.
+    /// </returns>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
+    Task<string?> GetCurrentBranchAsync(string directory, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Gets the git user that is in effect for the repository that contains the specified directory.
+    /// </summary>
+    /// <param name="directory">The directory whose repository is queried.</param>
+    /// <param name="cancellationToken">A token to cancel the operation.</param>
+    /// <returns>
+    /// A task that represents the asynchronous operation. The task result contains the effective <c>user.name</c> and
+    /// <c>user.email</c>; a value that is not set or is set to an empty string is <see langword="null" />.
+    /// </returns>
+    /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
+    Task<GitUser> GetUserAsync(string directory, CancellationToken cancellationToken = default);
 }

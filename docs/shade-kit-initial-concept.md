@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md` |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -41,8 +41,8 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 | `install [--agent claude\|copilot\|codex]` | Installs the kit's skills at user level for the detected agents, or for one agent, through each agent's own plugin/marketplace CLI. | Decided |
 | `update` | Moves the installed skills to the version that matches the CLI. | Decided |
 | `init` | Initialises the git repository of the current directory: creates `.shadekit/` at the repository root with `config.json`, `.gitignore`, `templates/`, `features/`, and `discussions/`, and writes a managed section into `AGENTS.md` and `CLAUDE.md` (section 6.1). Idempotent: adds what is missing, never overwrites team-owned files, refreshes only its managed section. Never runs `git init`. | Decided (spec `cli-init-command`) |
-| `feature new --source <text\|file\|issue-url> [--title <t>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged. For an issue URL, `gh` reads the issue (title, body, comments). | Decided |
-| `feature list` / `current` / `show <id>` / `set <id>` | Lists features, resolves the current one, shows one, sets the local pointer. | Decided |
+| `feature new --source <text\|file\|issue-url> [--title <t>] [--slug <s>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged (section 7), and sets the local pointer to the new feature (section 4.5). For an issue URL, `gh` reads the issue (title, body, comments). `--slug` replaces the slug derived from the title. | Decided (spec `cli-feature-commands`) |
+| `feature list [--phase <p>[,<p>…] \| --active]` / `current` / `show [<id>]` / `set <id>` | Lists features (`--phase`: only the given phases; `--active`: only features that are not `done`; not both), resolves the current one, shows one (the current one when `<id>` is left out), sets the local pointer. | Decided (spec `cli-feature-commands`) |
 | `feature drop <id>` | Deletes an unwanted feature folder. | Proposed |
 | `status [--feature <id>]` | Phase, completed steps, and the possible next steps with their skills. Read-only. | Proposed |
 | `step done <step>` | Records a completed step of the current phase. | Decided (that steps are recorded); command name Proposed |
@@ -158,11 +158,11 @@ The CLI does not enforce the order of the steps inside a phase; it records which
 
 ### 4.5 Current feature
 
-1. The current branch name: the part after the last `/` (`feature/gh-142-login-sso` → `gh-142-login-sso`), if such a feature exists.
-2. Otherwise the local, gitignored pointer set with `feature set <id>`.
-3. Otherwise none; the skill asks the human.
+1. The current branch name: the part after the last `/` (`feature/gh-142-login-sso` → `gh-142-login-sso`), if it matches the ID pattern `^[a-z0-9]+(-[a-z0-9]+)*$` and names a valid feature (section 6.6). A detached HEAD has no branch.
+2. Otherwise the local, gitignored pointer `.shadekit/features/current-feature.json` (`{ "schemaVersion": 1, "id": "<id>" }`), set by `feature new` and `feature set <id>`. A pointer that is not valid JSON, has another `schemaVersion`, or has an `id` that does not match the ID pattern gives the warning `pointer-invalid`; a pointer to a feature that does not exist or is not valid gives the warning `stale-pointer`. In both cases resolution goes on with step 3.
+3. Otherwise none; `feature current --json` still succeeds (`feature: null`, `resolvedBy: none`), and the skill asks the human.
 
-The branch wins over the pointer. **Decided.** `feature new` suggests the branch name `feature/<id>` but creates no branch.
+The branch wins over the pointer. **Decided.** `feature new` sets the pointer to the new feature and suggests the branch name `feature/<id>` but creates no branch. When the current branch names another feature, `feature new` and `feature set` add the warning `branch-overrides-pointer`. There is no command that removes the pointer. **Decided** (spec `cli-feature-commands`).
 
 ## 5. Checklists
 
@@ -259,15 +259,36 @@ Optional `report.md` at Done: requirements → tests → results, check results,
 
 ### 6.6 `feature.json`
 
+`feature new` writes this initial shape:
+
 ```json
 {
   "schemaVersion": 1,
-  "id": "gh-142-login-sso",
+  "id": "gh-142-login-with-sso",
   "title": "Login with SSO",
   "profile": "feature",
   "source": { "kind": "issue", "value": "https://github.com/acme/shop/issues/142" },
-  "createdAt": "2026-11-27T10:15:00+01:00",
+  "createdAt": "2026-11-29T14:15:00+01:00",
   "createdBy": { "name": "Jane Doe", "email": "jane@example.com" },
+  "phase": "new",
+  "completedSteps": [],
+  "planApproved": false,
+  "history": []
+}
+```
+
+- `source.kind` is `text`, `file`, or `issue`. `source.value` is `null` for text, the path as given for a file, and the canonical issue URL for an issue (section 7).
+- `createdAt` is ISO 8601 with the local offset. `createdBy` is the git user; `feature new` fails with `git-user-missing` when `user.name` or `user.email` is not set.
+- A new feature starts in phase `new` with no completed steps, no plan approval, and an empty `history`.
+- A folder `features/<id>/` is a valid feature only when its `feature.json` is valid JSON, has `schemaVersion` 1, has the fields `id`, `title`, `profile`, `phase`, and `createdAt`, and its `id` equals the folder name. `feature list` leaves other folders out with the warning `feature-invalid`.
+
+Field names and initial shape: **Decided** (spec `cli-feature-commands`).
+
+Later commands (`step done`, `plan approve`, `phase advance`) extend the state, for example:
+
+```json
+{
+  "…": "fields of the initial shape",
   "phase": "implement",
   "completedSteps": ["research", "refine", "create-spec", "create-dev-plan"],
   "planApproved": true,
@@ -280,14 +301,37 @@ Optional `report.md` at Done: requirements → tests → results, check results,
 }
 ```
 
-That steps are recorded in `feature.json` next to the phase: **Decided**. Field names and shape: **Proposed**. Phase `done` is the end state; there is no separate status field.
+That steps are recorded in `feature.json` next to the phase: **Decided**. The shape of the `history` entries and how the later commands change the state: **Proposed**. Phase `done` is the end state; there is no separate status field.
 
 ## 7. Intake and discuss
 
-- `feature new` takes free text, a Markdown file, or a GitHub issue URL (read with `gh`). The content goes into `request.md` unchanged; the agent does not rewrite or summarise it. Arbitrary URLs via HTTP are dropped. **Decided.**
-- Title: `--title`, otherwise the first line of the text, the first `#` heading of the file, or the issue title.
+- `feature new` takes free text, a Markdown or text file, or a GitHub issue URL (read with `gh`). The content goes into `request.md` unchanged; the agent does not rewrite or summarise it. Arbitrary URLs via HTTP are dropped. **Decided.**
+- Source detection, from the value of `--source`, in this order (there is no option for the kind and no reading from stdin). **Decided** (spec `cli-feature-commands`):
+  1. A single-line value that starts with `http://` or `https://` (case-insensitive) is an issue URL. It must match `https://github.com/<owner>/<repo>/issues/<number>` (host case-insensitive, optional trailing `/`, query and fragment ignored); any other URL, including `http://`, fails with `unsupported-source`. The canonical issue URL is `https://github.com/<owner>/<repo>/issues/<number>` without query and fragment.
+  2. A single-line value that names an existing file (relative to the current directory or absolute, also outside the repository) is a file. It must be at most 1 MiB and valid UTF-8, otherwise `source-invalid`. An existing directory fails with `source-invalid`.
+  3. A single-line value without whitespace that ends in `.md` or `.txt` (case-insensitive) and does not exist fails with `source-file-not-found`.
+  4. Every other value is text. An empty or whitespace-only value is a usage error.
+- `request.md`: for text, the text as given, with one LF appended if it does not end with a line break; for a file, a byte copy (a UTF-8 BOM is kept); for an issue, this fixed form, with the `## Comments` section left out when there are no comments and the comments in the order `gh` returns them. **Decided** (spec `cli-feature-commands`).
+
+  ```markdown
+  # <issue title>
+
+  Source: <canonical issue URL>
+
+  <issue body, unchanged>
+
+  ## Comments
+
+  ### <author login> — <createdAt>
+
+  <comment body, unchanged>
+  ```
+
+- Title, in this order: `--title` (trimmed; an empty value is a usage error); for an issue, the issue title; for a file, the first line that starts with `# `, else the first non-empty line, else the file name without extension; for text, the first non-empty line. For a file and for text, leading `#` characters and surrounding whitespace are removed. The title is cut to 100 characters. **Decided** (spec `cli-feature-commands`).
+- Slug of the feature ID (section 6.1): `--slug` (ID pattern, at most 40 characters, otherwise a usage error), otherwise derived from the title: lower case; `ä`→`ae`, `ö`→`oe`, `ü`→`ue`, `ß`→`ss`, other diacritics removed; every run of characters other than `a–z` and `0–9` becomes one `-`, without leading or trailing `-`; at most 40 characters, cut back to the last `-` when the cut falls inside a word; an empty result becomes `feature`. Issue 142 titled `Login with SSO` gets the ID `gh-142-login-with-sso`. **Decided** (spec `cli-feature-commands`).
+- Issue trackers: only `github.com`, read through `gh` (`gh issue view`). The ID prefix is `trackers["github.com"]` from `config.json` (`gh` by default). `gh` that cannot be started gives `gh-not-found`, `gh` without a login for `github.com` gives `gh-auth-required` (the message names `gh auth login`), and any other failure gives `issue-read-failed`. Closed issues are accepted. A second feature for the same canonical issue URL (case-insensitive) fails with `feature-exists`, whatever its slug. GitHub Enterprise and other trackers are not supported. **Decided** (spec `cli-feature-commands`).
 - `shade-kit-discuss` brainstorms any topic with the interview in open mode and writes notes from `discussion.md`: into `.shadekit/discussions/` without a current feature, into the feature's `discussions/` with one. Discussion notes can be the source of a new feature. **Decided.**
-- Before creating a feature, `shade-kit-new` warns when another feature is still active and asks whether to go on. **Proposed** (kept from v1).
+- Before creating a feature, `shade-kit-new` warns when another feature is still active and asks whether to go on. **Proposed** (kept from v1). The CLI itself does not warn; the skill checks with `feature list --active` (spec `cli-feature-commands`).
 
 ## 8. Installation and distribution
 

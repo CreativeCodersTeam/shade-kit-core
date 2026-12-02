@@ -5,8 +5,11 @@ namespace CreativeCoders.ShadeKit.Core.Output;
 /// </summary>
 /// <remarks>
 /// Every error code except <see cref="UsageError" /> ends a command with <see cref="ShadeKitExitCodes.Failure" />;
-/// <see cref="UsageError" /> ends it with <see cref="ShadeKitExitCodes.Usage" />. The warning code
-/// <see cref="ManagedSectionMalformed" /> does not change the exit code.
+/// <see cref="UsageError" /> ends it with <see cref="ShadeKitExitCodes.Usage" />
+/// (see <see cref="ShadeKitExitCodes.For" />). The warning codes <see cref="ManagedSectionMalformed" />,
+/// <see cref="PointerInvalid" />, <see cref="StalePointer" />, <see cref="BranchOverridesPointer" />, and
+/// <see cref="PointerNotSet" /> do not change the exit code. <see cref="FeatureInvalid" /> is a warning in
+/// <c>feature list</c> and an error in <c>feature show</c>.
 /// </remarks>
 public static class ShadeKitCodes
 {
@@ -44,4 +47,92 @@ public static class ShadeKitCodes
     /// The warning code reported when the markers of a managed section are malformed.
     /// </summary>
     public const string ManagedSectionMalformed = "managed-section-malformed";
+
+    /// <summary>
+    /// The error code reported when the repository has no <c>.shadekit/</c> directory or no
+    /// <c>.shadekit/config.json</c>.
+    /// </summary>
+    public const string NotInitialized = "not-initialized";
+
+    /// <summary>
+    /// The error code reported when <c>.shadekit/config.json</c> is not valid JSON or does not match the configuration
+    /// schema.
+    /// </summary>
+    public const string ConfigInvalid = "config-invalid";
+
+    /// <summary>
+    /// The error code reported when a feature source is a URL that is not a GitHub issue URL.
+    /// </summary>
+    public const string UnsupportedSource = "unsupported-source";
+
+    /// <summary>
+    /// The error code reported when the file named as feature source does not exist.
+    /// </summary>
+    public const string SourceFileNotFound = "source-file-not-found";
+
+    /// <summary>
+    /// The error code reported when a feature source is a directory or a file that cannot be used as request.
+    /// </summary>
+    public const string SourceInvalid = "source-invalid";
+
+    /// <summary>
+    /// The error code reported when the <c>gh</c> executable cannot be found or started.
+    /// </summary>
+    public const string GhNotFound = "gh-not-found";
+
+    /// <summary>
+    /// The error code reported when <c>gh</c> is not authenticated for <c>github.com</c>.
+    /// </summary>
+    public const string GhAuthRequired = "gh-auth-required";
+
+    /// <summary>
+    /// The error code reported when <c>gh</c> cannot read the GitHub issue.
+    /// </summary>
+    public const string IssueReadFailed = "issue-read-failed";
+
+    /// <summary>
+    /// The error code reported when git <c>user.name</c> or <c>user.email</c> is not set for the repository.
+    /// </summary>
+    public const string GitUserMissing = "git-user-missing";
+
+    /// <summary>
+    /// The error code reported when a feature for the same source already exists.
+    /// </summary>
+    public const string FeatureExists = "feature-exists";
+
+    /// <summary>
+    /// The error code reported when no feature with the given ID exists.
+    /// </summary>
+    public const string FeatureNotFound = "feature-not-found";
+
+    /// <summary>
+    /// The code reported for a feature folder whose <c>feature.json</c> is missing or invalid: a warning in
+    /// <c>feature list</c>, an error in <c>feature show</c>.
+    /// </summary>
+    public const string FeatureInvalid = "feature-invalid";
+
+    /// <summary>
+    /// The error code reported when a command needs the current feature and there is none.
+    /// </summary>
+    public const string NoCurrentFeature = "no-current-feature";
+
+    /// <summary>
+    /// The warning code reported when the current-feature pointer cannot be read or is invalid.
+    /// </summary>
+    public const string PointerInvalid = "pointer-invalid";
+
+    /// <summary>
+    /// The warning code reported when the current-feature pointer names a feature that does not exist.
+    /// </summary>
+    public const string StalePointer = "stale-pointer";
+
+    /// <summary>
+    /// The warning code reported when the current branch determines the current feature instead of the pointer.
+    /// </summary>
+    public const string BranchOverridesPointer = "branch-overrides-pointer";
+
+    /// <summary>
+    /// The warning code reported when <c>feature new</c> created the feature but could not write the pointer.
+    /// </summary>
+    public const string PointerNotSet = "pointer-not-set";
 }

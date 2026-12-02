@@ -3,12 +3,12 @@ using System.IO.Abstractions;
 namespace CreativeCoders.ShadeKit.Core.Files;
 
 /// <summary>
-/// Reads and writes files below one repository root by their root-relative paths.
+/// Reads, writes, and lists files and directories below one repository root by their root-relative paths.
 /// </summary>
 /// <remarks>
-/// Every path is resolved with <see cref="RepositoryPath.Resolve" />. Before a file is read, created, or written, the
-/// symbolic links on its way are checked with <see cref="RepositoryLinkGuard" />, so a link that leads outside the root
-/// is never followed; the existence checks do not check links. Every <see cref="IOException" /> or
+/// Every path is resolved with <see cref="RepositoryPath.Resolve" />. Before a file is read, created, or written, or a
+/// directory is listed or deleted, the symbolic links on its way are checked with <see cref="RepositoryLinkGuard" />,
+/// so a link that leads outside the root is never followed; the existence checks do not check links. Every <see cref="IOException" /> or
 /// <see cref="UnauthorizedAccessException" />, including a link that leads outside the root, is rethrown as a
 /// <see cref="FileOperationException" /> that names the relative path.
 /// </remarks>
@@ -68,6 +68,74 @@ internal sealed class RepositoryFiles
     }
 
     /// <summary>
+    /// Determines whether a directory exists at the specified path.
+    /// </summary>
+    /// <param name="relativePath">The path relative to the root, with <c>/</c> as separator.</param>
+    /// <returns><see langword="true" /> if a directory exists at the path; otherwise, <see langword="false" />.</returns>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    public bool DirectoryExists(string relativePath)
+    {
+        return _fileSystem.Directory.Exists(Resolve(relativePath));
+    }
+
+    /// <summary>
+    /// Lists the names of the subdirectories of the directory at the specified path.
+    /// </summary>
+    /// <remarks>
+    /// Only the direct subdirectories are listed, including hidden ones; files are left out.
+    /// </remarks>
+    /// <param name="relativePath">The path of the directory relative to the root, with <c>/</c> as separator.</param>
+    /// <returns>The names of the subdirectories, sorted ordinal.</returns>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    /// <exception cref="FileOperationException">
+    /// The directory does not exist or cannot be read, or a link on its way leads outside the root.
+    /// </exception>
+    public IReadOnlyList<string> ListDirectories(string relativePath)
+    {
+        return Run(relativePath, fullPath => _fileSystem.Directory.EnumerateDirectories(fullPath)
+            .Select(directory => _fileSystem.Path.GetFileName(directory))
+            .Order(StringComparer.Ordinal)
+            .ToList());
+    }
+
+    /// <summary>
+    /// Lists every file below the directory at the specified path, recursively.
+    /// </summary>
+    /// <remarks>
+    /// Hidden files are included. A subdirectory that is a symbolic link is not followed, so a link can neither lead
+    /// the listing outside the root nor into a loop; a file that is a symbolic link is listed by its own path.
+    /// </remarks>
+    /// <param name="relativePath">The path of the directory relative to the root, with <c>/</c> as separator.</param>
+    /// <returns>The paths of the files relative to the root, with <c>/</c> as separator, sorted ordinal.</returns>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    /// <exception cref="FileOperationException">
+    /// The directory does not exist or cannot be read, or a link on its way leads outside the root.
+    /// </exception>
+    public IReadOnlyList<string> ListFiles(string relativePath)
+    {
+        return Run(relativePath, fullPath =>
+        {
+            var files = new List<string>();
+            CollectFiles(fullPath, files);
+
+            return files.Order(StringComparer.Ordinal).ToList();
+        });
+    }
+
+    /// <summary>
+    /// Deletes the directory at the specified path together with everything below it.
+    /// </summary>
+    /// <param name="relativePath">The path of the directory relative to the root, with <c>/</c> as separator.</param>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    /// <exception cref="FileOperationException">
+    /// The directory does not exist or cannot be deleted completely, or a link on its way leads outside the root.
+    /// </exception>
+    public void DeleteDirectory(string relativePath)
+    {
+        Run(relativePath, fullPath => _fileSystem.Directory.Delete(fullPath, recursive: true));
+    }
+
+    /// <summary>
     /// Reads all bytes of the file at the specified path.
     /// </summary>
     /// <param name="relativePath">The path relative to the root, with <c>/</c> as separator.</param>
@@ -121,6 +189,25 @@ internal sealed class RepositoryFiles
     private string Resolve(string relativePath)
     {
         return RepositoryPath.Resolve(Root, relativePath);
+    }
+
+    private void CollectFiles(string fullDirectory, List<string> files)
+    {
+        files.AddRange(_fileSystem.Directory.EnumerateFiles(fullDirectory).Select(ToRelativePath));
+
+        var subdirectories = _fileSystem.Directory.EnumerateDirectories(fullDirectory)
+            .Where(subdirectory => _fileSystem.DirectoryInfo.New(subdirectory).LinkTarget is null);
+
+        foreach (var subdirectory in subdirectories)
+        {
+            CollectFiles(subdirectory, files);
+        }
+    }
+
+    private string ToRelativePath(string fullPath)
+    {
+        return _fileSystem.Path.GetRelativePath(_fileSystem.Path.GetFullPath(Root), fullPath)
+            .Replace(_fileSystem.Path.DirectorySeparatorChar, '/');
     }
 
     private void Run(string relativePath, Action<string> operation)
