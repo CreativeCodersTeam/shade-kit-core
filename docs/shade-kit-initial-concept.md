@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md` |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter` |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -47,7 +47,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 | `status [--feature <id>]` | Phase, completed steps, and the possible next steps with their skills. Read-only. | Proposed |
 | `step done <step>` | Records a completed step of the current phase. | Decided (that steps are recorded); command name Proposed |
 | `plan approve` | Records the human's approval of the dev plan. | Decided (approval); command name Proposed |
-| `phase advance <spec\|implement\|done>` | Moves the feature to the next phase if the preconditions hold (section 4.4), and records the transition (with approval where required) in the history. | Proposed |
+| `phase enter <spec\|implement\|done>` | Moves the feature into the given phase, which must be the next one, if the preconditions hold (section 4.4), and records the transition (with approval where required) in the history. | Decided (name, 2026-12-02); behaviour Proposed |
 | `version` | Version of the CLI and of the CLI contract the skills check. | Proposed |
 
 - Every agent-facing command takes `--json` and writes exactly one envelope `{ ok, data, warnings, error }` to stdout and nothing else. Field names are camelCase. `warnings` is always an array of `{ code, message }` (possibly empty). On success `error` is `null`; on a failure `ok` is `false`, `data` is `null`, and `error` holds `code` (kebab-case, for example `not-a-git-repo`) and `message`. **Decided** (spec `cli-init-command`, §6.5).
@@ -131,7 +131,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them.
 3. Approval by the human.
 4. Optional report (section 6.4).
-5. `phase advance done`.
+5. `phase enter done`.
 
 ### 4.3 Approvals and gates
 
@@ -148,10 +148,10 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 | Call | Allowed when |
 |---|---|
-| `phase advance spec` | Phase is `new` |
-| `phase advance implement` | Phase is `spec` and step `create-spec` is done |
+| `phase enter spec` | Phase is `new` |
+| `phase enter implement` | Phase is `spec` and step `create-spec` is done |
 | `step done implement-dev-plan` | Phase is `implement` and the plan is approved |
-| `phase advance done` | Phase is `implement` and step `implement-dev-plan` is done |
+| `phase enter done` | Phase is `implement` and step `implement-dev-plan` is done |
 | `step done <step>` | `<step>` is a step of the current phase in the feature's profile |
 
 The CLI does not enforce the order of the steps inside a phase; it records which ones were done (**Decided**). A step can be recorded again (for example another Refine round). **Proposed.** Everything else is refused with an error code and changes nothing.
@@ -284,7 +284,7 @@ Optional `report.md` at Done: requirements → tests → results, check results,
 
 Field names and initial shape: **Decided** (spec `cli-feature-commands`).
 
-Later commands (`step done`, `plan approve`, `phase advance`) extend the state, for example:
+Later commands (`step done`, `plan approve`, `phase enter`) extend the state, for example:
 
 ```json
 {
@@ -293,7 +293,7 @@ Later commands (`step done`, `plan approve`, `phase advance`) extend the state, 
   "completedSteps": ["research", "refine", "create-spec", "create-dev-plan"],
   "planApproved": true,
   "history": [
-    { "at": "…", "by": { "name": "…", "email": "…" }, "action": "advance", "from": "new", "to": "spec" },
+    { "at": "…", "by": { "name": "…", "email": "…" }, "action": "enter", "from": "new", "to": "spec" },
     { "at": "…", "by": { "…": "…" }, "action": "step", "step": "research" },
     { "at": "…", "by": { "…": "…" }, "action": "approve", "from": "spec", "to": "implement" },
     { "at": "…", "by": { "…": "…" }, "action": "approve-plan" }

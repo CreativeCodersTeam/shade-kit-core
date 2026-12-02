@@ -5,7 +5,7 @@
 `shade-kit feature` is the first command group that works with the workflow state. `feature new` creates a feature
 folder under `.shadekit/features/<id>/` with `feature.json` and `request.md`, from free text, a Markdown or text
 file, or a GitHub issue URL. `feature list`, `current`, `show`, and `set` let the human and the skills find features
-and choose the current one. All later state commands (`status`, `step done`, `plan approve`, `phase advance`) build on
+and choose the current one. All later state commands (`status`, `step done`, `plan approve`, `phase enter`) build on
 the `feature.json` this spec fixes. The step skill `/shade-kit-new` and the start checks of every other step skill
 depend on these commands.
 
@@ -25,7 +25,7 @@ depend on these commands.
 **Non-Goals**
 
 - No `feature drop` (decision Q-2).
-- No phase changes, step records, or approvals. A new feature stays in phase `new` (`phase advance` comes later).
+- No phase changes, step records, or approvals. A new feature stays in phase `new` (`phase enter` comes later).
 - No git side effects: no branch is created, nothing is committed (P7). `feature new` only suggests `feature/<id>`.
 - No reading of stdin (`--source -`, decision I-5) and no arbitrary HTTP URLs (concept §7).
 - No issue trackers other than `github.com` (decision Q-9).
@@ -506,7 +506,7 @@ flowchart TD
 - `feature drop`: later, with its own delete semantics (Q-2).
 - Changes to the skills in `skills/`, including the `/shade-kit-new` start checks and the use of `list --active`:
   with the skills' own spec (I-2).
-- `status`, `step done`, `plan approve`, `phase advance`, `version`, `install`, `update`.
+- `status`, `step done`, `plan approve`, `phase enter`, `version`, `install`, `update`.
 - Issue trackers other than `github.com`, including GitHub Enterprise hosts (Q-9).
 - Reading the source from stdin (I-5) and from arbitrary URLs (concept §7).
 - A CLI warning about other active features in `feature new` (I-4): the skill checks with `feature list --active`.

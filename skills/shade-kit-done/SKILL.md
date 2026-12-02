@@ -36,7 +36,7 @@ Close the feature after the DoD check, the manual verification by the human, and
 3. **Approval:** ask the human for explicit approval (P3). On "no": name the gaps, end.
 4. **Report** (§6.4), controlled by `report` in `config.json`: `ask` (default) → ask the human,
    `always` → write, `never` → skip. Writes `report.md` from the template.
-5. `shade-kit phase advance done --json`.
+5. `shade-kit phase enter done --json`.
    TODO: how the approval is passed to the CLI (flag or separate command).
 
 ## CLI calls
@@ -45,7 +45,7 @@ Close the feature after the DoD check, the manual verification by the human, and
 |---|---|
 | `shade-kit version --json` | Start |
 | `shade-kit feature current --json`, `shade-kit status --json` | Start |
-| `shade-kit phase advance done --json` | Step 5 |
+| `shade-kit phase enter done --json` | Step 5 |
 
 ## Artifacts
 

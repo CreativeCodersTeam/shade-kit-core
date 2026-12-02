@@ -227,7 +227,7 @@ dotnet test
 | `install` / `update`                            | Install or update the skills for the detected agents     | Planned   |
 | `feature new` / `list` / `current` / `show` / `set` | Create features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
 | `status`                                        | Show the phase and the skills to call next               | Planned   |
-| `step done` / `plan approve` / `phase advance`  | Record steps and approvals, and move between phases      | Planned   |
+| `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases      | Planned   |
 | `version`                                       | Show the CLI version and the contract the skills check   | Planned   |
 
 The step skills in [`skills/`](skills/) are skeletons until the commands they depend on are in place.

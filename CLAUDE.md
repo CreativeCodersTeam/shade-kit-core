@@ -79,7 +79,7 @@ only through the CLI with `--json`) and P7 (the kit never commits, pushes, or cr
     are `AskUserQuestion` for questions, the Agent tool for subagents, and the call form `/<name>`.
   - Unwritten parts are marked `TODO:` inline. Open design questions belong in concept §9, not only in a skill.
 - Keep in sync with the CLI and the templates:
-  - The CLI commands the skills call (`feature …`, `status`, `step done`, `plan approve`, `phase advance`,
+  - The CLI commands the skills call (`feature …`, `status`, `step done`, `plan approve`, `phase enter`,
     `version`) are planned only. When one is implemented, update the CLI calls tables of all skills that use it.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).

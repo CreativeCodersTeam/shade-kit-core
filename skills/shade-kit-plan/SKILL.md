@@ -38,7 +38,7 @@ description: SHADE Kit step skill for the Create Dev Plan step – checks the De
 1. Load the helper `shade-kit-checklist` with `dor`.
 2. On `fail`: name the gaps, end; the feature stays in `spec`.
 3. On `pass`: ask the human for explicit approval (P3).
-4. On "yes": `shade-kit phase advance implement --json`. On "no": name the gaps, end.
+4. On "yes": `shade-kit phase enter implement --json`. On "no": name the gaps, end.
    TODO: how the approval is passed to the CLI (flag or separate command).
 
 ### B. Create Dev Plan
@@ -64,7 +64,7 @@ description: SHADE Kit step skill for the Create Dev Plan step – checks the De
 |---|---|
 | `shade-kit version --json` | Start |
 | `shade-kit feature current --json`, `shade-kit status --json` | Start |
-| `shade-kit phase advance implement --json` | A.4 |
+| `shade-kit phase enter implement --json` | A.4 |
 | `shade-kit step done create-dev-plan --json` | B.4 |
 | `shade-kit plan approve --json` | C.2 |
 
