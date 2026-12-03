@@ -33,6 +33,10 @@ never commits, pushes, or creates branches).
   as `[CliCommand([...])]` classes that implement `ICliCommand<TOptions>` (see `Init/InitCommand.cs`).
   `UsageErrorBoundary` wraps the host so that parse errors end with exit code 2, and the process exits only with
   0, 1, or 2.
+- CLI folder layout: a command group folder (`Feature/`, `Step/`, `Plan/`, `Phase/`) holds `<Group>CommandGroup.cs`
+  and one subfolder per command with its `*Command.cs` and `*Options.cs` (for example, `Feature/New/`). A single
+  command without a group keeps one folder (`Init/`, `Status/`). The namespace follows the folder, so namespaces
+  that end in a Visual Basic keyword (`New`, `Set`, `Step`) need a CA1716 suppression in the group file.
 - `CreativeCoders.ShadeKit.Core` holds all logic. Services return an `Envelope<T>` (`Output/`) and do not throw for
   domain errors. The CLI either serializes the envelope with `ShadeKitJson` (`--json`: exactly one envelope on stdout,
   nothing else) or renders it as text with Spectre.Console. Error and warning codes (kebab-case) are in

@@ -5,7 +5,7 @@ using CreativeCoders.Cli.Core;
 [assembly: CliCommandGroup(["step"], "Records completed workflow steps of the current feature.")]
 
 [assembly: SuppressMessage("Naming", "CA1716:Identifiers should not match keywords",
-    Scope = "namespace", Target = "~N:CreativeCoders.ShadeKit.Cli.Step",
-    Justification = "The namespace follows the folder and the command group `step`, like `Feature`; the CLI " +
-                    "assembly is an executable that no other language consumes, so the Visual Basic keyword " +
+    Scope = "namespace", Target = "~N:CreativeCoders.ShadeKit.Cli.Step.Done",
+    Justification = "The namespace follows the folders of the command group `step` and its command `done`; the " +
+                    "CLI assembly is an executable that no other language consumes, so the Visual Basic keyword " +
                     "`Step` cannot get in the way.")]

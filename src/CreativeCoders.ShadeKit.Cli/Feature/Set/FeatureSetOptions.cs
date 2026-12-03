@@ -1,6 +1,6 @@
 using CreativeCoders.SysConsole.Cli.Parsing;
 
-namespace CreativeCoders.ShadeKit.Cli.Feature;
+namespace CreativeCoders.ShadeKit.Cli.Feature.Set;
 
 /// <summary>
 /// Represents the command-line options of <c>shade-kit feature set</c>.

@@ -4,7 +4,7 @@ using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Workflow;
 using Spectre.Console;
 
-namespace CreativeCoders.ShadeKit.Cli.Plan;
+namespace CreativeCoders.ShadeKit.Cli.Plan.Approve;
 
 /// <summary>
 /// Implements <c>shade-kit plan approve</c>, which records the approval of the development plan of the current

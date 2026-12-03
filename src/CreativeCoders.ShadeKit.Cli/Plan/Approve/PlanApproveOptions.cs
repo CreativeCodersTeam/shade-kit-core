@@ -1,6 +1,6 @@
 using CreativeCoders.SysConsole.Cli.Parsing;
 
-namespace CreativeCoders.ShadeKit.Cli.Plan;
+namespace CreativeCoders.ShadeKit.Cli.Plan.Approve;
 
 /// <summary>
 /// Represents the command-line options of <c>shade-kit plan approve</c>.

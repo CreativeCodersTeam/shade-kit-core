@@ -4,7 +4,7 @@ using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Workflow;
 using Spectre.Console;
 
-namespace CreativeCoders.ShadeKit.Cli.Step;
+namespace CreativeCoders.ShadeKit.Cli.Step.Done;
 
 /// <summary>
 /// Implements <c>shade-kit step done</c>, which records a completed workflow step of the current feature.

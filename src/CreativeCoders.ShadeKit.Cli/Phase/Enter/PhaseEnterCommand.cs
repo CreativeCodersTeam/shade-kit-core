@@ -4,7 +4,7 @@ using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Workflow;
 using Spectre.Console;
 
-namespace CreativeCoders.ShadeKit.Cli.Phase;
+namespace CreativeCoders.ShadeKit.Cli.Phase.Enter;
 
 /// <summary>
 /// Implements <c>shade-kit phase enter</c>, which moves the current feature into its next phase.

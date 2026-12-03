@@ -4,28 +4,27 @@ using CreativeCoders.ShadeKit.Core.Features;
 using CreativeCoders.ShadeKit.Core.Output;
 using Spectre.Console;
 
-namespace CreativeCoders.ShadeKit.Cli.Feature;
+namespace CreativeCoders.ShadeKit.Cli.Feature.Show;
 
 /// <summary>
-/// Implements <c>shade-kit feature set</c>, which makes a feature the current feature.
+/// Implements <c>shade-kit feature show</c>, which shows a feature or the current feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureCurrentService.SetAsync" /> for the current directory and never reads input.
-/// With <see cref="FeatureSetOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as
-/// text.
+/// The command runs <see cref="FeatureShowService" /> for the current directory and never reads input. With
+/// <see cref="FeatureShowOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
-/// <param name="featureCurrentService">The service that writes the current-feature pointer.</param>
+/// <param name="featureShowService">The service that reads the feature.</param>
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
-[CliCommand(["feature", "set"], Description = "Makes a feature the current feature.")]
-public sealed class FeatureSetCommand(
-    FeatureCurrentService featureCurrentService,
+[CliCommand(["feature", "show"], Description = "Shows a feature, or the current feature if no ID is given.")]
+public sealed class FeatureShowCommand(
+    FeatureShowService featureShowService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
-    : ICliCommand<FeatureSetOptions>
+    : ICliCommand<FeatureShowOptions>
 {
     /// <summary>
-    /// Makes the feature that the specified options name the current feature and writes the result.
+    /// Reads the feature that the specified options name, or the current feature, and writes the result.
     /// </summary>
     /// <param name="options">The parsed command-line options.</param>
     /// <returns>
@@ -33,12 +32,12 @@ public sealed class FeatureSetCommand(
     /// <see cref="ShadeKitExitCodes.For" /> returns for the error of the envelope.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="options" /> is <see langword="null" />.</exception>
-    public async Task<CommandResult> ExecuteAsync(FeatureSetOptions options)
+    public async Task<CommandResult> ExecuteAsync(FeatureShowOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var request = new FeatureSetRequest(Environment.CurrentDirectory, options.Id);
-        var envelope = await featureCurrentService.SetAsync(request).ConfigureAwait(false);
+        var request = new FeatureShowRequest(Environment.CurrentDirectory, options.Id);
+        var envelope = await featureShowService.ShowAsync(request).ConfigureAwait(false);
 
         if (options.Json)
         {
