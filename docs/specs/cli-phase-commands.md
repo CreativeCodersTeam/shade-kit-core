@@ -75,7 +75,9 @@ on the current feature only. The step skills depend on these commands. Without t
   - *Artifact of a step* (decision Q-22): `research` → `research.md`, `diagnose-bug` → `diagnosis.md`,
     `create-spec` → `spec.md`, `create-dev-plan` → `plan.md`, `implement-dev-plan` → `verification.md`, each in the
     feature folder. `refine` has no artifact of its own.
-  - *Present artifact* (decisions Q-23, Q-25): a regular file at that path whose size is larger than 0 bytes.
+  - *Present artifact* (decisions Q-23, Q-25, P-7): a regular file at that path whose size is larger than 0 bytes. A
+    symbolic link to a file inside the repository counts by the size of its target. A link that leads outside the
+    repository root fails with `io-error` (link guard, NFR-7). A directory is not present.
   - *Next phase*: `new` → `spec` → `implement` → `done`.
   - *Current feature*: as resolved by cli-feature-commands FR-30.
 
@@ -101,8 +103,18 @@ on the current feature only. The step skills depend on these commands. Without t
   - `completedSteps` is an array of strings, each one a step ID of the feature's profile;
   - `planApproved` is a boolean;
   - `history` is an array (its entries are not checked).
+
+  The fields are checked in the order listed. With several broken fields, the first one is named (decision P-5). The
+  message is `The feature '<id>' is not in a valid state: the field '<field>' <reason>.`
 - **FR-6** Without `--json`, every command prints its result with Spectre.Console in the style of `init` (decision
   Q-18). Warnings and errors are printed like in `init`.
+- **FR-7** The checks run in this order: FR-1 and FR-2 (repository located and initialised), then the argument check
+  of FR-20 / FR-40, then FR-3 (current feature), then FR-5 (valid state), then the preconditions of the command
+  (decision P-2). So `step done foo` without a current feature is a `usage-error` (exit 2), and `phase enter new`
+  outside a git repository fails with the repository error.
+- **FR-8** The warnings of one envelope are ordered: first the resolution warnings (`pointer-invalid`,
+  `stale-pointer`), then `git-user-missing`, then `plan-approval-reset` (decision P-4). The resolution warnings are
+  also passed on next to an error.
 
 ### 4.2 Writing `feature.json`
 
@@ -110,19 +122,22 @@ on the current feature only. The step skills depend on these commands. Without t
   `planApproved`, and `history`. All other fields, including unknown ones, keep their values and their order
   (decision Q-15). The file is written as UTF-8 without BOM, indented with 2 spaces, ending with a newline.
 - **FR-11** The file is overwritten in place (decision Q-16). An IO error while reading or writing fails with
-  `io-error` naming the path. There is no locking; parallel calls are not protected.
+  `io-error` naming the path. There is no locking; parallel calls are not protected. Accepted risk: an IO error during
+  the write can leave a truncated `feature.json`. The feature is then invalid (FR-5) until it is restored by hand, for
+  example with git.
 - **FR-12** Every successful writing call appends one or more `history` entries (§6.3). All entries of one call carry
   the same `at`: the local time with its offset, cut to whole seconds, in ISO 8601.
 - **FR-13** `by` is `{ "name": <user.name>, "email": <user.email> }` from git. When `user.name` or `user.email` is
   not set, `by` is `null`, the command still succeeds, and it adds the warning `git-user-missing` (decisions Q-17,
-  Q-26).
+  Q-26). An empty configured value counts as not set. The warning message names no absolute path (NFR-1, decision
+  P-10).
 - **FR-14** All checks (FR-1 to FR-5, and the preconditions of the command) run before the write. A refused call
   changes nothing.
 
 ### 4.3 `step done <step>`
 
-- **FR-20** `<step>` is required and must be one of the six step IDs; otherwise the call is a `usage-error`
-  (exit 2) (decision Q-7).
+- **FR-20** `<step>` is required and must be one of the six step IDs (ordinal, so `Research` is not one); otherwise
+  the call is a `usage-error` (exit 2) (decision Q-7). The check runs at the position given by FR-7.
 - **FR-21** The step must be a step of the current phase in the feature's profile (concept §4.4); otherwise
   `step-not-allowed`. This refuses every step in phases `new` and `done`, and `refine` / `research` in `bugfix`,
   `diagnose-bug` in `feature`.
@@ -140,7 +155,7 @@ on the current feature only. The step skills depend on these commands. Without t
 
 ### 4.4 `plan approve`
 
-- **FR-30** `plan approve` needs phase `implement`; otherwise `wrong-phase` (see Review Notes).
+- **FR-30** `plan approve` needs phase `implement`; otherwise `wrong-phase` (decision P-0).
 - **FR-31** `plan approve` needs `create-dev-plan` in `completedSteps`; otherwise `step-required` (decisions Q-4,
   Q-19).
 - **FR-32** `plan approve` needs `plan.md` to be present (§3); otherwise `artifact-missing` (decision Q-19).
@@ -151,12 +166,14 @@ on the current feature only. The step skills depend on these commands. Without t
 ### 4.5 `phase enter <phase>`
 
 - **FR-40** `<phase>` is required and must be `spec`, `implement`, or `done`; any other value, including `new`, is a
-  `usage-error` (exit 2) (decision Q-21).
+  `usage-error` (exit 2) (decision Q-21). The check runs at the position given by FR-7.
 - **FR-41** `<phase>` must be the next phase of the current one; otherwise `phase-transition-invalid`, whose message
   names the current phase (decision Q-5a). This also refuses entering the current phase again and every call in
   phase `done`.
 - **FR-42** `phase enter implement` needs `create-spec` in `completedSteps`; `phase enter done` needs
   `implement-dev-plan` in `completedSteps`. Otherwise `step-required` naming the step (concept §4.4).
+  `phase enter implement` does not check `spec.md` itself: `create-spec` cannot be recorded without it (FR-23), so the
+  check is indirect.
 - **FR-43** `phase enter spec` needs nothing else.
 - **FR-44** On success `phase` becomes `<phase>`. The `history` entry is `enter` for `spec` and `approve` for
   `implement` and `done` (§6.3): the call itself is the record of the human's approval (decision Q-3, P3).
@@ -183,24 +200,31 @@ on the current feature only. The step skills depend on these commands. Without t
   | `implement`, `create-dev-plan` not done | `shade-kit-plan`, `step` `create-dev-plan` | none |
   | `implement`, plan not approved | `shade-kit-plan`, `plan-approval` | none |
   | `implement`, approved, `implement-dev-plan` not done | `shade-kit-implement`, `step` | `shade-kit-plan` (`step` `create-dev-plan`) |
-  | `implement`, `implement-dev-plan` done | `shade-kit-done`, `gate` | `shade-kit-implement`, `shade-kit-plan` |
+  | `implement`, `implement-dev-plan` done | `shade-kit-done`, `gate` | `shade-kit-plan`, `shade-kit-implement` |
   | `done` | none | none |
 
-  Alternatives are listed in profile order. A skill appears at most once in `next`.
+  The rows are checked from top to bottom, and the first matching row wins (decision P-3). So a feature in
+  `implement` without `create-dev-plan` gets the `create-dev-plan` row even when `planApproved` is `true`.
+  Alternatives are listed in profile order (decision P-1) and are always `kind` `step` with their step ID (decision
+  P-8). A skill appears at most once in `next`. `next` has no entry for `phase enter`: in phase `new` it recommends
+  the first Spec step skill, which runs `phase enter spec` itself (concept §4.3).
 - **FR-53** The skill of a step: `research` → `shade-kit-research`, `refine` → `shade-kit-refine`, `diagnose-bug` →
   `shade-kit-diagnose-bug`, `create-spec` → `shade-kit-spec`, `create-dev-plan` → `shade-kit-plan`,
   `implement-dev-plan` → `shade-kit-implement`. Gates: `spec` → `implement` is `shade-kit-plan`, `implement` →
   `done` is `shade-kit-done`.
-- **FR-54** Without `--json`, `status` prints the feature as key-value lines, a table of the steps (phase, step,
-  done), the next skills as `/<skill>` with the recommended one marked, and the file list.
+- **FR-54** Without `--json`, `status` prints the feature as key-value lines (ID, title, profile, phase, resolved by,
+  plan approved), a table of the steps (phase, step, done), the next skills as `/<skill>` with the recommended one
+  marked `(recommended)` (`Next skills: none` when `next` is empty), and the file list (decision P-9). Markup
+  characters in values are escaped.
 
 ### 4.7 Output of the writing commands
 
 - **FR-60** The `data` of `step done`, `plan approve`, and `phase enter` holds the new state and the entries written
   by this call: `id`, `phase`, `completedSteps`, `planApproved`, and `history` (only the new entries)
   (decision Q-27).
-- **FR-61** Without `--json`, the writing commands print one line naming what was recorded (for example
-  "Step research recorded for 20261129-1415-csv-export.") followed by the warnings.
+- **FR-61** Without `--json`, the writing commands print one line naming what was recorded, followed by the warnings
+  (decision P-6). The line follows from the first `history` entry of the call: `step` → `Step <step> recorded for
+  <id>.`, `approve-plan` → `Plan approved for <id>.`, `enter` / `approve` → `Phase <phase> entered for <id>.`
 
 ### 4.8 Documentation
 
@@ -234,10 +258,12 @@ As in cli-feature-commands §5 (decision Q-18):
 - **NFR-8** Tests: unit tests with `MockFileSystem` and FakeItEasy for every precondition, the reset of FR-26, the
   `next` table, the valid-state check, and field preservation; integration tests with real git in `TempDirectory`
   (git user set / not set, branch resolution); `ShadeKitProcess` tests for exit codes, stdout, and usage errors.
+  Tests carry the ID they prove as `[Trait("Requirement", "cli-phase-commands:<ID>")]` (decision P-11); the
+  interface IDs IF-1 to IF-5 name the contracts of §6.
 
 ## 6. Design / Data / API
 
-### 6.1 Commands
+### 6.1 Commands (IF-1)
 
 ```text
 shade-kit step done <research|refine|diagnose-bug|create-spec|create-dev-plan|implement-dev-plan> [--json]
@@ -264,7 +290,7 @@ stateDiagram-v2
 Inside `implement`: `step done create-dev-plan` → `plan approve` → `step done implement-dev-plan`. A new
 `step done create-dev-plan` resets the approval and removes `implement-dev-plan` (FR-26).
 
-### 6.3 `history` entries
+### 6.3 `history` entries (IF-2)
 
 ```json
 { "at": "2026-12-02T10:00:00+01:00", "by": { "name": "Jane Doe", "email": "jane@example.com" }, "action": "enter", "from": "new", "to": "spec" }
@@ -278,7 +304,7 @@ Inside `implement`: `step done create-dev-plan` → `plan approve` → `step don
 
 ### 6.4 Envelope `data`
 
-`step done create-dev-plan` after an approved plan:
+IF-3, the `data` of the writing commands; `step done create-dev-plan` after an approved plan:
 
 ```json
 {
@@ -293,7 +319,7 @@ Inside `implement`: `step done create-dev-plan` → `plan approve` → `step don
 }
 ```
 
-`status`:
+IF-4, the `data` of `status`:
 
 ```json
 {
@@ -319,7 +345,7 @@ Inside `implement`: `step done create-dev-plan` → `plan approve` → `step don
 }
 ```
 
-### 6.5 Codes (new)
+### 6.5 Codes (new) (IF-5)
 
 | Code | Kind | Exit | When |
 |---|---|---|---|
@@ -393,12 +419,12 @@ error in `feature new`; `feature-invalid` is an error in all four commands (FR-5
 - **AC-23** (FR-2) In a git repository without `.shadekit/config.json`, all four commands fail with
   `not-initialized`.
 - **AC-24** (FR-70, FR-71) README Roadmap and concept §3.1, §4.4, §6.6 match this spec.
-- **AC-25** (P7) No command changes git state: `git status --porcelain` lists only changes under `.shadekit/`, and no
-  branch or commit is created.
+- **AC-25** (P7; Non-Goal "No git side effects", decision P-12) No command changes git state: `git status --porcelain`
+  lists only changes under `.shadekit/`, and no branch or commit is created.
 
 ## 8. Open Questions
 
-n/a — every point was decided in the interview.
+n/a — every point was decided in the interview or by the dev plan (P-1 to P-12).
 
 ## 9. Out of Scope
 
@@ -409,6 +435,9 @@ n/a — every point was decided in the interview.
   `shade-kit-done` (Q-2).
 - DoR and DoD checks by the CLI (I-4); who copies the checklists stays open in concept §9.
 - Atomic writes and locking of `feature.json` (Q-16).
+- Rejected during the interview, so not proposed again: a `--approved` flag or a separate approve command for phase
+  transitions (Q-3); `status` without skill names (Q-10); `status` returning `ok: true` without a feature (Q-12); an
+  `exists` flag list of expected artifacts (Q-24); refusing writes without a git user (Q-17).
 
 ## 10. Decisions Log
 
@@ -419,7 +448,7 @@ n/a — every point was decided in the interview.
 | Q-1 | Which feature the commands work on | Current feature only; no `--feature` on any command, also not on `status` | One way to choose a feature (`feature set` / branch) | user's choice (alternative) |
 | Q-2 | Change the skills in this spec | No | As cli-feature-commands I-2; skills get their own spec | user's choice (alternative) |
 | I-1 | Include `version` | No, own spec | Contract version belongs with install/update | proposal |
-| Q-3 | How the approval reaches the CLI | The `phase enter implement|done` call is the approval; history action `approve` | Simplest call; matches concept §6.6 | proposal |
+| Q-3 | How the approval reaches the CLI | The `phase enter implement\|done` call is the approval; history action `approve` | Simplest call; matches concept §6.6 | proposal |
 | Q-6 | Meaning of `completedSteps` on repeats | Unique, first-completion order; every record gets a history entry | No duplication between fields | proposal |
 | Q-7 | Invalid step ID | Unknown ID → `usage-error`; known but not allowed → domain error | A typo is not a workflow problem | proposal |
 | Q-4 | Precondition of `plan approve` | A plan for the implementation must exist | — | user's own |
@@ -428,7 +457,7 @@ n/a — every point was decided in the interview.
 | Q-5b | `plan approve` on an approved plan | Allowed; new history entry | Re-approval is documented | proposal |
 | I-2 | New `step done create-dev-plan` after approval | Resets `planApproved`, warning `plan-approval-reset` | A changed plan needs a new approval | proposal |
 | Q-20 | `implement-dev-plan` on reset (raised by I-2) | Removed from `completedSteps` | Otherwise `phase enter done` passes with an unapproved plan | proposal |
-| Q-21 | Argument check of `phase enter` | Only `spec|implement|done`; else `usage-error` | Same as Q-7 | proposal |
+| Q-21 | Argument check of `phase enter` | Only `spec\|implement\|done`; else `usage-error` | Same as Q-7 | proposal |
 | Q-8 | Error codes | Specific codes per precondition | Skills can react without parsing messages | proposal |
 | Q-22 | Artifact check on `step done` (raised by Q-19) | Every step with an artifact needs it present; `refine` has none | One rule for all steps | proposal |
 | Q-23 | When an artifact is present | Regular file, not empty | Catches empty files; content is the checklists' job | user's choice (alternative) |
@@ -448,22 +477,42 @@ n/a — every point was decided in the interview.
 | I-4 | DoR/DoD check by the CLI | No | Gates stay with the skills; concept §9 open | proposal |
 | Q-18 | NFRs, tests, text output | As cli-feature-commands | One contract for all commands | proposal |
 | Q-27 | `data` of the writing commands | New state plus the entries of this call | Skill needs no extra `status` call | proposal |
+| P-0 | Code for `plan approve` outside phase `implement` (FR-30) | A fifth code `wrong-phase` instead of overloading `step-not-allowed` | Not among the codes listed at Q-8; a separate code keeps the cause clear | proposal accepted (spec approval) |
+| P-1 | FR-52 row "`implement-dev-plan` done": table order or profile order of the alternatives? | Profile order: `shade-kit-plan`, then `shade-kit-implement` | One rule for every row; the old table row was a typo | dev plan (C-1) |
+| P-2 | Position of the argument check of FR-20 / FR-40 (FR-7) | After FR-1 and FR-2, before FR-3 and FR-5 | Same as `feature show <id>` | dev plan (C-2), user's choice (alternative) |
+| P-3 | More than one FR-52 row matches | Rows are checked top to bottom; the first match wins | Deterministic `next` for hand-edited states | dev plan (G-3) |
+| P-4 | Order of the warnings in one envelope (FR-8) | Resolution warnings, `git-user-missing`, `plan-approval-reset` | Follows the order of the checks | dev plan (G-4) |
+| P-5 | Several broken state fields (FR-5) | The first in the order `profile`, `phase`, `completedSteps`, `planApproved`, `history` is named | Stable message | dev plan (G-5) |
+| P-6 | Text line of `plan approve` and `phase enter` (FR-61) | `Plan approved for <id>.` / `Phase <phase> entered for <id>.` | Same form as the `step done` example | dev plan (G-6) |
+| P-7 | "Regular file" for artifacts (§3) | A link inside the repository counts by its target; a link outside the root → `io-error`; a directory is not present | Link guard (NFR-7) | dev plan (G-10) |
+| P-8 | `kind` of an alternative in `next` (FR-52) | `step` with its step ID | Alternatives are always step skills | dev plan (G-12) |
+| P-9 | Marking in the `status` text output (FR-54) | `/<skill> (recommended)`; `Next skills: none` for an empty `next` | FR-54 left the wording open | implementation (plan change log #16) |
+| P-10 | Text of the `git-user-missing` warning (FR-13) | Names no absolute path; `feature new` keeps its own error text | Paths in the envelope are repository-relative (NFR-1) | implementation review (F-5) |
+| P-11 | How tests name the requirement they prove (NFR-8) | `[Trait("Requirement", "cli-phase-commands:<ID>")]` | IDs collide with those of other specs | dev plan (precedent cli-feature-commands C-3) |
+| P-12 | AC-25 names P7 but no FR | Traced to the Non-Goal "No git side effects (P7)" | No FR is needed for a Non-Goal | dev plan (G-7) |
 
-## Review Notes
+## 11. Implementation notes
 
-- **Points I am unsure about:**
-  - `wrong-phase` (FR-30) was not among the four codes listed at Q-8. `plan approve` outside phase `implement` needs a
-    code. I chose a fifth code instead of overloading `step-not-allowed`. Please confirm or rename.
-  - Q-16 (overwrite in place) means an IO error during the write can leave a truncated `feature.json`. The feature
-    then becomes invalid until it is fixed by hand (git restores it). Accepted in the interview; listed here so it is
-    seen again.
-  - `phase enter implement` does not check that `spec.md` is present. `create-spec` cannot be recorded without it
-    (FR-23), so the check is indirect.
-  - In phase `new`, `next` recommends the first Spec step skill, which runs `phase enter spec` itself (concept §4.3).
-    `next` does not list `phase enter` as its own entry.
-- **Ideas rejected during the interview** (so they are not proposed again): `--feature` on the commands (Q-1);
-  skill changes in this spec (Q-2); `version` in this spec (I-1); a `--approved` flag or a separate approve command
-  for phase transitions (Q-3); `status` without skill names (Q-10); `status` returning `ok: true` without a feature
-  (Q-12); an `exists` flag list of expected artifacts (Q-24); atomic writes or locking (Q-16); refusing writes without
-  a git user (Q-17); DoR/DoD checks in the CLI (I-4).
-- **Sections filled thinly:** §8 has no open questions.
+As implemented on branch `feature/cli-phase-commands` (2026-12-03). Open manual checks (NFR-1 on Windows/Linux,
+NFR-2) and the deferred review findings are listed in `docs/implementation/cli-phase-commands.md` §9.
+
+- **One rule table (NFR-6):** `Core/Workflow/WorkflowDefinition.cs` holds the phases, profiles, step IDs, the steps
+  per profile, the next phase, and the artifact and skill of each step. Step IDs and skill names occur as string
+  literals nowhere else in `src/`. `WorkflowRules` (preconditions and state change of `phase enter`, `step done`,
+  `plan approve`) and `NextSkills` (FR-52) build on it.
+- **Shared run part:** `WorkflowContextLoader` runs locate → argument check → resolve → valid state (FR-7);
+  `FeatureStateReader` is the valid-state check (FR-5); `WorkflowFailures` maps `FileOperationException` to
+  `io-error` and `GitNotFoundException` to `git-not-found`. `WorkflowService` runs the three writing commands,
+  `StatusService` runs `status` and never reads the git user.
+- **Writing `feature.json` (FR-10):** `FeatureStateUpdate.Apply` changes `phase`, `completedSteps`, `planApproved` in
+  the `JsonObject` in place and appends to `history`; assigning an existing key of a `JsonObject` keeps its position.
+  `FeatureStore.Replace` writes the result with `ShadeKitJson` as UTF-8 without BOM. `RepositoryFiles.GetFileLength`
+  gives the artifact size through the link guard.
+- **Seams:** the clock only through `TimeProvider` (tests: `FakeTimeProvider`), the git user only through
+  `IGitClient.GetUserAsync`. `FeatureDocument.ToWholeSeconds` cuts both `createdAt` and `at` to whole seconds.
+- **CLI:** the namespace `CreativeCoders.ShadeKit.Cli.Step` needs a CA1716 suppression (Visual Basic keyword) in
+  `Cli/Step/StepCommandGroup.cs`. The history action names are duplicated as private constants in
+  `WorkflowTextRenderer`, because `HistoryEntry` is internal to Core.
+- **Test helpers:** `InProcessWorkflow` (services with real git and file system, clock 2026-12-02 10:00 UTC+01:00),
+  `FeatureFixtures.WriteFeatureAsync` and `FeatureFolders.WriteFeature` (with `profile`, `completedSteps`,
+  `planApproved`), `FaultyFileSystem.FailOnWriteTo`, `FileSystemSnapshot`, `GitStateSnapshot`.

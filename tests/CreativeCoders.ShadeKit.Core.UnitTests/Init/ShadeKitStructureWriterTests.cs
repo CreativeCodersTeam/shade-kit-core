@@ -30,7 +30,7 @@ public class ShadeKitStructureWriterTests
 
     private static readonly string Root = MockUnixSupport.Path(@"C:\repo");
 
-    // FR-7, in the order of data.entries (plan G-10): files only, no directories.
+    // FR-7, in the order of data.entries (spec cli-init-command §6.5, decision P-1): files only, no directories.
     private static readonly string[] ExpectedStructurePaths =
     [
         ".shadekit/config.json",

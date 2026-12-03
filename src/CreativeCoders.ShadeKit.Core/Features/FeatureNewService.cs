@@ -412,7 +412,8 @@ public sealed class FeatureNewService(
 
         var canonicalUrl = issueUrl.Canonical;
 
-        // Invalid features are ignored here; feature list reports them (plan Spec Feedback G-11).
+        // Invalid features are ignored here; feature list reports them
+        // (spec cli-feature-commands FR-18, decision P-11).
         var existing = store.List().Features.FirstOrDefault(feature => IsSameIssue(feature.Source, canonicalUrl));
 
         return existing is null

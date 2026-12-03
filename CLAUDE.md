@@ -21,7 +21,7 @@ never commits, pushes, or creates branches).
 - Filter (xUnit v3 on Microsoft.Testing.Platform, wildcards allowed):
   - `dotnet test --project <test-project> --filter-class "*ManagedSectionTests"`
   - `dotnet test --project <test-project> --filter-method "*ManagedSectionTests.Text*"`
-  - `dotnet test --project <test-project> --filter-trait "Requirement=FR-23"`
+  - `dotnet test --project <test-project> --filter-trait "Requirement=cli-phase-commands:FR-23"`
 - Run the CLI from inside the target git repository:
   `dotnet run --project <path-to>/src/CreativeCoders.ShadeKit.Cli -- init [--json]`
 - Single-file binary: `dotnet publish src/CreativeCoders.ShadeKit.Cli -c Release -r <rid> -o ./publish`
@@ -103,7 +103,8 @@ never commits, pushes, or creates branches).
   AwesomeAssertions, FakeItEasy, and System.IO.Abstractions.TestingHelpers. Test doubles are in
   `tests/CreativeCoders.ShadeKit.Core.UnitTests/TestDoubles/`.
 - Test names follow `Method_Condition_ExpectedResult` (CA1707 is suppressed in the test projects). A spec requirement
-  ID goes into `[Trait("Requirement", "FR-n")]`, not into the name.
+  ID goes into `[Trait("Requirement", "<spec-slug>:<ID>")]` (for example `cli-phase-commands:FR-21`), not into the
+  name. Only the `cli-init-command` tests use the bare ID (`FR-n`).
 - Integration tests run real git in temporary directories. `TempDirectory` sets `GIT_CEILING_DIRECTORIES`. To check
   what `init` does to files, use `InProcessInit`. Use `ShadeKitProcess`, which runs the built `shade-kit.dll` as a
   child process, only for the CLI contract: exit codes, stdout, and usage errors.
