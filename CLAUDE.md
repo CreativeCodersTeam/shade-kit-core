@@ -5,10 +5,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
-New → Spec → Implement → Done. Only `shade-kit init` is implemented. The skills are skeletons that call CLI commands
-which do not exist yet (see the Roadmap in README.md). `docs/shade-kit-initial-concept.md` is the behavior source for
-the planned commands and skills. Its principles P1–P8 are binding design rules, for example P2 (workflow state changes
-only through the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branches).
+New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`), `status`,
+`step done`, `plan approve`, and `phase enter` are implemented; `install`, `update`, and `version` are planned (see
+the Roadmap in README.md). The skills are skeletons, and they also call `version`, which does not exist yet.
+`docs/shade-kit-initial-concept.md` is the behavior source for the planned commands and skills. Its principles P1–P8
+are binding design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the kit
+never commits, pushes, or creates branches).
 
 ## Commands
 
@@ -79,8 +81,10 @@ only through the CLI with `--json`) and P7 (the kit never commits, pushes, or cr
     are `AskUserQuestion` for questions, the Agent tool for subagents, and the call form `/<name>`.
   - Unwritten parts are marked `TODO:` inline. Open design questions belong in concept §9, not only in a skill.
 - Keep in sync with the CLI and the templates:
-  - The CLI commands the skills call (`feature …`, `status`, `step done`, `plan approve`, `phase enter`,
-    `version`) are planned only. When one is implemented, update the CLI calls tables of all skills that use it.
+  - Of the CLI commands the skills call, `version` is still planned. `feature …`, `status`, `step done`,
+    `plan approve`, and `phase enter` are implemented, but the CLI calls tables of the skills stay as they are until
+    the skills get their own spec (spec cli-phase-commands FR-72). When a planned command is implemented later, update
+    the CLI calls tables of all skills that use it.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).
   - Template paths in skills must match `Core/Templates/Resources/`, which `init` copies to `.shadekit/templates/`.

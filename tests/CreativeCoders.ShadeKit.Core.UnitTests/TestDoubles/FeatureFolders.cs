@@ -12,12 +12,13 @@ namespace CreativeCoders.ShadeKit.Core.UnitTests.TestDoubles;
 internal static class FeatureFolders
 {
     /// <summary>
-    /// Writes a valid feature with <c>feature.json</c> and <c>request.md</c>.
+    /// Writes a feature with <c>feature.json</c> and <c>request.md</c>; it is valid unless the arguments give a value
+    /// that is not.
     /// </summary>
     /// <remarks>
-    /// The title is <c>Title of &lt;id&gt;</c>, the profile is <c>feature</c>, and the creator is
-    /// <c>Jane Doe &lt;jane@example.com&gt;</c>. The source is the issue <paramref name="issueUrl" />, or the text
-    /// source when <paramref name="issueUrl" /> is <see langword="null" />.
+    /// The title is <c>Title of &lt;id&gt;</c>, the creator is <c>Jane Doe &lt;jane@example.com&gt;</c>, and
+    /// <c>history</c> is empty. The source is the issue <paramref name="issueUrl" />, or the text source when
+    /// <paramref name="issueUrl" /> is <see langword="null" />.
     /// </remarks>
     /// <param name="fileSystem">The file system to write to.</param>
     /// <param name="root">The absolute path of the repository root.</param>
@@ -25,15 +26,28 @@ internal static class FeatureFolders
     /// <param name="phase">The phase of the feature.</param>
     /// <param name="createdAt">The value of <c>createdAt</c>, written as it is.</param>
     /// <param name="issueUrl">The issue URL of the source, or <see langword="null" /> for a text source.</param>
+    /// <param name="profile">The value of <c>profile</c>, written as it is.</param>
+    /// <param name="completedSteps">
+    /// The entries of <c>completedSteps</c>, written as they are, or <see langword="null" /> for an empty array.
+    /// </param>
+    /// <param name="planApproved">The value of <c>planApproved</c>.</param>
     public static void WriteFeature(MockFileSystem fileSystem, string root, string id, string phase = "new",
-        string createdAt = "2026-11-29T14:15:00+01:00", string? issueUrl = null)
+        string createdAt = "2026-11-29T14:15:00+01:00", string? issueUrl = null, string profile = "feature",
+        IReadOnlyList<string>? completedSteps = null, bool planApproved = false)
     {
+        var steps = new JsonArray();
+
+        foreach (var step in completedSteps ?? [])
+        {
+            steps.Add(step);
+        }
+
         var document = new JsonObject
         {
             ["schemaVersion"] = 1,
             ["id"] = id,
             ["title"] = $"Title of {id}",
-            ["profile"] = "feature",
+            ["profile"] = profile,
             ["source"] = new JsonObject
             {
                 ["kind"] = issueUrl is null ? "text" : "issue",
@@ -42,8 +56,8 @@ internal static class FeatureFolders
             ["createdAt"] = createdAt,
             ["createdBy"] = new JsonObject { ["name"] = "Jane Doe", ["email"] = "jane@example.com" },
             ["phase"] = phase,
-            ["completedSteps"] = new JsonArray(),
-            ["planApproved"] = false,
+            ["completedSteps"] = steps,
+            ["planApproved"] = planApproved,
             ["history"] = new JsonArray()
         };
 

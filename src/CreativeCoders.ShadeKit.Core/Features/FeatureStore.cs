@@ -67,7 +67,7 @@ internal sealed record FeatureLookup(StoredFeature? Feature, FeatureLookupStatus
 internal sealed record FeatureListing(IReadOnlyList<StoredFeature> Features, IReadOnlyList<ShadeKitWarning> Warnings);
 
 /// <summary>
-/// Lists, finds, and creates the features below <c>.shadekit/features/</c>.
+/// Lists, finds, creates, and replaces the features below <c>.shadekit/features/</c>.
 /// </summary>
 /// <remarks>
 /// A folder holds a valid feature if its name matches the ID pattern and its <c>feature.json</c> is valid UTF-8 and
@@ -203,6 +203,29 @@ internal sealed class FeatureStore(RepositoryFiles files)
         }
 
         return [requestFile, featureFile];
+    }
+
+    /// <summary>
+    /// Replaces the <c>feature.json</c> file of the specified feature with the specified content.
+    /// </summary>
+    /// <remarks>
+    /// The file is overwritten in place, without locking, as UTF-8 without BOM in the format of
+    /// <see cref="ShadeKitJson.Serialize{T}" />. The properties are written in the order of <paramref name="content" />.
+    /// </remarks>
+    /// <param name="id">The ID of the feature.</param>
+    /// <param name="content">The complete new content of <c>feature.json</c>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="content" /> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException"><paramref name="id" /> does not match the ID pattern.</exception>
+    /// <exception cref="FileOperationException">
+    /// The file cannot be written, or a link on its way leads outside the repository root.
+    /// </exception>
+    public void Replace(string id, JsonObject content)
+    {
+        ArgumentNullException.ThrowIfNull(content);
+
+        var featureFile = FeaturePaths.FeatureFile(id);
+
+        _files.WriteAllBytes(featureFile, Utf8.StrictWithoutBom.GetBytes(ShadeKitJson.Serialize(content)));
     }
 
     private void TryDeleteFolder(string directory)

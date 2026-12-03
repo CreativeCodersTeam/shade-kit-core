@@ -215,7 +215,7 @@ Goal: one place in Core that knows the step IDs, phases, profiles, steps per pro
 per step, and the new codes (FR-21, FR-23, FR-41, FR-53, IF-5, NFR-6).
 Depends on: none
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes: `ShadeKitCodes` (existing)
 
@@ -249,15 +249,15 @@ Verifies:
   IF-5  → contract   ShadeKitCodesTests.Codes_PhaseCodeTable_MatchSpecifiedValues
 
 Todos:
-- [ ] Test `WorkflowDefinitionTests.StepsOf_Profile_ReturnsStepsWithPhaseInProfileOrder` for FR-21 (both profiles, spec §3 table) — failing
-- [ ] Test `WorkflowDefinitionTests.ArtifactOf_Step_ReturnsSpecifiedFileNameOrNull` for FR-23 (decision Q-22) — failing
-- [ ] Test `WorkflowDefinitionTests.NextPhase_Phase_ReturnsFollowingPhaseOrNull` for FR-41 — failing
-- [ ] Test `WorkflowDefinitionTests.SkillOf_Step_ReturnsSpecifiedSkill` for FR-53 (six steps; gate constants) — failing
-- [ ] Test `ShadeKitCodesTests.Codes_PhaseCodeTable_MatchSpecifiedValues` for IF-5 (spec §6.5: code, kind, exit code via `ShadeKitExitCodes.For`) — failing
-- [ ] (implementation detail) Test `WorkflowDefinitionTests.IsStepIdIsPhaseIsEnterablePhase_Value_MatchSpecifiedSets`
-- [ ] Implement `WorkflowDefinition` and `WorkflowStep`
-- [ ] Add the seven codes to `ShadeKitCodes`; update its remarks (`plan-approval-reset` and `git-user-missing` in the writing commands are warnings; `feature-invalid` is an error in the four commands)
-- [ ] XML documentation
+- [x] Test `WorkflowDefinitionTests.StepsOf_Profile_ReturnsStepsWithPhaseInProfileOrder` for FR-21 (both profiles, spec §3 table) — failing
+- [x] Test `WorkflowDefinitionTests.ArtifactOf_Step_ReturnsSpecifiedFileNameOrNull` for FR-23 (decision Q-22) — failing
+- [x] Test `WorkflowDefinitionTests.NextPhase_Phase_ReturnsFollowingPhaseOrNull` for FR-41 — failing
+- [x] Test `WorkflowDefinitionTests.SkillOf_Step_ReturnsSpecifiedSkill` for FR-53 (six steps; gate constants) — failing
+- [x] Test `ShadeKitCodesTests.Codes_PhaseCodeTable_MatchSpecifiedValues` for IF-5 (spec §6.5: code, kind, exit code via `ShadeKitExitCodes.For`) — failing
+- [x] (implementation detail) Test `WorkflowDefinitionTests.IsStepIdIsPhaseIsEnterablePhase_Value_MatchSpecifiedSets`
+- [x] Implement `WorkflowDefinition` and `WorkflowStep`
+- [x] Add the seven codes to `ShadeKitCodes`; update its remarks (`plan-approval-reset` and `git-user-missing` in the writing commands are warnings; `feature-invalid` is an error in the four commands)
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -266,7 +266,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: read the workflow state of a stored feature and refuse a state that is not valid, naming the field (FR-5).
 Depends on: #1
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition.IsProfile`, `IsPhase`, `StepsOf` — from #1; `StoredFeature`, `ShadeKitCodes.FeatureInvalid` (existing)
 
@@ -285,10 +285,10 @@ Verifies:
   FR-5 → unit   FeatureStateReaderTests.Read_InvalidStateField_ReturnsFeatureInvalidNamingFirstBrokenField
 
 Todos:
-- [ ] Test `FeatureStateReaderTests.Read_InvalidStateField_ReturnsFeatureInvalidNamingFirstBrokenField` for FR-5 (rows: profile `quick`; phase `review`; `completedSteps` missing / not an array / non-string entry / unknown ID / `refine` in a `bugfix` feature; `planApproved` `"yes"`; `history` an object; two broken fields → the first is named) — failing
-- [ ] (implementation detail) Test `FeatureStateReaderTests.Read_ValidState_ReturnsStateAndIgnoresHistoryEntries`
-- [ ] Implement `FeatureState` and `FeatureStateReader`
-- [ ] XML documentation
+- [x] Test `FeatureStateReaderTests.Read_InvalidStateField_ReturnsFeatureInvalidNamingFirstBrokenField` for FR-5 (rows: profile `quick`; phase `review`; `completedSteps` missing / not an array / non-string entry / unknown ID / `refine` in a `bugfix` feature; `planApproved` `"yes"`; `history` an object; two broken fields → the first is named) — failing
+- [x] (implementation detail) Test `FeatureStateReaderTests.Read_ValidState_ReturnsStateAndIgnoresHistoryEntries`
+- [x] Implement `FeatureState` and `FeatureStateReader`
+- [x] XML documentation
 
 Done when: both tests pass, build and full test run green.
 
@@ -297,7 +297,7 @@ Done when: both tests pass, build and full test run green.
 Goal: the `history` entry shape and the preconditions and state change of `phase enter` (IF-2, FR-41–FR-44).
 Depends on: #1, #2
 Parallel with: #6, #7, #8
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition` — from #1; `FeatureState` — from #2; `FeatureActor` (existing, `Core/Features/FeatureDocument.cs:129`)
 
@@ -325,13 +325,13 @@ Verifies:
   FR-44 → unit       EnterPhaseRulesTests.EnterPhase_Allowed_SetsPhaseAndAddsEnterOrApproveEntry
 
 Todos:
-- [ ] Test `HistoryEntryTests.ToJson_EachAction_MatchesSpecifiedShape` for IF-2 (spec §6.3: five actions, property order, `by` object and `null`, `removedSteps` `[]` and `["implement-dev-plan"]`, `at` `2026-12-02T10:00:00+01:00` from a value with milliseconds) — failing
-- [ ] Test `EnterPhaseRulesTests.EnterPhase_NotNextPhase_FailsWithPhaseTransitionInvalidNamingCurrentPhase` for FR-41 (every phase × every enterable target that is not next, including the current phase and every call in `done`) — failing
-- [ ] Test `EnterPhaseRulesTests.EnterPhase_RequiredStepMissing_FailsWithStepRequiredNamingStep` for FR-42 (`implement` without `create-spec`, `done` without `implement-dev-plan`) — failing
-- [ ] Test `EnterPhaseRulesTests.EnterPhase_SpecFromNew_SucceedsWithoutFurtherChecks` for FR-43 — failing
-- [ ] Test `EnterPhaseRulesTests.EnterPhase_Allowed_SetsPhaseAndAddsEnterOrApproveEntry` for FR-44 (`enter` new→spec; `approve` spec→implement and implement→done; steps and approval unchanged) — failing
-- [ ] Implement `HistoryEntry`, `WorkflowOutcome`, `WorkflowChange`, `WorkflowRules.EnterPhase`
-- [ ] XML documentation
+- [x] Test `HistoryEntryTests.ToJson_EachAction_MatchesSpecifiedShape` for IF-2 (spec §6.3: five actions, property order, `by` object and `null`, `removedSteps` `[]` and `["implement-dev-plan"]`, `at` `2026-12-02T10:00:00+01:00` from a value with milliseconds) — failing
+- [x] Test `EnterPhaseRulesTests.EnterPhase_NotNextPhase_FailsWithPhaseTransitionInvalidNamingCurrentPhase` for FR-41 (every phase × every enterable target that is not next, including the current phase and every call in `done`) — failing
+- [x] Test `EnterPhaseRulesTests.EnterPhase_RequiredStepMissing_FailsWithStepRequiredNamingStep` for FR-42 (`implement` without `create-spec`, `done` without `implement-dev-plan`) — failing
+- [x] Test `EnterPhaseRulesTests.EnterPhase_SpecFromNew_SucceedsWithoutFurtherChecks` for FR-43 — failing
+- [x] Test `EnterPhaseRulesTests.EnterPhase_Allowed_SetsPhaseAndAddsEnterOrApproveEntry` for FR-44 (`enter` new→spec; `approve` spec→implement and implement→done; steps and approval unchanged) — failing
+- [x] Implement `HistoryEntry`, `WorkflowOutcome`, `WorkflowChange`, `WorkflowRules.EnterPhase`
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -340,7 +340,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: the preconditions, check order, and state change of `step done`, including the reset by a new plan (FR-21–FR-26).
 Depends on: #1, #2, #3
 Parallel with: #6, #7, #8, #9
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition.StepsOf`, `ArtifactOf` — from #1; `FeatureState` — from #2; `HistoryEntry`,
 `WorkflowRules`, `WorkflowOutcome`, `WorkflowChange` — from #3
@@ -363,14 +363,14 @@ Verifies:
   FR-26 → unit   StepDoneRulesTests.StepDone_CreateDevPlanAfterApprovalOrImplementation_ResetsApprovalWithWarning
 
 Todos:
-- [ ] Test `StepDoneRulesTests.StepDone_StepNotInCurrentPhaseOfProfile_FailsWithStepNotAllowed` for FR-21 (every step in `new` and `done`; `research`/`refine` in `bugfix`; `diagnose-bug` in `feature`; spec steps in `implement`) — failing
-- [ ] Test `StepDoneRulesTests.StepDone_ImplementDevPlanWithoutApproval_FailsWithPlanNotApproved` for FR-22 — failing
-- [ ] Test `StepDoneRulesTests.StepDone_ArtifactNotPresent_FailsWithArtifactMissingNamingPath` for FR-23 (each step with artifact; `refine` succeeds without asking the predicate) — failing
-- [ ] Test `StepDoneRulesTests.StepDone_SeveralChecksFail_ReportsFirstInSpecifiedOrder` for FR-24 — failing
-- [ ] Test `StepDoneRulesTests.StepDone_Allowed_AddsStepOnceAndAppendsStepEntry` for FR-25 (first record appends; a repeat keeps the position and adds a second entry) — failing
-- [ ] Test `StepDoneRulesTests.StepDone_CreateDevPlanAfterApprovalOrImplementation_ResetsApprovalWithWarning` for FR-26 (approved only → `removedSteps` `[]`; approved + `implement-dev-plan` → `["implement-dev-plan"]`; `implement-dev-plan` without approval; first record → no reset, no warning; warning message names what was reset) — failing
-- [ ] Implement `WorkflowRules.StepDone` and `FeaturePaths.ArtifactFile`
-- [ ] XML documentation
+- [x] Test `StepDoneRulesTests.StepDone_StepNotInCurrentPhaseOfProfile_FailsWithStepNotAllowed` for FR-21 (every step in `new` and `done`; `research`/`refine` in `bugfix`; `diagnose-bug` in `feature`; spec steps in `implement`) — failing
+- [x] Test `StepDoneRulesTests.StepDone_ImplementDevPlanWithoutApproval_FailsWithPlanNotApproved` for FR-22 — failing
+- [x] Test `StepDoneRulesTests.StepDone_ArtifactNotPresent_FailsWithArtifactMissingNamingPath` for FR-23 (each step with artifact; `refine` succeeds without asking the predicate) — failing
+- [x] Test `StepDoneRulesTests.StepDone_SeveralChecksFail_ReportsFirstInSpecifiedOrder` for FR-24 — failing
+- [x] Test `StepDoneRulesTests.StepDone_Allowed_AddsStepOnceAndAppendsStepEntry` for FR-25 (first record appends; a repeat keeps the position and adds a second entry) — failing
+- [x] Test `StepDoneRulesTests.StepDone_CreateDevPlanAfterApprovalOrImplementation_ResetsApprovalWithWarning` for FR-26 (approved only → `removedSteps` `[]`; approved + `implement-dev-plan` → `["implement-dev-plan"]`; `implement-dev-plan` without approval; first record → no reset, no warning; warning message names what was reset) — failing
+- [x] Implement `WorkflowRules.StepDone` and `FeaturePaths.ArtifactFile`
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -379,7 +379,7 @@ Done when: all six tests pass, build and full test run green.
 Goal: the preconditions, check order, and state change of `plan approve` (FR-30–FR-34).
 Depends on: #1, #2, #3, #4
 Parallel with: #6, #7, #8, #9
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition` — from #1; `FeatureState` — from #2; `HistoryEntry`, `WorkflowRules`,
 `WorkflowOutcome` — from #3; `FeaturePaths.ArtifactFile` — from #4
@@ -397,13 +397,13 @@ Verifies:
   FR-34 → unit   ApprovePlanRulesTests.ApprovePlan_Allowed_SetsApprovedAndAppendsApprovePlanEntry
 
 Todos:
-- [ ] Test `ApprovePlanRulesTests.ApprovePlan_PhaseNotImplement_FailsWithWrongPhase` for FR-30 (`new`, `spec`, `done`) — failing
-- [ ] Test `ApprovePlanRulesTests.ApprovePlan_CreateDevPlanNotDone_FailsWithStepRequired` for FR-31 — failing
-- [ ] Test `ApprovePlanRulesTests.ApprovePlan_PlanFileNotPresent_FailsWithArtifactMissing` for FR-32 — failing
-- [ ] Test `ApprovePlanRulesTests.ApprovePlan_SeveralChecksFail_ReportsFirstInSpecifiedOrder` for FR-33 — failing
-- [ ] Test `ApprovePlanRulesTests.ApprovePlan_Allowed_SetsApprovedAndAppendsApprovePlanEntry` for FR-34 (also when already approved) — failing
-- [ ] Implement `WorkflowRules.ApprovePlan`
-- [ ] XML documentation
+- [x] Test `ApprovePlanRulesTests.ApprovePlan_PhaseNotImplement_FailsWithWrongPhase` for FR-30 (`new`, `spec`, `done`) — failing
+- [x] Test `ApprovePlanRulesTests.ApprovePlan_CreateDevPlanNotDone_FailsWithStepRequired` for FR-31 — failing
+- [x] Test `ApprovePlanRulesTests.ApprovePlan_PlanFileNotPresent_FailsWithArtifactMissing` for FR-32 — failing
+- [x] Test `ApprovePlanRulesTests.ApprovePlan_SeveralChecksFail_ReportsFirstInSpecifiedOrder` for FR-33 — failing
+- [x] Test `ApprovePlanRulesTests.ApprovePlan_Allowed_SetsApprovedAndAppendsApprovePlanEntry` for FR-34 (also when already approved) — failing
+- [x] Implement `WorkflowRules.ApprovePlan`
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -412,7 +412,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: the skills the human can call next, by the table of FR-52, with the alternatives in profile order (FR-52, AC-18).
 Depends on: #1, #2
 Parallel with: #3, #4, #5, #7, #8, #9
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition` (`StepsOf`, `SkillOf`, `PlanSkill`, `DoneSkill`) — from #1; `FeatureState` — from #2
 
@@ -431,10 +431,10 @@ Verifies:
   AC-18 → unit   NextSkillsTests.For_EachTableRowAndProfile_MatchesSpecifiedEntries
 
 Todos:
-- [ ] Test `NextSkillsTests.For_AnyState_FirstMatchingRowWinsWithOneRecommendationAndUniqueSkills` for FR-52 (exactly one `recommended` outside `done`; no skill twice; `implement` without `create-dev-plan` but approved by hand still gives the `create-dev-plan` row) — failing
-- [ ] Test `NextSkillsTests.For_EachTableRowAndProfile_MatchesSpecifiedEntries` for AC-18 (every FR-52 row × `feature` and `bugfix`, full entry lists in order; row "implement-dev-plan done" → `shade-kit-done` gate, then `shade-kit-plan`, `shade-kit-implement` per C-1; `done` → empty) — failing
-- [ ] Implement `NextSkill`, `NextSkillKinds`, `NextSkills.For`
-- [ ] XML documentation
+- [x] Test `NextSkillsTests.For_AnyState_FirstMatchingRowWinsWithOneRecommendationAndUniqueSkills` for FR-52 (exactly one `recommended` outside `done`; no skill twice; `implement` without `create-dev-plan` but approved by hand still gives the `create-dev-plan` row) — failing
+- [x] Test `NextSkillsTests.For_EachTableRowAndProfile_MatchesSpecifiedEntries` for AC-18 (every FR-52 row × `feature` and `bugfix`, full entry lists in order; row "implement-dev-plan done" → `shade-kit-done` gate, then `shade-kit-plan`, `shade-kit-implement` per C-1; `done` → empty) — failing
+- [x] Implement `NextSkill`, `NextSkillKinds`, `NextSkills.For`
+- [x] XML documentation
 
 Done when: both tests pass, build and full test run green.
 
@@ -444,7 +444,7 @@ Goal: write a new state into `feature.json` without touching other fields, and t
 (FR-10, FR-11, FR-23, NFR-4, NFR-7).
 Depends on: #2
 Parallel with: #3, #4, #5, #6, #8
-Status: ready
+Status: done
 
 Consumes: `FeatureState` — from #2; `RepositoryFiles`, `FeatureStore`, `FeaturePaths`, `ShadeKitJson`, `Utf8` (existing)
 
@@ -470,13 +470,13 @@ Verifies:
   NFR-7 → automated   RepositoryFilesTests.GetFileLength_LinkOutsideRoot_ThrowsFileOperationException
 
 Todos:
-- [ ] Test `FeatureStateUpdateTests.Apply_NewState_ChangesOnlyStateFieldsAndKeepsOthersInOrder` for FR-10 (unknown `x-team` between `title` and `profile`; existing entries stay) — failing
-- [ ] Test `FeatureStoreTests.Replace_WriteFails_ThrowsFileOperationExceptionNamingPath` for FR-11 (`FaultyFileSystem.FailOnWriteTo`) — failing
-- [ ] Test `RepositoryFilesTests.GetFileLength_FileEmptyFileDirectoryOrMissing_ReturnsLengthOrNull` for FR-23 — failing
-- [ ] Test `FeatureStoreTests.Replace_Content_WritesUtf8WithoutBomTwoSpaceIndentAndTrailingNewline` for NFR-4 (byte comparison) — failing
-- [ ] Test `RepositoryFilesTests.GetFileLength_LinkOutsideRoot_ThrowsFileOperationException` for NFR-7 (MockFileSystem symbolic link) — failing
-- [ ] Implement `RepositoryFiles.GetFileLength`, `FeatureStore.Replace`, `FeatureStateUpdate.Apply`
-- [ ] XML documentation (update the `FeatureStore` class summary: it now also replaces `feature.json`)
+- [x] Test `FeatureStateUpdateTests.Apply_NewState_ChangesOnlyStateFieldsAndKeepsOthersInOrder` for FR-10 (unknown `x-team` between `title` and `profile`; existing entries stay) — failing
+- [x] Test `FeatureStoreTests.Replace_WriteFails_ThrowsFileOperationExceptionNamingPath` for FR-11 (`FaultyFileSystem.FailOnWriteTo`) — failing
+- [x] Test `RepositoryFilesTests.GetFileLength_FileEmptyFileDirectoryOrMissing_ReturnsLengthOrNull` for FR-23 — failing
+- [x] Test `FeatureStoreTests.Replace_Content_WritesUtf8WithoutBomTwoSpaceIndentAndTrailingNewline` for NFR-4 (byte comparison) — failing
+- [x] Test `RepositoryFilesTests.GetFileLength_LinkOutsideRoot_ThrowsFileOperationException` for NFR-7 (MockFileSystem symbolic link) — failing
+- [x] Implement `RepositoryFiles.GetFileLength`, `FeatureStore.Replace`, `FeatureStateUpdate.Apply`
+- [x] XML documentation (update the `FeatureStore` class summary: it now also replaces `feature.json`)
 
 Done when: all five tests pass, build and full test run green.
 
@@ -486,7 +486,7 @@ Goal: the common part of all four commands: locate the initialised repository, c
 current feature, check the valid state, and map IO and git-start failures (FR-1, FR-2, FR-3, FR-5, FR-11; C-2).
 Depends on: #2
 Parallel with: #3, #4, #5, #6, #7
-Status: ready
+Status: done
 
 Consumes: `FeatureStateReader`, `FeatureState` — from #2; `InitializedRepositoryLocator`, `CurrentFeatureResolver`,
 `FeatureStore`, `ResolvedBy` (existing)
@@ -517,15 +517,15 @@ Verifies:
   FR-11 → unit   WorkflowFailuresTests.MapAsync_FileOperationOrGitNotFound_ReturnsIoErrorOrGitNotFound
 
 Todos:
-- [ ] Test `WorkflowContextLoaderTests.LoadAsync_RepositoryCheckFails_ReturnsLocatorError` for FR-1 (`not-a-git-repo`, `bare-repo`, `inside-git-dir`, `git-not-found`) — failing
-- [ ] Test `WorkflowContextLoaderTests.LoadAsync_ShadeKitFolderOrConfigMissing_ReturnsNotInitialized` for FR-2 (also: an invalid `config.json` does not fail) — failing
-- [ ] Test `WorkflowContextLoaderTests.LoadAsync_NoCurrentFeature_FailsWithNoCurrentFeatureAndPassesPointerWarning` for FR-3 (no pointer; stale pointer → warning `stale-pointer`; branch resolution → `ResolvedBy.Branch`) — failing
-- [ ] Test `WorkflowContextLoaderTests.LoadAsync_InvalidState_FailsWithFeatureInvalid` for FR-5 — failing
-- [ ] Test `WorkflowFailuresTests.MapAsync_FileOperationOrGitNotFound_ReturnsIoErrorOrGitNotFound` for FR-11 — failing
-- [ ] (implementation detail, C-2) Test `WorkflowContextLoaderTests.LoadAsync_ArgumentCheckFails_ReportsItAfterLocateAndBeforeResolution`
-- [ ] Extend `FeatureFolders.WriteFeature` with `profile`, `completedSteps`, `planApproved`
-- [ ] Implement `WorkflowContextLoader`, `WorkflowContext`, `WorkflowContextResult`, `WorkflowFailures`
-- [ ] XML documentation
+- [x] Test `WorkflowContextLoaderTests.LoadAsync_RepositoryCheckFails_ReturnsLocatorError` for FR-1 (`not-a-git-repo`, `bare-repo`, `inside-git-dir`, `git-not-found`) — failing
+- [x] Test `WorkflowContextLoaderTests.LoadAsync_ShadeKitFolderOrConfigMissing_ReturnsNotInitialized` for FR-2 (also: an invalid `config.json` does not fail) — failing
+- [x] Test `WorkflowContextLoaderTests.LoadAsync_NoCurrentFeature_FailsWithNoCurrentFeatureAndPassesPointerWarning` for FR-3 (no pointer; stale pointer → warning `stale-pointer`; branch resolution → `ResolvedBy.Branch`) — failing
+- [x] Test `WorkflowContextLoaderTests.LoadAsync_InvalidState_FailsWithFeatureInvalid` for FR-5 — failing
+- [x] Test `WorkflowFailuresTests.MapAsync_FileOperationOrGitNotFound_ReturnsIoErrorOrGitNotFound` for FR-11 — failing
+- [x] (implementation detail, C-2) Test `WorkflowContextLoaderTests.LoadAsync_ArgumentCheckFails_ReportsItAfterLocateAndBeforeResolution`
+- [x] Extend `FeatureFolders.WriteFeature` with `profile`, `completedSteps`, `planApproved`
+- [x] Implement `WorkflowContextLoader`, `WorkflowContext`, `WorkflowContextResult`, `WorkflowFailures`
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -535,7 +535,7 @@ Goal: the first writing command end to end in Core: argument check, rules, git u
 FR-40, FR-60, IF-3).
 Depends on: #3, #7, #8
 Parallel with: #4, #5, #6
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition.IsEnterablePhase` — from #1; `WorkflowRules.EnterPhase`, `HistoryEntry.ToJson` — from #3;
 `FeatureStore.Replace`, `FeatureStateUpdate.Apply` — from #7; `WorkflowContextLoader`, `WorkflowFailures` — from #8;
@@ -560,13 +560,13 @@ Verifies:
   IF-3  → contract   WorkflowDataJsonTests.Serialize_WorkflowStateData_MatchesSpecifiedShape
 
 Todos:
-- [ ] Test `WorkflowServiceTests.EnterPhaseAsync_Success_WritesAtAsLocalTimeWithOffsetInWholeSeconds` for FR-12 (`FakeTimeProvider` with milliseconds and a UTC+01:00 zone) — failing
-- [ ] Test `WorkflowServiceTests.EnterPhaseAsync_GitUserIncomplete_WritesByNullAndWarnsGitUserMissing` for FR-13 (name missing; email missing; both set → `by` object, no warning) — failing
-- [ ] Test `WorkflowServiceTests.EnterPhaseAsync_PhaseNotEnterable_FailsWithUsageErrorAfterRepositoryChecks` for FR-40 (`new`, `foo`, `""`; outside a repository → locator error; without a current feature → still `usage-error`) — failing
-- [ ] Test `WorkflowServiceTests.EnterPhaseAsync_Success_ReturnsNewStateAndOnlyThisCallsEntries` for FR-60 — failing
-- [ ] Test `WorkflowDataJsonTests.Serialize_WorkflowStateData_MatchesSpecifiedShape` for IF-3 (spec §6.4 first example) — failing
-- [ ] Implement `PhaseEnterRequest`, `WorkflowStateData`, `WorkflowService.EnterPhaseAsync` (run through `WorkflowFailures.MapAsync`)
-- [ ] XML documentation
+- [x] Test `WorkflowServiceTests.EnterPhaseAsync_Success_WritesAtAsLocalTimeWithOffsetInWholeSeconds` for FR-12 (`FakeTimeProvider` with milliseconds and a UTC+01:00 zone) — failing
+- [x] Test `WorkflowServiceTests.EnterPhaseAsync_GitUserIncomplete_WritesByNullAndWarnsGitUserMissing` for FR-13 (name missing; email missing; both set → `by` object, no warning) — failing
+- [x] Test `WorkflowServiceTests.EnterPhaseAsync_PhaseNotEnterable_FailsWithUsageErrorAfterRepositoryChecks` for FR-40 (`new`, `foo`, `""`; outside a repository → locator error; without a current feature → still `usage-error`) — failing
+- [x] Test `WorkflowServiceTests.EnterPhaseAsync_Success_ReturnsNewStateAndOnlyThisCallsEntries` for FR-60 — failing
+- [x] Test `WorkflowDataJsonTests.Serialize_WorkflowStateData_MatchesSpecifiedShape` for IF-3 (spec §6.4 first example) — failing
+- [x] Implement `PhaseEnterRequest`, `WorkflowStateData`, `WorkflowService.EnterPhaseAsync` (run through `WorkflowFailures.MapAsync`)
+- [x] XML documentation
 
 Done when: all five tests pass, build and full test run green.
 
@@ -575,7 +575,7 @@ Done when: all five tests pass, build and full test run green.
 Goal: the other two writing commands in Core, with checks before the write and IO errors (FR-12, FR-14, FR-20, AC-20).
 Depends on: #4, #5, #9
 Parallel with: #11, #13
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition.IsStepId` — from #1; `WorkflowRules.StepDone` — from #4; `WorkflowRules.ApprovePlan` —
 from #5; `RepositoryFiles.GetFileLength`, `FeatureStore.Replace`, `FeatureStateUpdate.Apply` — from #7;
@@ -599,12 +599,12 @@ Verifies:
   AC-20 → acceptance   WorkflowServiceIoErrorTests.WritingCommands_FeatureJsonWriteFails_ReturnIoErrorNamingPath
 
 Todos:
-- [ ] Test `WorkflowServiceTests.StepDoneAsync_ResetsApproval_WritesBothEntriesWithSameAt` for FR-12 — failing
-- [ ] Test `WorkflowServiceTests.WritingCommands_PreconditionFails_LeaveFilesUnchanged` for FR-14 (one failing check per command, `FileSystemSnapshot` before and after) — failing
-- [ ] Test `WorkflowServiceTests.StepDoneAsync_UnknownStep_FailsWithUsageErrorAfterRepositoryChecks` for FR-20 (`foo`, `""`, `Research`) — failing
-- [ ] Test `WorkflowServiceIoErrorTests.WritingCommands_FeatureJsonWriteFails_ReturnIoErrorNamingPath` for AC-20 (all three writing commands, `FaultyFileSystem.FailOnWriteTo` on `feature.json`) — failing
-- [ ] Implement `StepDoneRequest`, `WorkflowService.StepDoneAsync`, `WorkflowService.ApprovePlanAsync`
-- [ ] XML documentation
+- [x] Test `WorkflowServiceTests.StepDoneAsync_ResetsApproval_WritesBothEntriesWithSameAt` for FR-12 — failing
+- [x] Test `WorkflowServiceTests.WritingCommands_PreconditionFails_LeaveFilesUnchanged` for FR-14 (one failing check per command, `FileSystemSnapshot` before and after) — failing
+- [x] Test `WorkflowServiceTests.StepDoneAsync_UnknownStep_FailsWithUsageErrorAfterRepositoryChecks` for FR-20 (`foo`, `""`, `Research`) — failing
+- [x] Test `WorkflowServiceIoErrorTests.WritingCommands_FeatureJsonWriteFails_ReturnIoErrorNamingPath` for AC-20 (all three writing commands, `FaultyFileSystem.FailOnWriteTo` on `feature.json`) — failing
+- [x] Implement `StepDoneRequest`, `WorkflowService.StepDoneAsync`, `WorkflowService.ApprovePlanAsync`
+- [x] XML documentation
 
 Done when: all four tests pass, build and full test run green.
 
@@ -613,7 +613,7 @@ Done when: all four tests pass, build and full test run green.
 Goal: `phase enter` with real git and file system (AC-1, AC-2, AC-7, AC-12, AC-13, AC-15).
 Depends on: #9
 Parallel with: #10
-Status: ready
+Status: done
 
 Consumes: `WorkflowService.EnterPhaseAsync`, `PhaseEnterRequest` — from #9; `FeatureFixtures`, `TempGitRepository`
 (existing)
@@ -636,15 +636,15 @@ Verifies:
   AC-15 → acceptance   PhaseEnterTests.EnterSpec_UnknownField_KeepsFieldPositionAndFileFormat
 
 Todos:
-- [ ] Test `PhaseEnterTests.EnterSpec_FromNewWithGitUser_SetsPhaseAndAppendsEnterEntry` for AC-1 — failing
-- [ ] Test `PhaseEnterTests.Enter_NotNextPhase_FailsWithPhaseTransitionInvalidAndLeavesFileUnchanged` for AC-2 — failing
-- [ ] Test `PhaseEnterTests.EnterImplement_WithAndWithoutCreateSpec_FailsOrAppendsApproveEntry` for AC-7 — failing
-- [ ] Test `PhaseEnterTests.EnterDone_ImplementDevPlanDone_SetsDoneAndAppendsApproveEntry` for AC-12 — failing
-- [ ] Test `PhaseEnterTests.EnterSpec_UserEmailMissing_WritesByNullAndWarnsGitUserMissing` for AC-13 (empty local `user.email`) — failing
-- [ ] Test `PhaseEnterTests.EnterSpec_UnknownField_KeepsFieldPositionAndFileFormat` for AC-15 (byte check: no BOM, 2 spaces, trailing LF) — failing
-- [ ] Implement `InProcessWorkflow.EnterPhaseAsync`; extend `FeatureFixtures.WriteFeatureAsync`
-- [ ] Fix whatever the tests reveal
-- [ ] XML documentation
+- [x] Test `PhaseEnterTests.EnterSpec_FromNewWithGitUser_SetsPhaseAndAppendsEnterEntry` for AC-1 — failing
+- [x] Test `PhaseEnterTests.Enter_NotNextPhase_FailsWithPhaseTransitionInvalidAndLeavesFileUnchanged` for AC-2 — failing
+- [x] Test `PhaseEnterTests.EnterImplement_WithAndWithoutCreateSpec_FailsOrAppendsApproveEntry` for AC-7 — failing
+- [x] Test `PhaseEnterTests.EnterDone_ImplementDevPlanDone_SetsDoneAndAppendsApproveEntry` for AC-12 — failing
+- [x] Test `PhaseEnterTests.EnterSpec_UserEmailMissing_WritesByNullAndWarnsGitUserMissing` for AC-13 (empty local `user.email`) — failing
+- [x] Test `PhaseEnterTests.EnterSpec_UnknownField_KeepsFieldPositionAndFileFormat` for AC-15 (byte check: no BOM, 2 spaces, trailing LF) — failing
+- [x] Implement `InProcessWorkflow.EnterPhaseAsync`; extend `FeatureFixtures.WriteFeatureAsync`
+- [x] Fix whatever the tests reveal
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -653,7 +653,7 @@ Done when: all six tests pass, build and full test run green.
 Goal: `step done` and `plan approve` with real git and file system (AC-4, AC-5, AC-6, AC-8, AC-9, AC-10, AC-11).
 Depends on: #10, #11
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes: `WorkflowService.StepDoneAsync`, `ApprovePlanAsync`, `StepDoneRequest` — from #10; `InProcessWorkflow`,
 `FeatureFixtures.WriteFeatureAsync` — from #11
@@ -674,16 +674,16 @@ Verifies:
   AC-11 → acceptance   StepDoneTests.StepDoneCreateDevPlan_FirstTime_AppendsOnlyStepEntryWithoutWarning
 
 Todos:
-- [ ] Test `StepDoneTests.StepDone_StepNotOfPhaseOrProfile_FailsWithStepNotAllowed` for AC-4 — failing
-- [ ] Test `StepDoneTests.StepDoneResearch_MissingEmptyOrPresentArtifact_FailsOrRecordsStep` for AC-5 — failing
-- [ ] Test `StepDoneTests.StepDoneRefine_Again_KeepsStepsAndAppendsSecondEntry` for AC-6 — failing
-- [ ] Test `PlanApproveTests.PlanApprove_EachPrecondition_FailsWithCodeOrApprovesAgain` for AC-8 — failing
-- [ ] Test `StepDoneTests.StepDoneImplementDevPlan_PlanNotApproved_FailsEvenWithVerification` for AC-9 — failing
-- [ ] Test `StepDoneTests.StepDoneCreateDevPlan_AfterApprovalAndImplementation_ResetsAndBlocksDone` for AC-10 (same `at`, `removedSteps`, warning, then `phase enter done` → `step-required`) — failing
-- [ ] Test `StepDoneTests.StepDoneCreateDevPlan_FirstTime_AppendsOnlyStepEntryWithoutWarning` for AC-11 — failing
-- [ ] Implement `InProcessWorkflow.StepDoneAsync` and `ApprovePlanAsync`
-- [ ] Fix whatever the tests reveal
-- [ ] XML documentation
+- [x] Test `StepDoneTests.StepDone_StepNotOfPhaseOrProfile_FailsWithStepNotAllowed` for AC-4 — failing
+- [x] Test `StepDoneTests.StepDoneResearch_MissingEmptyOrPresentArtifact_FailsOrRecordsStep` for AC-5 — failing
+- [x] Test `StepDoneTests.StepDoneRefine_Again_KeepsStepsAndAppendsSecondEntry` for AC-6 — failing
+- [x] Test `PlanApproveTests.PlanApprove_EachPrecondition_FailsWithCodeOrApprovesAgain` for AC-8 — failing
+- [x] Test `StepDoneTests.StepDoneImplementDevPlan_PlanNotApproved_FailsEvenWithVerification` for AC-9 — failing
+- [x] Test `StepDoneTests.StepDoneCreateDevPlan_AfterApprovalAndImplementation_ResetsAndBlocksDone` for AC-10 (same `at`, `removedSteps`, warning, then `phase enter done` → `step-required`) — failing
+- [x] Test `StepDoneTests.StepDoneCreateDevPlan_FirstTime_AppendsOnlyStepEntryWithoutWarning` for AC-11 — failing
+- [x] Implement `InProcessWorkflow.StepDoneAsync` and `ApprovePlanAsync`
+- [x] Fix whatever the tests reveal
+- [x] XML documentation
 
 Done when: all seven tests pass, build and full test run green.
 
@@ -692,7 +692,7 @@ Done when: all seven tests pass, build and full test run green.
 Goal: the read-only `status` in Core with its data and acceptance tests (FR-50, FR-51, IF-4, NFR-1, AC-17, AC-19).
 Depends on: #6, #8, #11
 Parallel with: #10
-Status: ready
+Status: done
 
 Consumes: `WorkflowDefinition.StepsOf` — from #1; `NextSkill`, `NextSkills.For` — from #6; `WorkflowContextLoader`,
 `WorkflowFailures` — from #8; `InProcessWorkflow`, `FeatureFixtures.WriteFeatureAsync` — from #11;
@@ -719,14 +719,14 @@ Verifies:
   AC-19 → acceptance   StatusTests.Status_WithoutGitUser_SucceedsAndLeavesFilesUnchanged
 
 Todos:
-- [ ] Test `StatusServiceTests.GetStatusAsync_AnyState_WritesNothingAndDoesNotReadGitUser` for FR-50 (strict fake for `GetUserAsync`, `FileSystemSnapshot`) — failing
-- [ ] Test `StatusServiceTests.GetStatusAsync_ValidFeature_ReturnsFeatureStepsNextAndSortedFiles` for FR-51 — failing
-- [ ] Test `WorkflowDataJsonTests.Serialize_StatusData_MatchesSpecifiedShape` for IF-4 (spec §6.4 `status` example; `kind` `plan-approval` written as is) — failing
-- [ ] Test `StatusServiceTests.GetStatusAsync_NestedFiles_ReturnsRepositoryRelativeSlashPaths` for NFR-1 — failing
-- [ ] Test `StatusTests.Status_ResearchDone_ReturnsSpecifiedData` for AC-17 (branch `feature/20261129-1415-csv-export`, compares serialized `data` with spec §6.4) — failing
-- [ ] Test `StatusTests.Status_WithoutGitUser_SucceedsAndLeavesFilesUnchanged` for AC-19 — failing
-- [ ] Implement `StatusStep`, `StatusData`, `StatusService`; add `InProcessWorkflow.StatusAsync`
-- [ ] XML documentation
+- [x] Test `StatusServiceTests.GetStatusAsync_AnyState_WritesNothingAndDoesNotReadGitUser` for FR-50 (strict fake for `GetUserAsync`, `FileSystemSnapshot`) — failing
+- [x] Test `StatusServiceTests.GetStatusAsync_ValidFeature_ReturnsFeatureStepsNextAndSortedFiles` for FR-51 — failing
+- [x] Test `WorkflowDataJsonTests.Serialize_StatusData_MatchesSpecifiedShape` for IF-4 (spec §6.4 `status` example; `kind` `plan-approval` written as is) — failing
+- [x] Test `StatusServiceTests.GetStatusAsync_NestedFiles_ReturnsRepositoryRelativeSlashPaths` for NFR-1 — failing
+- [x] Test `StatusTests.Status_ResearchDone_ReturnsSpecifiedData` for AC-17 (branch `feature/20261129-1415-csv-export`, compares serialized `data` with spec §6.4) — failing
+- [x] Test `StatusTests.Status_WithoutGitUser_SucceedsAndLeavesFilesUnchanged` for AC-19 — failing
+- [x] Implement `StatusStep`, `StatusData`, `StatusService`; add `InProcessWorkflow.StatusAsync`
+- [x] XML documentation
 
 Done when: all six tests pass, build and full test run green.
 
@@ -736,7 +736,7 @@ Goal: invalid state, no current feature, and a repository without `config.json` 
 commands and write nothing (AC-14, AC-16, AC-23).
 Depends on: #12, #13
 Parallel with: #15
-Status: ready
+Status: done
 
 Consumes: `InProcessWorkflow` (all four methods) — from #11, #12, #13; `FeatureFixtures` — from #11
 
@@ -750,10 +750,10 @@ Verifies:
   AC-23 → acceptance   WorkflowPreconditionTests.WorkflowCommands_NotInitialized_FailWithNotInitialized
 
 Todos:
-- [ ] Test `WorkflowPreconditionTests.WorkflowCommands_InvalidState_FailWithFeatureInvalidAndWriteNothing` for AC-14 (three states × four commands) — failing
-- [ ] Test `WorkflowPreconditionTests.WorkflowCommands_NoCurrentFeature_FailWithNoCurrentFeatureAndStalePointerWarning` for AC-16 — failing
-- [ ] Test `WorkflowPreconditionTests.WorkflowCommands_NotInitialized_FailWithNotInitialized` for AC-23 — failing
-- [ ] Fix whatever the tests reveal (no new production files expected)
+- [x] Test `WorkflowPreconditionTests.WorkflowCommands_InvalidState_FailWithFeatureInvalidAndWriteNothing` for AC-14 (three states × four commands) — failing
+- [x] Test `WorkflowPreconditionTests.WorkflowCommands_NoCurrentFeature_FailWithNoCurrentFeatureAndStalePointerWarning` for AC-16 — failing
+- [x] Test `WorkflowPreconditionTests.WorkflowCommands_NotInitialized_FailWithNotInitialized` for AC-23 — failing
+- [x] Fix whatever the tests reveal (no new production files expected)
 
 Done when: all three tests pass, build and full test run green.
 
@@ -763,7 +763,7 @@ Goal: the four commands exist in the CLI, parse their arguments, and keep the en
 (IF-1, FR-4, AC-3, AC-21, NFR-6).
 Depends on: #10, #13
 Parallel with: #14
-Status: ready
+Status: done
 
 Consumes: `WorkflowService`, `PhaseEnterRequest`, `StepDoneRequest`, `WorkflowStateData` — from #9, #10;
 `StatusService`, `StatusData` — from #13; `ShadeKitExitCodes.For`, `IJsonOutput`, `IAnsiConsole`, `UsageErrorBoundary`,
@@ -796,15 +796,15 @@ Verifies:
   NFR-6 → manual       Search `src/` for the step IDs and skill names as string literals: they occur only in `Core/Workflow/WorkflowDefinition.cs`; `Cli/` holds no rule, only parsing and rendering — reviewer
 
 Todos:
-- [ ] Test `WorkflowCommandTests.WorkflowCommands_SpecifiedArguments_AreAccepted` for IF-1 (every form of spec §6.1 via `ShadeKitProcess`, also `--json` before the value) — failing
-- [ ] Test `WorkflowCommandTests.WorkflowCommands_DomainOrUsageErrors_ExitWithOneOrTwo` for FR-4 (`step-not-allowed` → 1; `phase enter new` → 2; success with warning → 0) — failing
-- [ ] Test `WorkflowCommandTests.StepDoneAndPhaseEnter_InvalidOrMissingArgument_ExitWithUsageErrorEnvelope` for AC-3 (`phase enter new`, `phase enter foo`, `step done foo`, `step done`) — failing
-- [ ] Test `WorkflowCommandTests.WorkflowCommands_JsonOrUnknownOption_WriteExactlyOneEnvelope` for AC-21 (four commands with `--json`; `--feature x` and `--foo` → exit 2 and `usage-error` envelope) — failing
-- [ ] Manual check NFR-6 noted for the review
-- [ ] Add the three command groups, the four commands, and their options; exit code via `ShadeKitExitCodes.For(envelope.Error)`
-- [ ] Register `WorkflowService` and `StatusService` in `ShadeKitApp.CreateHost()`
-- [ ] Add `WorkflowTextRenderer` with warnings and errors only (through `EnvelopeTextRenderer.RenderMessages`)
-- [ ] XML documentation
+- [x] Test `WorkflowCommandTests.WorkflowCommands_SpecifiedArguments_AreAccepted` for IF-1 (every form of spec §6.1 via `ShadeKitProcess`, also `--json` before the value) — failing
+- [x] Test `WorkflowCommandTests.WorkflowCommands_DomainOrUsageErrors_ExitWithOneOrTwo` for FR-4 (`step-not-allowed` → 1; `phase enter new` → 2; success with warning → 0) — failing
+- [x] Test `WorkflowCommandTests.StepDoneAndPhaseEnter_InvalidOrMissingArgument_ExitWithUsageErrorEnvelope` for AC-3 (`phase enter new`, `phase enter foo`, `step done foo`, `step done`) — failing
+- [x] Test `WorkflowCommandTests.WorkflowCommands_JsonOrUnknownOption_WriteExactlyOneEnvelope` for AC-21 (four commands with `--json`; `--feature x` and `--foo` → exit 2 and `usage-error` envelope) — failing
+- [x] Manual check NFR-6 noted for the review
+- [x] Add the three command groups, the four commands, and their options; exit code via `ShadeKitExitCodes.For(envelope.Error)`
+- [x] Register `WorkflowService` and `StatusService` in `ShadeKitApp.CreateHost()`
+- [x] Add `WorkflowTextRenderer` with warnings and errors only (through `EnvelopeTextRenderer.RenderMessages`)
+- [x] XML documentation
 
 Done when: all four automated tests pass, build and full test run green.
 
@@ -813,7 +813,7 @@ Done when: all four automated tests pass, build and full test run green.
 Goal: human-readable output of the four commands (FR-6, FR-54, FR-61, AC-22).
 Depends on: #15
 Parallel with: #17, #18
-Status: ready
+Status: done
 
 Consumes: `WorkflowTextRenderer`, the four commands — from #15
 
@@ -832,12 +832,12 @@ Verifies:
   AC-22 → acceptance   WorkflowCommandTests.StatusAndStepDone_WithoutJson_PrintStepTableAndRecordedLine
 
 Todos:
-- [ ] Test `WorkflowTextRendererTests.Render_WarningsAndError_PrintsThemLikeInit` for FR-6 (Spectre `TestConsole`) — failing
-- [ ] Test `WorkflowTextRendererTests.Render_StatusData_PrintsFieldsStepTableNextSkillsAndFiles` for FR-54 (markup characters in titles escaped; `done` → no next skill) — failing
-- [ ] Test `WorkflowTextRendererTests.Render_WorkflowStateData_PrintsOneLineNamingWhatWasRecorded` for FR-61 (all four actions; the reset warning follows the line) — failing
-- [ ] Test `WorkflowCommandTests.StatusAndStepDone_WithoutJson_PrintStepTableAndRecordedLine` for AC-22 — failing
-- [ ] Implement the data rendering of `WorkflowTextRenderer`
-- [ ] XML documentation
+- [x] Test `WorkflowTextRendererTests.Render_WarningsAndError_PrintsThemLikeInit` for FR-6 (Spectre `TestConsole`) — failing
+- [x] Test `WorkflowTextRendererTests.Render_StatusData_PrintsFieldsStepTableNextSkillsAndFiles` for FR-54 (markup characters in titles escaped; `done` → no next skill) — failing
+- [x] Test `WorkflowTextRendererTests.Render_WorkflowStateData_PrintsOneLineNamingWhatWasRecorded` for FR-61 (all four actions; the reset warning follows the line) — failing
+- [x] Test `WorkflowCommandTests.StatusAndStepDone_WithoutJson_PrintStepTableAndRecordedLine` for AC-22 — failing
+- [x] Implement the data rendering of `WorkflowTextRenderer`
+- [x] XML documentation
 
 Done when: all four tests pass, build and full test run green.
 
@@ -847,7 +847,7 @@ Goal: the four commands leave git state untouched and never wait for input; manu
 test-strategy checks (AC-25, NFR-1, NFR-2, NFR-3, NFR-5, NFR-8).
 Depends on: #15
 Parallel with: #16, #18
-Status: ready
+Status: partial — manual NFR-1 (Windows and Linux test run) and the NFR-2 network-off run are open for the developer; NFR-5 measured, NFR-8 mapping recorded in the implementation report
 
 Consumes: the four commands — from #15; `GitStateSnapshot`, `ShadeKitProcess`, `FeatureFixtures` (existing / from #11)
 
@@ -864,11 +864,11 @@ Verifies:
   NFR-8 → manual       Review the new tests against NFR-8: every precondition, the FR-26 reset, the `next` table, the valid-state check, and field preservation have unit tests; git user set/unset and branch resolution have integration tests; exit codes and usage errors have `ShadeKitProcess` tests — reviewer
 
 Todos:
-- [ ] Test `WorkflowRunGuaranteeTests.WorkflowCommands_AnyRun_LeaveGitStateUnchangedExceptShadeKitFiles` for AC-25 (each command, success and failure; no new branch or commit; `git status --porcelain` lists only `.shadekit/`) — failing
-- [ ] Test `WorkflowRunGuaranteeTests.WorkflowCommands_StandardInputOpen_CompleteWithoutReading` for NFR-3 — failing
-- [ ] Manual checks NFR-1, NFR-2, NFR-5 noted for the developer
-- [ ] Manual check NFR-8 noted for the review
-- [ ] Fix whatever the tests reveal (no new production files expected)
+- [x] Test `WorkflowRunGuaranteeTests.WorkflowCommands_AnyRun_LeaveGitStateUnchangedExceptShadeKitFiles` for AC-25 (each command, success and failure; no new branch or commit; `git status --porcelain` lists only `.shadekit/`) — failing
+- [x] Test `WorkflowRunGuaranteeTests.WorkflowCommands_StandardInputOpen_CompleteWithoutReading` for NFR-3 — failing
+- [x] Manual checks NFR-1, NFR-2, NFR-5 noted for the developer
+- [x] Manual check NFR-8 noted for the review
+- [x] Fix whatever the tests reveal (no new production files expected)
 
 Done when: both automated tests pass, the manual checks are recorded, build and full test run green.
 
@@ -877,7 +877,7 @@ Done when: both automated tests pass, the manual checks are recorded, build and 
 Goal: README and concept match the spec; the skills stay unchanged (FR-70, FR-71, FR-72, AC-24).
 Depends on: #15
 Parallel with: #16, #17
-Status: ready
+Status: done
 
 Consumes: the final command forms — from #15
 
@@ -892,12 +892,12 @@ Verifies:
   AC-24 → manual   Walk README Roadmap and concept §3.1, §4.4, §6.6 against spec §4 and §6, item by item — reviewer
 
 Todos:
-- [ ] Manual check FR-70 noted for the review
-- [ ] Manual check FR-71 noted for the review
-- [ ] Manual check FR-72 noted for the review
-- [ ] Manual check AC-24 noted for the review
-- [ ] Update README.md (Roadmap, new section for the workflow commands)
-- [ ] Update `docs/shade-kit-initial-concept.md` (§3.1, §4.4, §6.6; status line "updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`")
+- [x] Manual check FR-70 noted for the review
+- [x] Manual check FR-71 noted for the review
+- [x] Manual check FR-72 noted for the review
+- [x] Manual check AC-24 noted for the review
+- [x] Update README.md (Roadmap, new section for the workflow commands)
+- [x] Update `docs/shade-kit-initial-concept.md` (§3.1, §4.4, §6.6; status line "updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`")
 
 Done when: the four manual checks are done and recorded, build and full test run green.
 
@@ -1040,3 +1040,14 @@ implementation are recorded here, not applied silently.
 
 | Date | Task | Change | Reason | Origin |
 |---|---|---|---|---|
+| 2026-12-03 | #1 | `WorkflowDefinition.NextPhase`, `ArtifactOf`, `SkillOf` also throw `ArgumentException` for an unknown or `null` input (the plan named it only for `StepsOf`); nine extra implementation-detail tests without requirement traits | `null` would read as "done" / "no artifact" and `SkillOf` is non-nullable; callers validate with `IsPhase` / `IsStepId` first; no spec ID changes | implement-dev-plan |
+| 2026-12-03 | #3 | `FeatureDocument.ToWholeSeconds` (`Core/Features/FeatureDocument.cs`, not in Files) changed from `private` to `internal` with XML docs; `HistoryEntry.ToJson` reuses it for `at`. Nine extra implementation-detail tests without requirement traits | One rule for cutting `createdAt` and `at` to whole seconds (FR-12), no duplicate; no spec ID changes | implement-dev-plan |
+| 2026-12-03 | #8 | `WorkflowFailures.MapAsync<TData>` carries the constraint `where TData : class` | `Envelope<TData>` requires `TData : class`; without it the method does not compile | implement-dev-plan |
+| 2026-12-03 | #15 | Assembly-level `[SuppressMessage("Naming", "CA1716", Scope = "namespace", Target = "~N:CreativeCoders.ShadeKit.Cli.Step")]` in `Cli/Step/StepCommandGroup.cs`, with a justification | CA1716 fails the build because `Step` is a Visual Basic keyword; the namespace follows the planned folder `Cli/Step/` and the command group `step`; the CLI is an executable that no other language consumes (reason recorded per Global Constraint 2) | implement-dev-plan |
+| 2026-12-03 | #16 | `WorkflowTextRenderer` holds private constants for the history `action` values `enter`, `approve`, `step`, `approve-plan` (duplicates of the internal `HistoryEntry.Action…` constants); status marks the recommended skill as `/<skill> (recommended)` and prints `Next skills: none` for an empty `next` | `HistoryEntry` is internal to Core and InternalsVisibleTo covers only Core.UnitTests; action values are JSON contract values (§6.3), not step IDs or skill names, so NFR-6 is unaffected; FR-54 leaves the marking wording open | implement-dev-plan |
+| 2026-12-03 | #4 | Three extra test methods with requirement traits: `StepDoneRulesTests.StepDone_RefineWithoutArtifact_SucceedsWithoutAskingPredicate` (FR-23) and `StepDone_CreateDevPlanFirstRecord_AppendsOnlyStepEntryWithoutWarning` (FR-26) take the `refine` case and the "first record" case out of the planned FR-23 and FR-26 tests; `StepDone_RepeatedStepArtifactNotPresent_FailsWithArtifactMissing` (FR-23) is new; four implementation-detail tests without traits | One scenario per test method; no spec ID changes; review F-1 | implement-dev-plan |
+| 2026-12-03 | #4–#16 | Extra implementation-detail tests without requirement traits: #4 4, #5 3, #7 7, #8 9, #9 6, #10 4, #13 5, #16 1; extra theory rows in the planned tests of #15 and #17 | Guard clauses, error paths, and edge cases from the dotnet-tester gap analysis; no spec ID changes; review F-2 | implement-dev-plan |
+| 2026-12-03 | #10 | `WorkflowServiceTests.StepDoneAsync_ResetsApproval_WritesBothEntriesWithSameAt` (FR-12) uses an advancing `FakeTimeProvider` (`AutoAdvanceAmount = 1s`) | A frozen clock could not catch two separate clock readings; review F-3 (R-1) | implement-dev-plan |
+| 2026-12-03 | #10 | Three implementation-detail tests in `WorkflowServiceTests`: `StepDoneAsync_ArtifactLinkLeadsOutsideRoot_FailsWithIoErrorAndWritesNothing`, `StepDoneAsync_GitMissingWhileReadingUser_FailsWithGitNotFoundAndWritesNothing`, `ApprovePlanAsync_GitMissingWhileReadingUser_FailsWithGitNotFoundAndWritesNothing` | Service-level coverage of the io-error and git-not-found paths; review F-4 (R-2) | implement-dev-plan |
+| 2026-12-03 | #9 | The `git-user-missing` warning of the writing commands no longer contains the absolute repository root ("The git user of the repository is incomplete, …"); the FR-13 test asserts the exact text and that the root is absent | NFR-1: paths in the envelope are repository-relative; `feature new` unchanged; review F-5 (R-3) | implement-dev-plan |
+| 2026-12-03 | — | `CLAUDE.md` (not in File Structure): lines 7–12 and 84–87 now list the implemented commands and state that the skills' CLI calls tables stay unchanged until the skills get their own spec (FR-72) | CLAUDE.md contradicted the code; review F-6 (R-4), user decision D-5 | implement-dev-plan |

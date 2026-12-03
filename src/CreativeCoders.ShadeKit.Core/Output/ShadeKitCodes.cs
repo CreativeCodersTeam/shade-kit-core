@@ -7,9 +7,12 @@ namespace CreativeCoders.ShadeKit.Core.Output;
 /// Every error code except <see cref="UsageError" /> ends a command with <see cref="ShadeKitExitCodes.Failure" />;
 /// <see cref="UsageError" /> ends it with <see cref="ShadeKitExitCodes.Usage" />
 /// (see <see cref="ShadeKitExitCodes.For" />). The warning codes <see cref="ManagedSectionMalformed" />,
-/// <see cref="PointerInvalid" />, <see cref="StalePointer" />, <see cref="BranchOverridesPointer" />, and
-/// <see cref="PointerNotSet" /> do not change the exit code. <see cref="FeatureInvalid" /> is a warning in
-/// <c>feature list</c> and an error in <c>feature show</c>.
+/// <see cref="PointerInvalid" />, <see cref="StalePointer" />, <see cref="BranchOverridesPointer" />,
+/// <see cref="PointerNotSet" />, and <see cref="PlanApprovalReset" /> do not change the exit code.
+/// <see cref="FeatureInvalid" /> is a warning in <c>feature list</c> and an error in <c>feature show</c>,
+/// <c>status</c>, <c>step done</c>, <c>plan approve</c>, and <c>phase enter</c>. <see cref="GitUserMissing" /> is an
+/// error in <c>feature new</c> and a warning in the writing commands <c>step done</c>, <c>plan approve</c>, and
+/// <c>phase enter</c>.
 /// </remarks>
 public static class ShadeKitCodes
 {
@@ -91,7 +94,8 @@ public static class ShadeKitCodes
     public const string IssueReadFailed = "issue-read-failed";
 
     /// <summary>
-    /// The error code reported when git <c>user.name</c> or <c>user.email</c> is not set for the repository.
+    /// The code reported when git <c>user.name</c> or <c>user.email</c> is not set for the repository: an error in
+    /// <c>feature new</c>, a warning in the writing commands.
     /// </summary>
     public const string GitUserMissing = "git-user-missing";
 
@@ -107,7 +111,7 @@ public static class ShadeKitCodes
 
     /// <summary>
     /// The code reported for a feature folder whose <c>feature.json</c> is missing or invalid: a warning in
-    /// <c>feature list</c>, an error in <c>feature show</c>.
+    /// <c>feature list</c>, an error in <c>feature show</c> and in the workflow commands.
     /// </summary>
     public const string FeatureInvalid = "feature-invalid";
 
@@ -135,4 +139,39 @@ public static class ShadeKitCodes
     /// The warning code reported when <c>feature new</c> created the feature but could not write the pointer.
     /// </summary>
     public const string PointerNotSet = "pointer-not-set";
+
+    /// <summary>
+    /// The error code reported when a step is not a step of the current phase in the profile of the feature.
+    /// </summary>
+    public const string StepNotAllowed = "step-not-allowed";
+
+    /// <summary>
+    /// The error code reported when a step needs an approved development plan and the plan is not approved.
+    /// </summary>
+    public const string PlanNotApproved = "plan-not-approved";
+
+    /// <summary>
+    /// The error code reported when the artifact of a step is not present in the feature folder.
+    /// </summary>
+    public const string ArtifactMissing = "artifact-missing";
+
+    /// <summary>
+    /// The error code reported when a command needs a completed step that is not completed.
+    /// </summary>
+    public const string StepRequired = "step-required";
+
+    /// <summary>
+    /// The error code reported when a command is called in a phase that does not allow it.
+    /// </summary>
+    public const string WrongPhase = "wrong-phase";
+
+    /// <summary>
+    /// The error code reported when the requested phase is not the next phase of the current one.
+    /// </summary>
+    public const string PhaseTransitionInvalid = "phase-transition-invalid";
+
+    /// <summary>
+    /// The warning code reported when recording the development plan again reset the plan approval.
+    /// </summary>
+    public const string PlanApprovalReset = "plan-approval-reset";
 }

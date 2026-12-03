@@ -59,4 +59,35 @@ public class ShadeKitCodesTests
         code.Should().Be(expectedCode);
         exitCode.Should().Be(expectedExitCode);
     }
+
+    [Theory]
+    [Trait("Requirement", "cli-phase-commands:IF-5")]
+    [InlineData(ShadeKitCodes.StepNotAllowed, "step-not-allowed", "error", 1)]
+    [InlineData(ShadeKitCodes.PlanNotApproved, "plan-not-approved", "error", 1)]
+    [InlineData(ShadeKitCodes.ArtifactMissing, "artifact-missing", "error", 1)]
+    [InlineData(ShadeKitCodes.StepRequired, "step-required", "error", 1)]
+    [InlineData(ShadeKitCodes.WrongPhase, "wrong-phase", "error", 1)]
+    [InlineData(ShadeKitCodes.PhaseTransitionInvalid, "phase-transition-invalid", "error", 1)]
+    [InlineData(ShadeKitCodes.PlanApprovalReset, "plan-approval-reset", "warning", 0)]
+    [InlineData(ShadeKitCodes.GitUserMissing, "git-user-missing", "warning", 0)]
+    [InlineData(ShadeKitCodes.FeatureInvalid, "feature-invalid", "error", 1)]
+    [InlineData(ShadeKitCodes.NoCurrentFeature, "no-current-feature", "error", 1)]
+    public void Codes_PhaseCodeTable_MatchSpecifiedValues(string code, string expectedCode, string kind,
+        int expectedExitCode)
+    {
+        // Arrange — a warning never becomes the error of the envelope, so the command ends without an error
+        var error = kind switch
+        {
+            "error" => new ShadeKitError(code, "message"),
+            "warning" => null,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "The kind must be error or warning.")
+        };
+
+        // Act
+        var exitCode = ShadeKitExitCodes.For(error);
+
+        // Assert
+        code.Should().Be(expectedCode);
+        exitCode.Should().Be(expectedExitCode);
+    }
 }

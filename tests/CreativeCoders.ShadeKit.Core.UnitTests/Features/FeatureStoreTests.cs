@@ -454,6 +454,124 @@ public class FeatureStoreTests
         act.Should().Throw<ArgumentException>();
     }
 
+    [Fact]
+    [Trait("Requirement", "cli-phase-commands:NFR-4")]
+    public void Replace_Content_WritesUtf8WithoutBomTwoSpaceIndentAndTrailingNewline()
+    {
+        // Arrange
+        var fileSystem = CreateInitializedRoot();
+        var featureFile = FullPath($".shadekit/features/{NewId}/feature.json");
+        fileSystem.AddFile(featureFile, new MockFileData(new string('x', 1000)));
+        var content = new JsonObject
+        {
+            ["schemaVersion"] = 1,
+            ["id"] = NewId,
+            ["title"] = "Überblick",
+            ["x-team"] = new JsonObject { ["name"] = "core" },
+            ["completedSteps"] = new JsonArray("research", "refine"),
+            ["planApproved"] = false,
+            ["history"] = new JsonArray()
+        };
+        const string expectedText =
+            "{\n" +
+            "  \"schemaVersion\": 1,\n" +
+            $"  \"id\": \"{NewId}\",\n" +
+            "  \"title\": \"Überblick\",\n" +
+            "  \"x-team\": {\n" +
+            "    \"name\": \"core\"\n" +
+            "  },\n" +
+            "  \"completedSteps\": [\n" +
+            "    \"research\",\n" +
+            "    \"refine\"\n" +
+            "  ],\n" +
+            "  \"planApproved\": false,\n" +
+            "  \"history\": []\n" +
+            "}\n";
+        var sut = new FeatureStore(new RepositoryFiles(fileSystem, Root));
+
+        // Act
+        sut.Replace(NewId, content);
+
+        // Assert
+        fileSystem.File.ReadAllBytes(featureFile).Should().Equal(new UTF8Encoding(false).GetBytes(expectedText));
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-phase-commands:FR-11")]
+    public void Replace_WriteFails_ThrowsFileOperationExceptionNamingPath()
+    {
+        // Arrange
+        var mockFileSystem = CreateInitializedRoot();
+        var featureFile = $".shadekit/features/{NewId}/feature.json";
+        mockFileSystem.AddFile(FullPath(featureFile), new MockFileData("{}\n"));
+        var fileSystem = FaultyFileSystem.FailOnWriteTo(mockFileSystem, FullPath(featureFile));
+        var sut = new FeatureStore(new RepositoryFiles(fileSystem, Root));
+
+        // Act
+        var act = () => sut.Replace(NewId, ValidJson(NewId));
+
+        // Assert
+        var exception = act.Should().Throw<FileOperationException>().Which;
+        exception.RelativePath.Should().Be(featureFile);
+        exception.Message.Should().Be($"{FaultyFileSystem.FailureMessage} ({featureFile})");
+        mockFileSystem.GetFile(FullPath(featureFile)).TextContents.Should().Be("{}\n");
+    }
+
+    [Fact]
+    public void Replace_FeatureJsonLinkOutsideRoot_ThrowsAndKeepsTarget()
+    {
+        // Arrange
+        var fileSystem = CreateInitializedRoot();
+        var outsideFile = MockUnixSupport.Path(@"C:\outside\feature.json");
+        fileSystem.AddFile(outsideFile, new MockFileData("outside\n"));
+        fileSystem.AddDirectory(FullPath($".shadekit/features/{NewId}"));
+        fileSystem.File.CreateSymbolicLink(FullPath($".shadekit/features/{NewId}/feature.json"), outsideFile);
+        var sut = new FeatureStore(new RepositoryFiles(fileSystem, Root));
+
+        // Act
+        var act = () => sut.Replace(NewId, ValidJson(NewId));
+
+        // Assert
+        act.Should().Throw<FileOperationException>()
+            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+        fileSystem.GetFile(outsideFile).TextContents.Should().Be("outside\n");
+    }
+
+    [Fact]
+    public void Replace_FeatureFolderMissing_ThrowsFileOperationExceptionAndCreatesNothing()
+    {
+        // Arrange
+        var fileSystem = CreateInitializedRoot();
+        var before = FileSystemSnapshot.Capture(fileSystem);
+        var sut = new FeatureStore(new RepositoryFiles(fileSystem, Root));
+
+        // Act
+        var act = () => sut.Replace(NewId, ValidJson(NewId));
+
+        // Assert
+        act.Should().Throw<FileOperationException>()
+            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
+    }
+
+    [Theory]
+    [InlineData("../x")]
+    [InlineData("")]
+    public void Replace_IdOutsideIdPattern_ThrowsArgumentException(string invalidId)
+    {
+        // Arrange
+        var fileSystem = CreateInitializedRoot();
+        var before = FileSystemSnapshot.Capture(fileSystem);
+        var sut = new FeatureStore(new RepositoryFiles(fileSystem, Root));
+
+        // Act
+        var act = () => sut.Replace(invalidId, ValidJson("a-1"));
+
+        // Assert
+        act.Should().Throw<ArgumentException>();
+        FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
+    }
+
     private static FeatureDocument CreateDocument(string title)
     {
         return FeatureDocument.CreateNew(NewId, title, "feature", FeatureSourceKind.Text, sourceValue: null,
