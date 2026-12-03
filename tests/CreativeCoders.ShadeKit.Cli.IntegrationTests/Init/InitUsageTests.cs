@@ -9,7 +9,7 @@ public class InitUsageTests
 {
     private const string Created = "created";
 
-    // FR-7 paths in their order, then the agent files (plan G-10).
+    // FR-7 paths in their order, then the agent files (spec cli-init-command §6.5, decision P-1).
     private static readonly string[] FreshRepositoryEntryPaths =
     [
         ".shadekit/config.json",

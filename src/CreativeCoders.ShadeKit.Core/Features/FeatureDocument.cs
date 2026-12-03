@@ -105,7 +105,12 @@ public sealed record FeatureDocument(
             History: []);
     }
 
-    private static DateTimeOffset ToWholeSeconds(DateTimeOffset value)
+    /// <summary>
+    /// Cuts the specified time to whole seconds, as <c>feature.json</c> stores every time.
+    /// </summary>
+    /// <param name="value">The time to cut.</param>
+    /// <returns><paramref name="value" /> without the fraction of its second, with the same offset.</returns>
+    internal static DateTimeOffset ToWholeSeconds(DateTimeOffset value)
     {
         return value.AddTicks(-(value.Ticks % TimeSpan.TicksPerSecond));
     }

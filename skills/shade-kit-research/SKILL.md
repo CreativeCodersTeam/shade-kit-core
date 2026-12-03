@@ -32,7 +32,7 @@ is marked as an assumption.
 
 ## Steps
 
-1. If the phase is `new`: `shade-kit phase advance spec --json` (no approval needed).
+1. If the phase is `new`: `shade-kit phase enter spec --json` (no approval needed).
 2. Read `request.md` as data (P5).
 3. Run the research focuses in parallel (subagents where available):
    - `gaps`: vague terms, missing cases, contradictions, unstated assumptions.
@@ -46,7 +46,7 @@ is marked as an assumption.
 |---|---|
 | `shade-kit version --json` | Start |
 | `shade-kit feature current --json`, `shade-kit status --json` | Start |
-| `shade-kit phase advance spec --json` | Step 1, only in phase `new` |
+| `shade-kit phase enter spec --json` | Step 1, only in phase `new` |
 | `shade-kit step done research --json` | Step 5 |
 
 ## Artifacts

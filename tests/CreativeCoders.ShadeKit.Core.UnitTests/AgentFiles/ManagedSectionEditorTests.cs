@@ -53,7 +53,8 @@ public class ManagedSectionEditorTests
         { "# Title\n", "# Title\n\n" + LfSection + "\n" },
         // File ends without a line break.
         { "# Title", "# Title\n\n" + LfSection + "\n" },
-        // File already ends with a blank line: existing content stays byte-identical (plan G-15).
+        // File already ends with a blank line: existing content stays byte-identical
+        // (spec cli-init-command FR-18, decision P-2).
         { "# Title\n\n", "# Title\n\n\n" + LfSection + "\n" },
         // Mixed line endings: LF is used, existing content stays byte-identical.
         { "A\r\nB\n", "A\r\nB\n\n" + LfSection + "\n" }

@@ -170,7 +170,8 @@ public class FeatureNewTests
     {
         // Arrange
         using var repository = await FeatureFixtures.CreateInitializedRepositoryAsync();
-        // An empty local value hides any global user.email and counts as missing (plan Spec Feedback G-14).
+        // An empty local value hides any global user.email and counts as missing
+        // (spec cli-feature-commands FR-19, decision P-12).
         await repository.RunGitAsync("config", "--local", "user.email", "");
         var before = SnapshotWorkTree(repository);
 

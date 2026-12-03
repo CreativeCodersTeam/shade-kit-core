@@ -67,16 +67,23 @@ internal static class FeatureFixtures
     /// Writes a valid feature folder with <c>feature.json</c> in the shape of a new feature and a <c>request.md</c>.
     /// </summary>
     /// <remarks>
-    /// The title is <c>Title of &lt;id&gt;</c>, the profile is <c>feature</c>, the source is a text source, and the
-    /// creator is <see cref="UserName" /> &lt;<see cref="UserEmail" />&gt;. Existing files are replaced.
+    /// The title is <c>Title of &lt;id&gt;</c>, the source is a text source, the creator is <see cref="UserName" />
+    /// &lt;<see cref="UserEmail" />&gt;, and <c>history</c> is empty. Existing files are replaced.
     /// </remarks>
     /// <param name="repository">The repository to write to.</param>
     /// <param name="id">The ID of the feature, which is also its folder name.</param>
     /// <param name="phase">The phase of the feature.</param>
     /// <param name="createdAt">The value of <c>createdAt</c>, written as it is.</param>
+    /// <param name="profile">The value of <c>profile</c>, written as it is.</param>
+    /// <param name="completedSteps">
+    /// The values of <c>completedSteps</c>, written as they are and in this order, or <see langword="null" /> for an
+    /// empty list.
+    /// </param>
+    /// <param name="planApproved">The value of <c>planApproved</c>.</param>
     /// <returns>A task that represents the asynchronous operation.</returns>
     public static async Task WriteFeatureAsync(TempGitRepository repository, string id, string phase = "new",
-        string createdAt = "2026-11-29T14:15:00+01:00")
+        string createdAt = "2026-11-29T14:15:00+01:00", string profile = "feature",
+        IReadOnlyList<string>? completedSteps = null, bool planApproved = false)
     {
         ArgumentNullException.ThrowIfNull(repository);
 
@@ -85,13 +92,13 @@ internal static class FeatureFixtures
             ["schemaVersion"] = 1,
             ["id"] = id,
             ["title"] = $"Title of {id}",
-            ["profile"] = "feature",
+            ["profile"] = profile,
             ["source"] = new JsonObject { ["kind"] = "text", ["value"] = null },
             ["createdAt"] = createdAt,
             ["createdBy"] = new JsonObject { ["name"] = UserName, ["email"] = UserEmail },
             ["phase"] = phase,
-            ["completedSteps"] = new JsonArray(),
-            ["planApproved"] = false,
+            ["completedSteps"] = new JsonArray((completedSteps ?? []).Select(step => (JsonNode?)step).ToArray()),
+            ["planApproved"] = planApproved,
             ["history"] = new JsonArray()
         };
 

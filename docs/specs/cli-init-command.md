@@ -138,7 +138,9 @@ the git abstraction, and the cleanup of the shipped templates that `init` distri
   otherwise it is written (`updated`). Text outside the markers stays byte for byte identical,
   including its line endings.
 - **FR-18** When a file has no markers, the managed section is appended at the end of the file,
-  separated by one blank line (`updated`).
+  separated by one blank line (`updated`). Existing content stays byte for byte identical: only a
+  missing final line break and then one empty line are added, so a file that already ends with
+  blank lines can end up with more than one blank line before the section (decision P-2).
 - **FR-19** When the markers in a file are malformed (only a begin marker, only an end marker, an end
   marker before the begin marker, or more than one pair), `init` leaves the file untouched, reports
   warning `managed-section-malformed` with the path, and continues.
@@ -296,7 +298,9 @@ This repository uses SHADE Kit Core (`.shadekit/`).
 }
 ```
 
-`root` is the only absolute path. Every `entries[].path` is relative to it.
+`root` is the only absolute path. Every `entries[].path` is relative to it. `entries` lists files
+only, no directories: first the `.shadekit/` files in the order of FR-7, then `AGENTS.md`, then
+`CLAUDE.md` (decision P-1).
 
 ### 6.6 Codes
 
@@ -477,3 +481,5 @@ every temporary file and directory again, also when a test fails.
 | I-4 | Templates contradict the concept | In the scope of this spec | `init` distributes them into every repo | proposal accepted (against recommendation "separately") |
 | Q-26 | Scope of the template cleanup | All contradictions to the concept; checklist items stay unless contradictory | Correct templates without renumbering IDs | proposal |
 | Q-27 | Update the concept document | Yes, part of this spec | Concept and spec stay consistent | proposal |
+| P-1 | Order of `data.entries` and whether directories appear (§6.5) | Files only, in FR-7 order, then `AGENTS.md`, `CLAUDE.md` | Stable, testable output | dev plan (G-10) |
+| P-2 | FR-18 when the file already ends with blank lines | Existing content stays byte-identical; only a missing final line break and one empty line are added | No change to text outside the section | dev plan (G-15) |

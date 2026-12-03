@@ -4,27 +4,28 @@ using CreativeCoders.ShadeKit.Core.Features;
 using CreativeCoders.ShadeKit.Core.Output;
 using Spectre.Console;
 
-namespace CreativeCoders.ShadeKit.Cli.Feature;
+namespace CreativeCoders.ShadeKit.Cli.Feature.Current;
 
 /// <summary>
-/// Implements <c>shade-kit feature list</c>, which lists the features of the repository.
+/// Implements <c>shade-kit feature current</c>, which shows the current feature and how it was resolved.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureListService" /> for the current directory and never reads input. With
-/// <see cref="FeatureListOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
+/// The command runs <see cref="FeatureCurrentService.GetCurrentAsync" /> for the current directory and never reads
+/// input. With <see cref="FeatureCurrentOptions.Json" /> it writes only the JSON envelope; otherwise it writes the
+/// result as text.
 /// </remarks>
-/// <param name="featureListService">The service that lists the features.</param>
+/// <param name="featureCurrentService">The service that resolves the current feature.</param>
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
-[CliCommand(["feature", "list"], Description = "Lists the features of the repository.")]
-public sealed class FeatureListCommand(
-    FeatureListService featureListService,
+[CliCommand(["feature", "current"], Description = "Shows the current feature and how it was resolved.")]
+public sealed class FeatureCurrentCommand(
+    FeatureCurrentService featureCurrentService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
-    : ICliCommand<FeatureListOptions>
+    : ICliCommand<FeatureCurrentOptions>
 {
     /// <summary>
-    /// Lists the features that the specified options select and writes the result.
+    /// Resolves the current feature and writes the result.
     /// </summary>
     /// <param name="options">The parsed command-line options.</param>
     /// <returns>
@@ -32,12 +33,11 @@ public sealed class FeatureListCommand(
     /// <see cref="ShadeKitExitCodes.For" /> returns for the error of the envelope.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="options" /> is <see langword="null" />.</exception>
-    public async Task<CommandResult> ExecuteAsync(FeatureListOptions options)
+    public async Task<CommandResult> ExecuteAsync(FeatureCurrentOptions options)
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var request = new FeatureListRequest(Environment.CurrentDirectory, options.Phase, options.Active);
-        var envelope = await featureListService.ListAsync(request).ConfigureAwait(false);
+        var envelope = await featureCurrentService.GetCurrentAsync(Environment.CurrentDirectory).ConfigureAwait(false);
 
         if (options.Json)
         {

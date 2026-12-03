@@ -6,9 +6,9 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
 
 > [!WARNING]
-> SHADE Kit Core is in early development. The `shade-kit init` and `shade-kit feature` commands work today. The
-> agent skills are still skeletons, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats
-> may change.
+> SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`, and
+> [workflow commands](#shade-kit-workflow-commands) work today. The agent skills are still skeletons, and the other
+> commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
 
 ## Overview
 
@@ -190,6 +190,136 @@ The warning codes are `feature-invalid` (`feature list` skips a broken feature f
 selects another feature than the pointer), and `pointer-not-set` (`feature new` created the feature but could not
 write the pointer).
 
+## `shade-kit` workflow commands
+
+The workflow commands record the progress of the current feature through **New → Spec → Implement → Done** and show
+where it stands. The step skills call them; a human can call them too. Like the `feature` commands, they work in a
+repository that `init` has set up:
+
+```text
+shade-kit step done <research|refine|diagnose-bug|create-spec|create-dev-plan|implement-dev-plan> [--json]
+shade-kit plan approve [--json]
+shade-kit phase enter <spec|implement|done> [--json]
+shade-kit status [--json]
+```
+
+The steps of the two profiles, in profile order, with the skill that runs them and the artifact each one needs in the
+feature folder:
+
+| Step                 | Phase       | Profile             | Skill                    | Artifact          |
+|----------------------|-------------|---------------------|--------------------------|-------------------|
+| `research`           | `spec`      | `feature`           | `shade-kit-research`     | `research.md`     |
+| `refine`             | `spec`      | `feature`           | `shade-kit-refine`       | —                 |
+| `diagnose-bug`       | `spec`      | `bugfix`            | `shade-kit-diagnose-bug` | `diagnosis.md`    |
+| `create-spec`        | `spec`      | `feature`, `bugfix` | `shade-kit-spec`         | `spec.md`         |
+| `create-dev-plan`    | `implement` | `feature`, `bugfix` | `shade-kit-plan`         | `plan.md`         |
+| `implement-dev-plan` | `implement` | `feature`, `bugfix` | `shade-kit-implement`    | `verification.md` |
+
+- All four commands work on the current feature (see [`shade-kit feature`](#shade-kit-feature)). There is no option
+  to name another feature: choose it with `feature set <id>` or with its branch. Without a current feature, they fail
+  with `no-current-feature`.
+- The current feature must have a valid state: `profile` is `feature` or `bugfix`, `phase` is `new`, `spec`,
+  `implement`, or `done`, `completedSteps` holds only step IDs of the profile, `planApproved` is a boolean, and
+  `history` is an array. Otherwise the command fails with `feature-invalid` and names the field.
+- `step done <step>` records a step of the current phase in the feature's profile, otherwise it fails with
+  `step-not-allowed`. `implement-dev-plan` also needs an approved plan (`plan-not-approved`). The step's artifact must
+  be present: a regular file larger than 0 bytes (`artifact-missing`). The checks run in this order. The CLI does not
+  enforce the order of the steps inside a phase, and a step can be recorded again: `completedSteps` keeps it once, at
+  the position of its first completion, and every call adds a `history` entry.
+- `step done create-dev-plan` after the plan was approved or after `implement-dev-plan` was recorded resets the plan:
+  `planApproved` becomes `false`, `implement-dev-plan` is removed from `completedSteps`, and the warning
+  `plan-approval-reset` names what was reset. A new plan needs a new approval and a new implementation.
+- `plan approve` records the human's approval of the dev plan. It needs phase `implement` (`wrong-phase`), the step
+  `create-dev-plan` (`step-required`), and a present `plan.md` (`artifact-missing`), checked in this order. An
+  approved plan can be approved again, which adds another `history` entry.
+- `phase enter <phase>` moves the feature into the next phase: `new` → `spec` → `implement` → `done`. Any other
+  phase, also the current one, fails with `phase-transition-invalid`; there is no way back. `phase enter implement`
+  needs the step `create-spec`, and `phase enter done` needs `implement-dev-plan` (`step-required`). Entering
+  `implement` or `done` is the human's approval of the transition and is recorded as `approve`; entering `spec` is
+  recorded as `enter`.
+- An unknown step or phase, including `phase enter new`, is a usage error. The argument is checked after the
+  repository checks and before the current feature is resolved.
+- The writing commands (`step done`, `plan approve`, `phase enter`) change only `phase`, `completedSteps`,
+  `planApproved`, and `history` in `feature.json`. All other fields, including unknown ones, keep their values and
+  their order. Each call appends one or more `history` entries with the same time `at` and the git user `by`. When
+  `user.name` or `user.email` is not set, `by` is `null` and the call adds the warning `git-user-missing`. A refused
+  call changes nothing.
+- `status` changes nothing and needs no git user. It shows the feature and how it was resolved, the plan approval,
+  every step of the profile with its phase, skill, and whether it is done, the skills to call next, and the files of
+  the feature folder.
+
+`status` lists the skills to call next by this rule. The rows are checked from top to bottom, and the first matching
+row wins:
+
+| State                                                    | Recommended                                                  | Alternatives                            |
+|----------------------------------------------------------|--------------------------------------------------------------|-----------------------------------------|
+| `new`                                                    | the first `spec` step (`shade-kit-research` or `shade-kit-diagnose-bug`) | none                        |
+| `spec`, a step of `spec` not done                        | the first such step                                          | the done steps of `spec`                |
+| `spec`, all steps of `spec` done                         | `shade-kit-plan` (gate into Implement)                       | the steps of `spec`                     |
+| `implement`, `create-dev-plan` not done                  | `shade-kit-plan` (step `create-dev-plan`)                    | none                                    |
+| `implement`, plan not approved                           | `shade-kit-plan` (plan approval)                             | none                                    |
+| `implement`, approved, `implement-dev-plan` not done     | `shade-kit-implement`                                        | `shade-kit-plan`                        |
+| `implement`, `implement-dev-plan` done                   | `shade-kit-done` (gate into Done)                            | `shade-kit-plan`, `shade-kit-implement` |
+| `done`                                                   | none                                                         | none                                    |
+
+Each entry of `next` has `skill`, `kind` (`step`, `gate`, or `plan-approval`), `step` (the step ID for kind `step`,
+otherwise `null`), and `recommended`. Exactly one entry is recommended, none in phase `done`. The alternatives have
+kind `step` and are listed in profile order, and a skill appears at most once.
+
+```console
+$ shade-kit step done research
+Step research recorded for 20261129-1415-csv-export.
+$ shade-kit status
+ID: 20261129-1415-csv-export
+Title: CSV export
+Profile: feature
+Phase: spec
+Resolved by: pointer
+Plan approved: no
+┌───────────┬────────────────────┬──────┐
+│ Phase     │ Step               │ Done │
+├───────────┼────────────────────┼──────┤
+│ spec      │ research           │ yes  │
+│ spec      │ refine             │ no   │
+│ spec      │ create-spec        │ no   │
+│ implement │ create-dev-plan    │ no   │
+│ implement │ implement-dev-plan │ no   │
+└───────────┴────────────────────┴──────┘
+Next skills:
+  /shade-kit-refine (recommended)
+  /shade-kit-research
+Files:
+  .shadekit/features/20261129-1415-csv-export/feature.json
+  .shadekit/features/20261129-1415-csv-export/request.md
+  .shadekit/features/20261129-1415-csv-export/research.md
+```
+
+`plan approve` prints `Plan approved for <id>.`, and `phase enter` prints `Phase <phase> entered for <id>.`. With
+`--json`, the `data` of a writing command holds `id`, `phase`, `completedSteps`, `planApproved`, and the `history`
+entries written by this call. The entries have these shapes; `at` is the local time with its offset, cut to whole
+seconds, and `removedSteps` is empty when only the approval was reset:
+
+```json
+{ "at": "2026-12-02T10:00:00+01:00", "by": { "name": "Jane Doe", "email": "jane@example.com" }, "action": "enter", "from": "new", "to": "spec" }
+{ "at": "…", "by": { "…": "…" }, "action": "step", "step": "research" }
+{ "at": "…", "by": { "…": "…" }, "action": "approve", "from": "spec", "to": "implement" }
+{ "at": "…", "by": { "…": "…" }, "action": "approve-plan" }
+{ "at": "…", "by": null, "action": "reset-plan-approval", "removedSteps": ["implement-dev-plan"] }
+```
+
+With `--json`, every workflow command writes exactly one envelope to standard output, like `init`. The exit codes
+are the same as for `init`:
+
+| Exit code | Meaning                         | Error codes                                                                 |
+|-----------|---------------------------------|-----------------------------------------------------------------------------|
+| `0`       | Success, also with warnings     | —                                                                           |
+| `1`       | Domain or IO error              | `not-a-git-repo`, `bare-repo`, `inside-git-dir`, `git-not-found`, `io-error`, `not-initialized`, `no-current-feature`, `feature-invalid`, `step-not-allowed`, `plan-not-approved`, `artifact-missing`, `step-required`, `wrong-phase`, `phase-transition-invalid` |
+| `2`       | Usage error, such as an unknown option, step, or phase | `usage-error`                                        |
+
+The warning codes are `pointer-invalid` and `stale-pointer` (the pointer is broken or names no valid feature),
+`git-user-missing` (a writing command recorded `by` as `null`), and `plan-approval-reset` (a new plan reset the
+approval), in this order.
+
 ## Repository layout
 
 | Path                              | Contents                                                          |
@@ -218,6 +348,7 @@ dotnet test
 - [Specification: `shade-kit init`](docs/specs/cli-init-command.md)
 - [Implementation report: `shade-kit init`](docs/implementation/cli-init-command.md)
 - [Specification: `shade-kit feature`](docs/specs/cli-feature-commands.md)
+- [Specification: workflow commands](docs/specs/cli-phase-commands.md)
 
 ## Roadmap
 
@@ -226,8 +357,8 @@ dotnet test
 | `init`                                          | Set up `.shadekit/` and the agent instruction files      | Available |
 | `install` / `update`                            | Install or update the skills for the detected agents     | Planned   |
 | `feature new` / `list` / `current` / `show` / `set` | Create features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
-| `status`                                        | Show the phase and the skills to call next               | Planned   |
-| `step done` / `plan approve` / `phase advance`  | Record steps and approvals, and move between phases      | Planned   |
+| `status`                                        | Show the phase and the skills to call next (see [workflow commands](#shade-kit-workflow-commands)) | Available |
+| `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `version`                                       | Show the CLI version and the contract the skills check   | Planned   |
 
 The step skills in [`skills/`](skills/) are skeletons until the commands they depend on are in place.

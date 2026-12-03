@@ -1,15 +1,15 @@
 using CreativeCoders.SysConsole.Cli.Parsing;
 
-namespace CreativeCoders.ShadeKit.Cli.Feature;
+namespace CreativeCoders.ShadeKit.Cli.Status;
 
 /// <summary>
-/// Represents the command-line options of <c>shade-kit feature current</c>.
+/// Represents the command-line options of <c>shade-kit status</c>.
 /// </summary>
 /// <remarks>
-/// Every argument must match an option, so an unknown option or any positional value makes the parser fail.
+/// Every argument must match an option, so an unknown option or a positional value makes the parser fail.
 /// </remarks>
 [Options(AllArgsMustMatch = true)]
-public sealed class FeatureCurrentOptions
+public sealed class StatusOptions
 {
     /// <summary>
     /// Gets or sets a value that indicates whether the command writes the JSON envelope instead of text.

@@ -63,4 +63,22 @@ internal static class FeaturePaths
     {
         return FeatureDirectory(id) + "/" + RequestFileName;
     }
+
+    /// <summary>
+    /// Gets the path of the specified artifact file of the specified feature.
+    /// </summary>
+    /// <param name="id">The ID of the feature.</param>
+    /// <param name="fileName">The file name of the artifact in the feature folder, for example
+    /// <c>research.md</c>.</param>
+    /// <returns>The path <c>.shadekit/features/&lt;id&gt;/&lt;fileName&gt;</c>, relative to the repository
+    /// root.</returns>
+    /// <remarks>
+    /// <paramref name="fileName" /> is not checked; pass only a file name from
+    /// <see cref="Workflow.WorkflowDefinition.ArtifactOf" />.
+    /// </remarks>
+    /// <exception cref="ArgumentException"><paramref name="id" /> does not match the ID pattern.</exception>
+    public static string ArtifactFile(string id, string fileName)
+    {
+        return FeatureDirectory(id) + "/" + fileName;
+    }
 }

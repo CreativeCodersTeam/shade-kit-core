@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md` |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md` |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -44,15 +44,16 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 | `feature new --source <text\|file\|issue-url> [--title <t>] [--slug <s>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged (section 7), and sets the local pointer to the new feature (section 4.5). For an issue URL, `gh` reads the issue (title, body, comments). `--slug` replaces the slug derived from the title. | Decided (spec `cli-feature-commands`) |
 | `feature list [--phase <p>[,<p>…] \| --active]` / `current` / `show [<id>]` / `set <id>` | Lists features (`--phase`: only the given phases; `--active`: only features that are not `done`; not both), resolves the current one, shows one (the current one when `<id>` is left out), sets the local pointer. | Decided (spec `cli-feature-commands`) |
 | `feature drop <id>` | Deletes an unwanted feature folder. | Proposed |
-| `status [--feature <id>]` | Phase, completed steps, and the possible next steps with their skills. Read-only. | Proposed |
-| `step done <step>` | Records a completed step of the current phase. | Decided (that steps are recorded); command name Proposed |
-| `plan approve` | Records the human's approval of the dev plan. | Decided (approval); command name Proposed |
-| `phase advance <spec\|implement\|done>` | Moves the feature to the next phase if the preconditions hold (section 4.4), and records the transition (with approval where required) in the history. | Proposed |
+| `status` | Shows the current feature (ID, title, profile, phase, how it was resolved), the plan approval, every step of its profile with phase, skill, and whether it is done, the skills the human can call next (one recommended, the alternatives in profile order; rule in spec `cli-phase-commands`, FR-52), and the files of the feature folder. Read-only; needs no git user. There is no `--feature` option. | Decided (spec `cli-phase-commands`) |
+| `step done <step>` | Records a completed step of the current phase in the feature's profile, if the preconditions hold (section 4.4). The step goes into `completedSteps` once; every call appends a `history` entry. A new `step done create-dev-plan` resets the plan approval (section 4.4). | Decided (spec `cli-phase-commands`) |
+| `plan approve` | Records the human's approval of the dev plan (`planApproved`, `history`), if the preconditions hold (section 4.4). Can be called again on an approved plan; each call appends a `history` entry. | Decided (spec `cli-phase-commands`) |
+| `phase enter <spec\|implement\|done>` | Moves the feature into the given phase, which must be the next one, if the preconditions hold (section 4.4), and records the transition in the history: `enter` for `spec`, `approve` for `implement` and `done`. The call itself is the record of the human's approval (P3). | Decided (name, 2026-12-02; behaviour spec `cli-phase-commands`) |
 | `version` | Version of the CLI and of the CLI contract the skills check. | Proposed |
 
 - Every agent-facing command takes `--json` and writes exactly one envelope `{ ok, data, warnings, error }` to stdout and nothing else. Field names are camelCase. `warnings` is always an array of `{ code, message }` (possibly empty). On success `error` is `null`; on a failure `ok` is `false`, `data` is `null`, and `error` holds `code` (kebab-case, for example `not-a-git-repo`) and `message`. **Decided** (spec `cli-init-command`, §6.5).
 - Exit codes: `0` success (also with warnings), `1` domain or IO error, `2` usage error (error code `usage-error`, for example an unknown option). **Decided** (spec `cli-init-command`).
-- "Who" is always the git user (`user.name`, `user.email`). **Decided** (kept from v1).
+- "Who" is always the git user (`user.name`, `user.email`). **Decided** (kept from v1). When `user.name` or `user.email` is not set, `feature new` fails with `git-user-missing`, and the writing commands `step done`, `plan approve`, and `phase enter` still succeed, record `by` as `null`, and add the warning `git-user-missing`. **Decided** (spec `cli-phase-commands`).
+- `status`, `step done`, `plan approve`, and `phase enter` work on the current feature only (section 4.5); another feature is chosen with `feature set` or by its branch. Without a current feature they fail with `no-current-feature`. The feature must have a valid state (section 6.6), otherwise they fail with `feature-invalid` naming the field. An unknown step or phase (including `phase enter new`) is a usage error; the argument is checked after the repository checks and before the current feature is resolved. **Decided** (spec `cli-phase-commands`).
 
 ### 3.2 Skills
 
@@ -131,7 +132,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them.
 3. Approval by the human.
 4. Optional report (section 6.4).
-5. `phase advance done`.
+5. `phase enter done`.
 
 ### 4.3 Approvals and gates
 
@@ -146,15 +147,21 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 ### 4.4 Preconditions enforced by the CLI
 
-| Call | Allowed when |
-|---|---|
-| `phase advance spec` | Phase is `new` |
-| `phase advance implement` | Phase is `spec` and step `create-spec` is done |
-| `step done implement-dev-plan` | Phase is `implement` and the plan is approved |
-| `phase advance done` | Phase is `implement` and step `implement-dev-plan` is done |
-| `step done <step>` | `<step>` is a step of the current phase in the feature's profile |
+| Call | Allowed when | Otherwise |
+|---|---|---|
+| `phase enter spec` | Phase is `new` | `phase-transition-invalid` |
+| `phase enter implement` | Phase is `spec` and step `create-spec` is done | `phase-transition-invalid`, `step-required` |
+| `step done implement-dev-plan` | Phase is `implement` and the plan is approved | `step-not-allowed`, `plan-not-approved` |
+| `phase enter done` | Phase is `implement` and step `implement-dev-plan` is done | `phase-transition-invalid`, `step-required` |
+| `step done <step>` | `<step>` is a step of the current phase in the feature's profile, and the artifact of the step is present | `step-not-allowed`, `artifact-missing` |
+| `plan approve` | Phase is `implement`, step `create-dev-plan` is done, and `plan.md` is present | `wrong-phase`, `step-required`, `artifact-missing` |
 
-The CLI does not enforce the order of the steps inside a phase; it records which ones were done (**Decided**). A step can be recorded again (for example another Refine round). **Proposed.** Everything else is refused with an error code and changes nothing.
+- `phase enter` accepts only the next phase of the current one; this also refuses entering the current phase again and every call in phase `done`. The error message names the current phase.
+- Artifact checks: the artifact of a step is `research.md` (`research`), `diagnosis.md` (`diagnose-bug`), `spec.md` (`create-spec`), `plan.md` (`create-dev-plan`), and `verification.md` (`implement-dev-plan`) in the feature folder; `refine` has none. An artifact is present when it is a regular file larger than 0 bytes. The CLI does not read the content; the DoR and DoD checks stay with the skills (section 4.3).
+- Order of the checks: `step done` checks the step, then the plan approval, then the artifact; `plan approve` checks the phase, then `create-dev-plan`, then `plan.md`. The first failing check is reported.
+- Reset by a new plan: `step done create-dev-plan`, when the plan is approved or `implement-dev-plan` is done, sets `planApproved` to `false`, removes `implement-dev-plan` from `completedSteps`, appends a `reset-plan-approval` entry after the `step` entry (section 6.6), and adds the warning `plan-approval-reset`, which names what was reset. A new plan needs a new approval and a new implementation before `phase enter done`.
+
+All preconditions: **Decided** (spec `cli-phase-commands`). The CLI does not enforce the order of the steps inside a phase; it records which ones were done (**Decided**). A step can be recorded again (for example another Refine round): it stays in `completedSteps` once, at the position of its first completion, and every call appends a `history` entry. An approved plan can be approved again. **Decided** (spec `cli-phase-commands`). Everything else is refused with an error code and changes nothing; all checks run before the first write.
 
 ### 4.5 Current feature
 
@@ -284,7 +291,7 @@ Optional `report.md` at Done: requirements → tests → results, check results,
 
 Field names and initial shape: **Decided** (spec `cli-feature-commands`).
 
-Later commands (`step done`, `plan approve`, `phase advance`) extend the state, for example:
+Later commands (`step done`, `plan approve`, `phase enter`) extend the state, for example:
 
 ```json
 {
@@ -293,7 +300,7 @@ Later commands (`step done`, `plan approve`, `phase advance`) extend the state, 
   "completedSteps": ["research", "refine", "create-spec", "create-dev-plan"],
   "planApproved": true,
   "history": [
-    { "at": "…", "by": { "name": "…", "email": "…" }, "action": "advance", "from": "new", "to": "spec" },
+    { "at": "2026-12-02T10:00:00+01:00", "by": { "name": "Jane Doe", "email": "jane@example.com" }, "action": "enter", "from": "new", "to": "spec" },
     { "at": "…", "by": { "…": "…" }, "action": "step", "step": "research" },
     { "at": "…", "by": { "…": "…" }, "action": "approve", "from": "spec", "to": "implement" },
     { "at": "…", "by": { "…": "…" }, "action": "approve-plan" }
@@ -301,7 +308,19 @@ Later commands (`step done`, `plan approve`, `phase advance`) extend the state, 
 }
 ```
 
-That steps are recorded in `feature.json` next to the phase: **Decided**. The shape of the `history` entries and how the later commands change the state: **Proposed**. Phase `done` is the end state; there is no separate status field.
+A new `step done create-dev-plan` after the approval and `implement-dev-plan` appends two entries with the same `at` (here without a git user):
+
+```json
+{ "at": "…", "by": null, "action": "step", "step": "create-dev-plan" }
+{ "at": "…", "by": null, "action": "reset-plan-approval", "removedSteps": ["implement-dev-plan"] }
+```
+
+- Every `history` entry has `at`, `by`, and `action`. `at` is the local time with its offset, cut to whole seconds, in ISO 8601; all entries of one call carry the same `at`. `by` is `{ "name": <user.name>, "email": <user.email> }` from git, or `null` when `user.name` or `user.email` is not set (with the warning `git-user-missing`).
+- The actions: `enter` with `from` and `to` (`phase enter spec`); `approve` with `from` and `to` (`phase enter implement` and `phase enter done`, the record of the human's approval); `step` with `step` (`step done`); `approve-plan` (`plan approve`); `reset-plan-approval` with `removedSteps` (`step done create-dev-plan` that reset the plan, right after its `step` entry; `removedSteps` is empty when only the approval was reset).
+- The writing commands change only `phase`, `completedSteps`, `planApproved`, and `history`. All other fields, including unknown ones, keep their values and their order. The file is overwritten in place, without locking, as UTF-8 without BOM, indented with 2 spaces, ending with a newline.
+- The workflow commands need a valid state in addition to a valid feature: `profile` is `feature` or `bugfix`; `phase` is `new`, `spec`, `implement`, or `done`; `completedSteps` is an array of step IDs of the feature's profile; `planApproved` is a boolean; `history` is an array (its entries are not checked). Otherwise they fail with `feature-invalid` naming the field and write nothing.
+
+That steps are recorded in `feature.json` next to the phase: **Decided**. The shape of the `history` entries, including `reset-plan-approval` and `by` `null`, and how the later commands change the state: **Decided** (spec `cli-phase-commands`). Phase `done` is the end state; there is no separate status field.
 
 ## 7. Intake and discuss
 

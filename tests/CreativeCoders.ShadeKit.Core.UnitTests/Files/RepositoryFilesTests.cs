@@ -221,6 +221,96 @@ public class RepositoryFilesTests
         act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features");
     }
 
+    [Theory]
+    [Trait("Requirement", "cli-phase-commands:FR-23")]
+    [InlineData("features/a-1/spec.md", 3L)]
+    [InlineData("features/a-1/empty.md", 0L)]
+    [InlineData("features/a-1/notes", null)]
+    [InlineData("features/a-1/missing.md", null)]
+    [InlineData("features/missing/spec.md", null)]
+    public void GetFileLength_FileEmptyFileDirectoryOrMissing_ReturnsLengthOrNull(string relativePath,
+        long? expected)
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(FullPath("features/a-1/spec.md"), new MockFileData("abc"));
+        fileSystem.AddFile(FullPath("features/a-1/empty.md"), new MockFileData([]));
+        fileSystem.AddDirectory(FullPath("features/a-1/notes"));
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        var length = sut.GetFileLength(relativePath);
+
+        // Assert
+        length.Should().Be(expected);
+    }
+
+    [Theory]
+    [Trait("Requirement", "cli-phase-commands:NFR-7")]
+    [InlineData("file-link")]
+    [InlineData("directory-link")]
+    public void GetFileLength_LinkOutsideRoot_ThrowsFileOperationException(string scenario)
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(Path.Combine(OutsideDirectory, "a-1", "spec.md"), new MockFileData("secret"));
+        fileSystem.AddDirectory(FullPath("features"));
+        if (scenario == "file-link")
+        {
+            fileSystem.AddDirectory(FullPath("features/a-1"));
+            fileSystem.File.CreateSymbolicLink(FullPath("features/a-1/spec.md"),
+                Path.Combine(OutsideDirectory, "a-1", "spec.md"));
+        }
+        else
+        {
+            fileSystem.Directory.CreateSymbolicLink(FullPath("features/a-1"), Path.Combine(OutsideDirectory, "a-1"));
+        }
+
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        var act = () => sut.GetFileLength("features/a-1/spec.md");
+
+        // Assert
+        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/a-1/spec.md");
+    }
+
+    [Fact]
+    public void GetFileLength_LinkToFileInsideRoot_ReturnsLengthOfTarget()
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(FullPath("docs/spec.md"), new MockFileData("12345"));
+        fileSystem.AddDirectory(FullPath("features/a-1"));
+        fileSystem.File.CreateSymbolicLink(FullPath("features/a-1/spec.md"), FullPath("docs/spec.md"));
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        var length = sut.GetFileLength("features/a-1/spec.md");
+
+        // Assert
+        length.Should().Be(5);
+    }
+
+    // A dangling link is not covered here: MockFileSystem cannot resolve one (ResolveLinkTarget throws a
+    // NullReferenceException), while the real file system returns a FileInfo that does not exist.
+    [Fact]
+    public void GetFileLength_LinkInsideRootToDirectory_ReturnsNull()
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddDirectory(FullPath("docs"));
+        fileSystem.AddDirectory(FullPath("features/a-1"));
+        fileSystem.File.CreateSymbolicLink(FullPath("features/a-1/spec.md"), FullPath("docs"));
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        var length = sut.GetFileLength("features/a-1/spec.md");
+
+        // Assert
+        length.Should().BeNull();
+    }
+
     private static string FullPath(string relativePath)
     {
         return Path.Combine(Root, relativePath.Replace('/', Path.DirectorySeparatorChar));

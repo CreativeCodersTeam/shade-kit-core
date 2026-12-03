@@ -8,6 +8,7 @@ using CreativeCoders.ShadeKit.Core.GitHub;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
+using CreativeCoders.ShadeKit.Core.Workflow;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
 
@@ -58,6 +59,8 @@ internal static class ShadeKitApp
                 .AddSingleton<FeatureCurrentService>()
                 .AddSingleton<FeatureListService>()
                 .AddSingleton<FeatureShowService>()
+                .AddSingleton<WorkflowService>()
+                .AddSingleton<StatusService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
                 .AddSingleton(new CliInfo(CliInformationalVersion))
                 .AddSingleton(_ => CreateConsole()))

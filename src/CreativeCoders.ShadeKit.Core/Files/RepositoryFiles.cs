@@ -150,6 +150,32 @@ internal sealed class RepositoryFiles
     }
 
     /// <summary>
+    /// Gets the length of the regular file at the specified path.
+    /// </summary>
+    /// <remarks>
+    /// A symbolic link to a file inside the root counts with the length of its final target; a link that leads outside
+    /// the root is never followed.
+    /// </remarks>
+    /// <param name="relativePath">The path relative to the root, with <c>/</c> as separator.</param>
+    /// <returns>
+    /// The length of the file in bytes, or <see langword="null" /> if nothing or a directory exists at the path.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    /// <exception cref="FileOperationException">
+    /// The file cannot be read, or a link on its way leads outside the root.
+    /// </exception>
+    public long? GetFileLength(string relativePath)
+    {
+        return Run(relativePath, fullPath =>
+        {
+            var file = _fileSystem.FileInfo.New(fullPath);
+            var target = file.LinkTarget is null ? file : file.ResolveLinkTarget(returnFinalTarget: true);
+
+            return target is IFileInfo { Exists: true } regularFile ? regularFile.Length : (long?)null;
+        });
+    }
+
+    /// <summary>
     /// Creates the file at the specified path with the specified content, creating its directory as needed.
     /// </summary>
     /// <remarks>
