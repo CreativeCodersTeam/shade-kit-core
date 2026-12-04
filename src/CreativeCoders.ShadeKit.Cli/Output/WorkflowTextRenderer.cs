@@ -48,7 +48,7 @@ internal static class WorkflowTextRenderer
     /// </exception>
     public static void Render(Envelope<WorkflowStateData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderWorkflowState);
+        EnvelopeTextRenderer.Render(envelope, console, RenderWorkflowState);
     }
 
     /// <summary>
@@ -67,22 +67,7 @@ internal static class WorkflowTextRenderer
     /// </exception>
     public static void Render(Envelope<StatusData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderStatus);
-    }
-
-    private static void Render<TData>(Envelope<TData> envelope, IAnsiConsole console,
-        Action<TData, IAnsiConsole> renderData)
-        where TData : class
-    {
-        ArgumentNullException.ThrowIfNull(envelope);
-        ArgumentNullException.ThrowIfNull(console);
-
-        if (envelope.Data is not null)
-        {
-            renderData(envelope.Data, console);
-        }
-
-        EnvelopeTextRenderer.RenderMessages(envelope.Warnings, envelope.Error, console);
+        EnvelopeTextRenderer.Render(envelope, console, RenderStatus);
     }
 
     private static void RenderWorkflowState(WorkflowStateData data, IAnsiConsole console)

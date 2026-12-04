@@ -32,16 +32,15 @@ public class ShadeKitConfigTests
 
     [Theory]
     [Trait("Requirement", "FR-9")]
-    [InlineData("1.2.0+abc123", "1.2.0")]
-    [InlineData("1.2.0", "1.2.0")]
-    [InlineData("0.9.0-cli-init-repo.1+5.Branch.x.Sha.y", "0.9.0-cli-init-repo.1")]
-    public void CreateDefault_InformationalVersion_SetsDefaultsAndStripsBuildMetadata(string informationalVersion,
-        string expectedVersion)
+    [InlineData("1.2.0")]
+    [InlineData("0.9.0-cli-init-repo.1")]
+    [InlineData("")]
+    public void CreateDefault_Version_SetsDefaultsAndVersionUnchanged(string cliVersion)
     {
-        // Arrange — the informational version is given by the theory data
+        // Arrange — the version is given by the theory data
 
         // Act
-        var config = ShadeKitConfig.CreateDefault(informationalVersion);
+        var config = ShadeKitConfig.CreateDefault(cliVersion);
 
         // Assert
         config.SchemaVersion.Should().Be(1);
@@ -49,23 +48,7 @@ public class ShadeKitConfigTests
         config.Trackers.Should().BeEquivalentTo(new Dictionary<string, string> { ["github.com"] = "gh" });
         config.Report.Should().Be("ask");
         config.CoverageThreshold.Should().BeNull();
-        config.InitializedWith.Should().Be(expectedVersion);
-    }
-
-    [Theory]
-    [InlineData("1.2.0+a+b", "1.2.0")]
-    [InlineData("1.2.0+", "1.2.0")]
-    [InlineData("+abc", "")]
-    [InlineData("", "")]
-    public void CreateDefault_EdgeCaseVersion_StripsFromFirstPlus(string informationalVersion, string expectedVersion)
-    {
-        // Arrange — the informational version is given by the theory data
-
-        // Act
-        var config = ShadeKitConfig.CreateDefault(informationalVersion);
-
-        // Assert
-        config.InitializedWith.Should().Be(expectedVersion);
+        config.InitializedWith.Should().Be(cliVersion);
     }
 
     [Fact]
@@ -85,12 +68,12 @@ public class ShadeKitConfigTests
     public void CreateDefault_NullVersion_ThrowsArgumentNullException()
     {
         // Arrange
-        string? informationalVersion = null;
+        string? cliVersion = null;
 
         // Act
-        var act = () => ShadeKitConfig.CreateDefault(informationalVersion!);
+        var act = () => ShadeKitConfig.CreateDefault(cliVersion!);
 
         // Assert
-        act.Should().Throw<ArgumentNullException>().WithParameterName("cliInformationalVersion");
+        act.Should().Throw<ArgumentNullException>().WithParameterName("cliVersion");
     }
 }

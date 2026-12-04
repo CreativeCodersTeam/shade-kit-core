@@ -1,4 +1,9 @@
 <Solution>
+  <Folder Name="/build/">
+    <Project Path="build/Build.csproj">
+      <Build Project="false" />
+    </Project>
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/CreativeCoders.ShadeKit.Cli/CreativeCoders.ShadeKit.Cli.csproj" />
     <Project Path="src/CreativeCoders.ShadeKit.Core/CreativeCoders.ShadeKit.Core.csproj" />

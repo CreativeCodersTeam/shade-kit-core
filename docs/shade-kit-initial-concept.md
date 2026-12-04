@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md` |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -48,7 +48,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 | `step done <step>` | Records a completed step of the current phase in the feature's profile, if the preconditions hold (section 4.4). The step goes into `completedSteps` once; every call appends a `history` entry. A new `step done create-dev-plan` resets the plan approval (section 4.4). | Decided (spec `cli-phase-commands`) |
 | `plan approve` | Records the human's approval of the dev plan (`planApproved`, `history`), if the preconditions hold (section 4.4). Can be called again on an approved plan; each call appends a `history` entry. | Decided (spec `cli-phase-commands`) |
 | `phase enter <spec\|implement\|done>` | Moves the feature into the given phase, which must be the next one, if the preconditions hold (section 4.4), and records the transition in the history: `enter` for `spec`, `approve` for `implement` and `done`. The call itself is the record of the human's approval (P3). | Decided (name, 2026-12-02; behaviour spec `cli-phase-commands`) |
-| `version` | Version of the CLI and of the CLI contract the skills check. | Proposed |
+| `version` | Reports the CLI version (SemVer without build metadata) and the number of the CLI contract the skills check (currently `1`). Works outside a git repository and changes nothing. | Decided (spec `cli-version-command`) |
 
 - Every agent-facing command takes `--json` and writes exactly one envelope `{ ok, data, warnings, error }` to stdout and nothing else. Field names are camelCase. `warnings` is always an array of `{ code, message }` (possibly empty). On success `error` is `null`; on a failure `ok` is `false`, `data` is `null`, and `error` holds `code` (kebab-case, for example `not-a-git-repo`) and `message`. **Decided** (spec `cli-init-command`, §6.5).
 - Exit codes: `0` success (also with warnings), `1` domain or IO error, `2` usage error (error code `usage-error`, for example an unknown option). **Decided** (spec `cli-init-command`).
@@ -356,11 +356,10 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 
 - The CLI installs and updates the skills for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI at user level, through each agent's plugin/marketplace commands; nothing is installed into a repository. **Decided.**
 - The skills come from the release tag that matches the CLI version, so CLI and skills fit. **Proposed** (kept from v1).
-- Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`). **Proposed**, reduced from the v1 handshake.
+- Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`). **Proposed**, reduced from the v1 handshake. `version` already reports the contract number (`1`, spec `cli-version-command`); how the skills check it is still open.
 
 ## 9. Open points
 
-- Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
 - Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here). The checklist templates use the actor-neutral wording "is copied into the feature folder" until this is decided.
 - Exact command, skill, and field names (marked **Proposed** above).
@@ -369,3 +368,4 @@ Resolved:
 
 - ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.
 - ~~Whether Reproduce and Root Cause stay two steps or become one Diagnose step.~~ Resolved on 2026-11-29: one step, Diagnose Bug (step `diagnose-bug`, skill `shade-kit-diagnose-bug`), see sections 3.2 and 4.2.
+- ~~Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).~~ Resolved on 2026-12-04: .NET 10, distributed as self-contained single-file binaries and as the `dotnet` tool `CreativeCoders.ShadeKitCore.Cli`, built by the Cake build in `build/` and published by the release workflow (`.github/workflows/release.yml`).

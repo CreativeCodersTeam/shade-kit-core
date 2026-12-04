@@ -25,8 +25,8 @@ internal static class ShadeKitStructureWriter
     /// </summary>
     /// <param name="files">The files below the repository root.</param>
     /// <param name="templates">The shipped templates, in the order of the shipped template set.</param>
-    /// <param name="cliInformationalVersion">
-    /// The informational version of the CLI, written without build metadata into a newly created <c>config.json</c>.
+    /// <param name="cliVersion">
+    /// The SemVer version of the CLI without build metadata, written into a newly created <c>config.json</c>.
     /// </param>
     /// <returns>
     /// One entry per file of the structure, with a path relative to the repository root and the result
@@ -35,7 +35,7 @@ internal static class ShadeKitStructureWriter
     /// <c>discussions/.gitkeep</c>. Directories are not part of the list.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="files" />, <paramref name="templates" />, or <paramref name="cliInformationalVersion" /> is
+    /// <paramref name="files" />, <paramref name="templates" />, or <paramref name="cliVersion" /> is
     /// <see langword="null" />.
     /// </exception>
     /// <exception cref="InvalidOperationException">
@@ -49,13 +49,13 @@ internal static class ShadeKitStructureWriter
     /// names the failing path; the paths before it have been processed, the paths after it have not.
     /// </exception>
     public static IReadOnlyList<InitEntry> Write(RepositoryFiles files, IReadOnlyList<ShippedTemplate> templates,
-        string cliInformationalVersion)
+        string cliVersion)
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(templates);
-        ArgumentNullException.ThrowIfNull(cliInformationalVersion);
+        ArgumentNullException.ThrowIfNull(cliVersion);
 
-        var structureFiles = CreateStructureFiles(templates, cliInformationalVersion);
+        var structureFiles = CreateStructureFiles(templates, cliVersion);
 
         // Every path is checked before the first write, so an invalid path leaves the file system unchanged.
         foreach (var file in structureFiles)
@@ -69,9 +69,9 @@ internal static class ShadeKitStructureWriter
     }
 
     private static StructureFile[] CreateStructureFiles(IReadOnlyList<ShippedTemplate> templates,
-        string cliInformationalVersion)
+        string cliVersion)
     {
-        var config = ShadeKitJson.Serialize(ShadeKitConfig.CreateDefault(cliInformationalVersion));
+        var config = ShadeKitJson.Serialize(ShadeKitConfig.CreateDefault(cliVersion));
 
         return
         [

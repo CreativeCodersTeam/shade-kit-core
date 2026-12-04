@@ -140,7 +140,7 @@ public class InitStructureTests
 
     private static string ExpectedConfigJson()
     {
-        var version = ShadeKitApp.CliInformationalVersion.Split('+')[0];
+        var version = ShadeKitApp.CliVersion;
 
         // Spec §6.3 in the System.Text.Json standard form of two-space indentation (run decision D-3).
         return $$"""

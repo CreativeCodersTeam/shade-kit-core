@@ -25,26 +25,11 @@ namespace CreativeCoders.ShadeKit.Core.Init;
 /// <param name="git">The git client used to locate the repository root.</param>
 /// <param name="fileSystem">The file system that <c>init</c> writes to.</param>
 /// <param name="templates">The source of the shipped templates.</param>
-public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplateSource templates)
+public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplateSource templates) : IInitService
 {
     private readonly RepositoryLocator _locator = new RepositoryLocator(git);
 
-    /// <summary>
-    /// Runs <c>init</c> for the repository that contains the start directory of the specified request.
-    /// </summary>
-    /// <param name="request">The input of <c>init</c>.</param>
-    /// <param name="cancellationToken">A token to cancel the operation.</param>
-    /// <returns>
-    /// A task that represents the asynchronous operation. The task result contains the envelope of <c>init</c>: on
-    /// success the repository root, the processed entries (the <c>.shadekit/</c> structure, then <c>AGENTS.md</c>,
-    /// then <c>CLAUDE.md</c>), and the warnings in the same order; otherwise, no data and the error of the first
-    /// precondition that failed, or an <see cref="ShadeKitCodes.IoError" /> error whose message ends with the
-    /// root-relative failing path in parentheses, together with the warnings reported before the failure.
-    /// </returns>
-    /// <exception cref="ArgumentNullException"><paramref name="request" /> is <see langword="null" />.</exception>
-    /// <exception cref="InvalidOperationException">
-    /// A shipped template path leaves <c>.shadekit/templates/</c>; nothing has been written.
-    /// </exception>
+    /// <inheritdoc />
     public async Task<Envelope<InitData>> InitializeAsync(InitRequest request,
         CancellationToken cancellationToken = default)
     {
@@ -65,7 +50,7 @@ public sealed class InitService(IGitClient git, IFileSystem fileSystem, ITemplat
         try
         {
             entries.AddRange(ShadeKitStructureWriter.Write(files, templates.GetTemplates(),
-                request.CliInformationalVersion));
+                request.CliVersion));
             AddAgentFile(AgentFilesWriter.WriteAgentsMd(files));
             AddAgentFile(AgentFilesWriter.WriteClaudeMd(files));
         }

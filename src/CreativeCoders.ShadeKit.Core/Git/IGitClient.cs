@@ -17,7 +17,8 @@ public interface IGitClient
     /// <param name="cancellationToken">A token to cancel the operation.</param>
     /// <returns>
     /// A task that represents the asynchronous operation. The task result contains the absolute path of the
-    /// working-tree root, or <see langword="null" /> if <paramref name="directory" /> is not inside a working tree.
+    /// working-tree root with the directory separators of the platform, or <see langword="null" /> if
+    /// <paramref name="directory" /> is not inside a working tree.
     /// </returns>
     /// <exception cref="GitNotFoundException">The git executable cannot be found or started.</exception>
     Task<string?> GetWorkingTreeRootAsync(string directory, CancellationToken cancellationToken = default);

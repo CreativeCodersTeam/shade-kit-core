@@ -8,6 +8,7 @@ using CreativeCoders.ShadeKit.Core.GitHub;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
 using CreativeCoders.ShadeKit.Core.Templates;
+using CreativeCoders.ShadeKit.Core.Versions;
 using CreativeCoders.ShadeKit.Core.Workflow;
 using Microsoft.Extensions.DependencyInjection;
 using Spectre.Console;
@@ -27,14 +28,42 @@ internal static class ShadeKitApp
     // paths. Text output to a pipe or file therefore keeps every line in one piece.
     private const int RedirectedOutputWidth = int.MaxValue;
 
+    // The version reported when an assembly has no usable version, so a missing attribute never stops the CLI from
+    // starting.
+    private const string FallbackVersion = "0.0.1";
+
     /// <summary>
-    /// Gets the informational version of the CLI assembly.
+    /// Gets the version of the CLI assembly.
     /// </summary>
-    /// <value>The value of the <see cref="AssemblyInformationalVersionAttribute" />, which may carry build metadata after a <c>+</c>.</value>
-    /// <exception cref="InvalidOperationException">The CLI assembly has no informational version.</exception>
-    public static string CliInformationalVersion =>
-        typeof(ShadeKitApp).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
-        ?? throw new InvalidOperationException("The CLI assembly has no informational version.");
+    /// <value>The SemVer version of the CLI assembly without build metadata (see <see cref="GetVersion" />).</value>
+    public static string CliVersion => GetVersion(typeof(ShadeKitApp).Assembly);
+
+    /// <summary>
+    /// Gets the SemVer version of the specified assembly without build metadata, or a constant fallback version.
+    /// </summary>
+    /// <remarks>
+    /// This is the only place that normalizes the CLI version. Every consumer gets the result through
+    /// <see cref="ICliInfo.Version" />.
+    /// </remarks>
+    /// <param name="assembly">The assembly whose informational version is read.</param>
+    /// <returns>
+    /// The value of the <see cref="AssemblyInformationalVersionAttribute" /> of <paramref name="assembly" /> up to the
+    /// first <c>+</c> (see <see cref="BuildMetadata.Strip" />); or <c>0.0.1</c> if <paramref name="assembly" /> has no
+    /// such attribute or the part before the first <c>+</c> is empty or consists only of white-space characters.
+    /// </returns>
+    /// <exception cref="ArgumentNullException"><paramref name="assembly" /> is <see langword="null" />.</exception>
+    internal static string GetVersion(Assembly assembly)
+    {
+        ArgumentNullException.ThrowIfNull(assembly);
+
+        var informationalVersion =
+            assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        var version = informationalVersion is null ? null : BuildMetadata.Strip(informationalVersion);
+
+        return string.IsNullOrWhiteSpace(version)
+            ? FallbackVersion
+            : version;
+    }
 
     /// <summary>
     /// Creates the CLI host with all commands of this assembly and the services they need.
@@ -52,17 +81,18 @@ internal static class ShadeKitApp
                 .AddSingleton<IGitClient, GitCliClient>()
                 .AddSingleton<IFileSystem, FileSystem>()
                 .AddSingleton<ITemplateSource, EmbeddedTemplateSource>()
-                .AddSingleton<InitService>()
+                .AddSingleton<IInitService, InitService>()
                 .AddSingleton(TimeProvider.System)
                 .AddSingleton<IGitHubIssueReader, GhCliIssueReader>()
-                .AddSingleton<FeatureNewService>()
-                .AddSingleton<FeatureCurrentService>()
-                .AddSingleton<FeatureListService>()
-                .AddSingleton<FeatureShowService>()
-                .AddSingleton<WorkflowService>()
-                .AddSingleton<StatusService>()
+                .AddSingleton<IFeatureNewService, FeatureNewService>()
+                .AddSingleton<IFeatureCurrentService, FeatureCurrentService>()
+                .AddSingleton<IFeatureListService, FeatureListService>()
+                .AddSingleton<IFeatureShowService, FeatureShowService>()
+                .AddSingleton<IWorkflowService, WorkflowService>()
+                .AddSingleton<IStatusService, StatusService>()
+                .AddSingleton<IVersionService, VersionService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
-                .AddSingleton(new CliInfo(CliInformationalVersion))
+                .AddSingleton<ICliInfo>(new CliInfo(CliVersion))
                 .AddSingleton(_ => CreateConsole()))
             .Build();
     }
@@ -88,6 +118,9 @@ internal static class ShadeKitApp
         if (Console.IsOutputRedirected)
         {
             console.Profile.Width = RedirectedOutputWidth;
+            // Spectre.Console turns ANSI on in CI environments such as GitHub Actions even when standard output is
+            // redirected. Text output to a pipe or file stays plain text without escape sequences.
+            console.Profile.Capabilities.Ansi = false;
         }
 
         return console;

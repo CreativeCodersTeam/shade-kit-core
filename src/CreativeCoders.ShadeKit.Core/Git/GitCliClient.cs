@@ -39,7 +39,10 @@ public sealed class GitCliClient : IGitClient
     }
 
     /// <inheritdoc />
-    /// <remarks>Runs <c>git rev-parse --show-toplevel</c> in <paramref name="directory" />.</remarks>
+    /// <remarks>
+    /// Runs <c>git rev-parse --show-toplevel</c> in <paramref name="directory" />. Git for Windows prints the path with
+    /// forward slashes (<c>C:/repo</c>), so the output is normalized with <see cref="Path.GetFullPath(string)" />.
+    /// </remarks>
     /// <exception cref="ArgumentNullException"><paramref name="directory" /> is <see langword="null" />.</exception>
     /// <exception cref="ArgumentException">
     /// <paramref name="directory" /> is empty or consists only of white-space characters.
@@ -49,7 +52,7 @@ public sealed class GitCliClient : IGitClient
     {
         var result = await RevParseAsync(directory, "--show-toplevel", cancellationToken).ConfigureAwait(false);
 
-        return result.Succeeded ? result.Output : null;
+        return result.Succeeded ? Path.GetFullPath(result.Output) : null;
     }
 
     /// <inheritdoc />

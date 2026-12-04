@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.List;
 /// Implements <c>shade-kit feature list</c>, which lists the features of the repository.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureListService" /> for the current directory and never reads input. With
+/// The command runs <see cref="IFeatureListService" /> for the current directory and never reads input. With
 /// <see cref="FeatureListOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
 /// <param name="featureListService">The service that lists the features.</param>
@@ -18,7 +18,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.List;
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["feature", "list"], Description = "Lists the features of the repository.")]
 public sealed class FeatureListCommand(
-    FeatureListService featureListService,
+    IFeatureListService featureListService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
     : ICliCommand<FeatureListOptions>

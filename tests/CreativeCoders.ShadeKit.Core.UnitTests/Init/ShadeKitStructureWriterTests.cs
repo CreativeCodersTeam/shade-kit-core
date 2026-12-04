@@ -12,7 +12,7 @@ namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
 
 public class ShadeKitStructureWriterTests
 {
-    private const string CliVersion = "1.2.0+abc123";
+    private const string CliVersion = "1.2.0";
 
     private const string ExpectedConfigJson = """
                                               {

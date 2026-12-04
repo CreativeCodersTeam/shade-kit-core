@@ -1,0 +1,59 @@
+name: integration
+
+on:
+  push:
+    branches:
+      - 'feature/**'
+  workflow_dispatch:
+
+# A new push to the branch cancels the run for the previous commit, so no outdated prerelease package is pushed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds, tests and smoke-tests on every platform without any token. The tool package built on Ubuntu goes to the
+  # nuget-push job as an artifact. Only the .nupkg: GitHub Packages does not accept symbol packages.
+  build:
+    uses: ./.github/workflows/build.yml
+    with:
+      targets: -t pack -t smoketest -t createdistpackages
+      upload-dist: true
+      nuget-package-paths: .artifacts/nuget/*.nupkg
+
+  # Pushes the tool package built on Ubuntu to GitHub Packages after every platform has built, tested and
+  # smoke-tested it. Only this job gets packages: write and the token. --exclusive pushes without rebuilding.
+  nuget-push:
+    name: nuget-push (GitHub Packages)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: 'Cache: ~/.nuget/packages'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.nuget/packages
+          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+      - name: 'Download: nuget package'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: nuget-package
+          path: .artifacts/nuget
+      - name: 'Push to GitHub Packages'
+        run: ./build.cmd -t nugetpush --exclusive
+        env:
+          NUGET_TOKEN: ${{ secrets.GITHUB_TOKEN }}
