@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Current;
 /// Implements <c>shade-kit feature current</c>, which shows the current feature and how it was resolved.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureCurrentService.GetCurrentAsync" /> for the current directory and never reads
+/// The command runs <see cref="IFeatureCurrentService.GetCurrentAsync" /> for the current directory and never reads
 /// input. With <see cref="FeatureCurrentOptions.Json" /> it writes only the JSON envelope; otherwise it writes the
 /// result as text.
 /// </remarks>
@@ -19,7 +19,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Current;
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["feature", "current"], Description = "Shows the current feature and how it was resolved.")]
 public sealed class FeatureCurrentCommand(
-    FeatureCurrentService featureCurrentService,
+    IFeatureCurrentService featureCurrentService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
     : ICliCommand<FeatureCurrentOptions>

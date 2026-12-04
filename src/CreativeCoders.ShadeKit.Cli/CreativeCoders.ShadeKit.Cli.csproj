@@ -8,6 +8,16 @@
         <AssemblyName>shade-kit</AssemblyName>
     </PropertyGroup>
 
+    <!-- The CLI ships as a dotnet tool package; Directory.Build.props sets IsPackable false for all other projects. -->
+    <PropertyGroup>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>shade-kit</ToolCommandName>
+        <PackageId>CreativeCoders.ShadeKitCore.Cli</PackageId>
+        <Description>SHADE Kit Core CLI that leads an AI coding agent through the workflow New → Spec → Implement → Done.</Description>
+        <IsPackable>true</IsPackable>
+        <PackageReadmeFile>PACKAGE.md</PackageReadmeFile>
+    </PropertyGroup>
+
     <!-- A publish for a runtime identifier produces the self-contained single-file binary. -->
     <PropertyGroup Condition="'$(RuntimeIdentifier)' != ''">
         <PublishSingleFile>true</PublishSingleFile>
@@ -22,6 +32,11 @@
 
     <ItemGroup>
       <ProjectReference Include="..\CreativeCoders.ShadeKit.Core\CreativeCoders.ShadeKit.Core.csproj" />
+    </ItemGroup>
+
+    <!-- PACKAGE.md is the package readme on nuget.org; it stays timeless and uses absolute links only. -->
+    <ItemGroup>
+        <None Include="PACKAGE.md" Pack="true" PackagePath="\" />
     </ItemGroup>
 
     <ItemGroup>

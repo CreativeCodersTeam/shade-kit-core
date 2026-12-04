@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Core.UnitTests.Init;
 
 public class InitServiceTests
 {
-    private const string CliVersion = "1.2.0+abc123";
+    private const string CliVersion = "1.2.0";
 
     private static readonly string RepositoryRoot = MockUnixSupport.Path(@"C:\repo");
 

@@ -3,7 +3,7 @@ namespace CreativeCoders.ShadeKit.Cli;
 /// <summary>
 /// Represents information about the running CLI that commands need.
 /// </summary>
-/// <param name="InformationalVersion">
-/// The informational version of the CLI assembly, which may carry build metadata after a <c>+</c>.
+/// <param name="Version">
+/// The SemVer version of the CLI without build metadata, for example <c>1.2.0-beta.1</c>.
 /// </param>
-public sealed record CliInfo(string InformationalVersion);
+public sealed record CliInfo(string Version) : ICliInfo;

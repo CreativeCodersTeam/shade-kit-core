@@ -20,24 +20,21 @@ public sealed record ShadeKitConfig(
     decimal? CoverageThreshold,
     string InitializedWith)
 {
-    private const char BuildMetadataSeparator = '+';
-
     /// <summary>
     /// Creates the configuration that <c>init</c> writes into a newly created <c>config.json</c>.
     /// </summary>
-    /// <param name="cliInformationalVersion">
-    /// The informational version of the CLI assembly, for example <c>1.2.0+abc123</c>.
+    /// <param name="cliVersion">
+    /// The SemVer version of the CLI without build metadata, for example <c>1.2.0</c>.
     /// </param>
     /// <returns>
-    /// The default configuration, with <see cref="InitializedWith" /> set to
-    /// <paramref name="cliInformationalVersion" /> without the build metadata (everything from the first <c>+</c>).
+    /// The default configuration, with <see cref="InitializedWith" /> set to <paramref name="cliVersion" />.
     /// </returns>
     /// <exception cref="ArgumentNullException">
-    /// <paramref name="cliInformationalVersion" /> is <see langword="null" />.
+    /// <paramref name="cliVersion" /> is <see langword="null" />.
     /// </exception>
-    public static ShadeKitConfig CreateDefault(string cliInformationalVersion)
+    public static ShadeKitConfig CreateDefault(string cliVersion)
     {
-        ArgumentNullException.ThrowIfNull(cliInformationalVersion);
+        ArgumentNullException.ThrowIfNull(cliVersion);
 
         return new ShadeKitConfig(
             SchemaVersion: 1,
@@ -45,13 +42,6 @@ public sealed record ShadeKitConfig(
             Trackers: new Dictionary<string, string> { ["github.com"] = "gh" },
             Report: "ask",
             CoverageThreshold: null,
-            InitializedWith: StripBuildMetadata(cliInformationalVersion));
-    }
-
-    private static string StripBuildMetadata(string version)
-    {
-        var separatorIndex = version.IndexOf(BuildMetadataSeparator);
-
-        return separatorIndex < 0 ? version : version[..separatorIndex];
+            InitializedWith: cliVersion);
     }
 }

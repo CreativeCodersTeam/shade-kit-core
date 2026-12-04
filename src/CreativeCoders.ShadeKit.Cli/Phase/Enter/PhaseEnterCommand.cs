@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Phase.Enter;
 /// Implements <c>shade-kit phase enter</c>, which moves the current feature into its next phase.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="WorkflowService.EnterPhaseAsync" /> for the current directory and never reads input. It
+/// The command runs <see cref="IWorkflowService.EnterPhaseAsync" /> for the current directory and never reads input. It
 /// passes the phase on unchanged, so the service decides whether it is valid. With
 /// <see cref="PhaseEnterOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
@@ -18,7 +18,7 @@ namespace CreativeCoders.ShadeKit.Cli.Phase.Enter;
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["phase", "enter"], Description = "Moves the current feature into the specified next phase.")]
-public sealed class PhaseEnterCommand(WorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
+public sealed class PhaseEnterCommand(IWorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
     : ICliCommand<PhaseEnterOptions>
 {
     /// <summary>

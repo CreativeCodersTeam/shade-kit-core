@@ -6,8 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
 New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`), `status`,
-`step done`, `plan approve`, and `phase enter` are implemented; `install`, `update`, and `version` are planned (see
-the Roadmap in README.md). The skills are skeletons, and they also call `version`, which does not exist yet.
+`step done`, `plan approve`, `phase enter`, and `version` are implemented; `install` and `update` are planned (see
+the Roadmap in README.md). The skills are skeletons; they call `version`, but their contract check is not written yet.
 `docs/shade-kit-initial-concept.md` is the behavior source for the planned commands and skills. Its principles P1–P8
 are binding design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the kit
 never commits, pushes, or creates branches).
@@ -25,6 +25,13 @@ never commits, pushes, or creates branches).
 - Run the CLI from inside the target git repository:
   `dotnet run --project <path-to>/src/CreativeCoders.ShadeKit.Cli -- init [--json]`
 - Single-file binary: `dotnet publish src/CreativeCoders.ShadeKit.Cli -c Release -r <rid> -o ./publish`
+- Cake build (`build/`; Windows: `build.cmd` / `build.ps1` with the same arguments):
+  - Tool package (also runs clean, build, test, coverage): `./build.sh -t pack` → `.artifacts/nuget/`
+  - Binaries for the host OS, smoke test, archives: `./build.sh -t pack -t smoketest -t createdistpackages` →
+    `.artifacts/published/<rid>/`, `.artifacts/dist/`; `--runtime=<rid>` picks other runtimes. Coverage report:
+    `.tests/coverage-report/`. Needs the full git history (GitVersion).
+  - `build/Build.csproj` is in `ShadeKitCore.slnx` with `<Build Project="false" />`, so `dotnet build ShadeKitCore.slnx`
+    does not build it.
 
 ## Architecture
 
@@ -36,7 +43,19 @@ never commits, pushes, or creates branches).
 - CLI folder layout: a command group folder (`Feature/`, `Step/`, `Plan/`, `Phase/`) holds `<Group>CommandGroup.cs`
   and one subfolder per command with its `*Command.cs` and `*Options.cs` (for example, `Feature/New/`). A single
   command without a group keeps one folder (`Init/`, `Status/`). The namespace follows the folder, so namespaces
-  that end in a Visual Basic keyword (`New`, `Set`, `Step`) need a CA1716 suppression in the group file.
+  that end in a Visual Basic keyword (`New`, `Set`, `Step`) need a CA1716 suppression in the group file. Exception:
+  the command `version` lives in `Versions/` (CLI and Core), so the namespace does not shadow `System.Version`.
+- The CLI is packed as the dotnet tool `CreativeCoders.ShadeKitCore.Cli` (command `shade-kit`, `PackAsTool` in the
+  CLI csproj); every other project has `IsPackable` false (`Directory.Build.props`).
+- `build/` is the Cake Frosting build on `CreativeCoders.CakeBuild` (`Program.cs`, `BuildContext.cs`,
+  `Tasks/SmokeTestTask.cs`). Its own empty `Directory.Build.props` and own `Directory.Packages.props` keep the repo's
+  analyzers, warnings-as-errors, and global package references out of it.
+- CI (`.github/workflows/`): what each workflow does is in the CI table of README.md; update it with every workflow
+  change. The build matrix exists once, in the reusable workflow `build.yml` (`workflow_call`), which the other
+  workflows call. Rules: write permissions only at job level and only in the job that needs them (never in
+  `build.yml`); every checkout uses `persist-credentials: false`; every job has `timeout-minutes`; packages are pushed
+  only by a separate job after the whole matrix, with `nugetpush --exclusive`; `concurrency` belongs in the calling
+  workflow, not in `build.yml`.
 - `CreativeCoders.ShadeKit.Core` holds all logic. Services return an `Envelope<T>` (`Output/`) and do not throw for
   domain errors. The CLI either serializes the envelope with `ShadeKitJson` (`--json`: exactly one envelope on stdout,
   nothing else) or renders it as text with Spectre.Console. Error and warning codes (kebab-case) are in
@@ -85,10 +104,11 @@ never commits, pushes, or creates branches).
     are `AskUserQuestion` for questions, the Agent tool for subagents, and the call form `/<name>`.
   - Unwritten parts are marked `TODO:` inline. Open design questions belong in concept §9, not only in a skill.
 - Keep in sync with the CLI and the templates:
-  - Of the CLI commands the skills call, `version` is still planned. `feature …`, `status`, `step done`,
-    `plan approve`, and `phase enter` are implemented, but the CLI calls tables of the skills stay as they are until
-    the skills get their own spec (spec cli-phase-commands FR-72). When a planned command is implemented later, update
-    the CLI calls tables of all skills that use it.
+  - All CLI commands the skills call (`version`, `feature …`, `status`, `step done`, `plan approve`, `phase enter`)
+    are implemented, but the CLI calls tables of the skills stay as they are until the skills get their own spec
+    (spec cli-phase-commands FR-72). `version --json` reports contract `1` (spec cli-version-command); the expected
+    contract in the skills' start check is still `TODO:` (the version spec does not touch the skills). When a planned
+    command is implemented later, update the CLI calls tables of all skills that use it.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).
   - Template paths in skills must match `Core/Templates/Resources/`, which `init` copies to `.shadekit/templates/`.
@@ -112,10 +132,17 @@ never commits, pushes, or creates branches).
 ## Conventions
 
 - Central package management: versions go only in `Directory.Packages.props`, and `<PackageReference>` has no
-  version.
+  version. `build/` has its own `build/Directory.Packages.props`.
 - `.editorconfig` sets LF line endings and requires `new Foo()` over the target-typed `new()`. The rule is a warning,
   so it breaks the build.
-- Public and internal APIs carry Microsoft-style XML documentation comments.
-- GitVersion sets the version: a release is a `v<SemVer>` tag on `main`, and `feature/*` builds are prereleases.
+- Every dependency registered in DI (`ShadeKitApp.CreateHost()`) has an interface, is registered under it
+  (`AddSingleton<IFoo, Foo>()`), and is injected as that interface. BCL and library abstractions (`TimeProvider`,
+  `IFileSystem`, `IAnsiConsole`) count as interfaces. The interface carries the member docs, and the class member uses
+  `/// <inheritdoc />`. Tests may construct the concrete class.
+- Public and internal APIs carry Microsoft-style XML documentation comments. The compiler does not check them
+  (`GenerateDocumentationFile` is off), so a broken `cref` does not fail the build.
+- GitVersion sets the version (`GitVersion.yml`): `feature/*` builds are prereleases. A release is a `v<SemVer>` tag
+  on `main`; pushing it runs `.github/workflows/release.yml`. `GitVersion.Tool` in `build/Program.cs` and
+  `GitVersion.MsBuild` in `Directory.Packages.props` must have the same version (now 6.8.2).
 - A feature is specified in `docs/specs/<name>.md`, and its implementation report goes to
   `docs/implementation/<name>.md`.

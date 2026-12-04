@@ -10,14 +10,14 @@ namespace CreativeCoders.ShadeKit.Cli.Status;
 /// Implements <c>shade-kit status</c>, which shows the workflow state of the current feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="StatusService" /> for the current directory, changes nothing, and never reads input.
+/// The command runs <see cref="IStatusService" /> for the current directory, changes nothing, and never reads input.
 /// With <see cref="StatusOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
 /// <param name="statusService">The service that reads the workflow state.</param>
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["status"], Description = "Shows the workflow state of the current feature and the skills to call next.")]
-public sealed class StatusCommand(StatusService statusService, IJsonOutput jsonOutput, IAnsiConsole console)
+public sealed class StatusCommand(IStatusService statusService, IJsonOutput jsonOutput, IAnsiConsole console)
     : ICliCommand<StatusOptions>
 {
     /// <summary>

@@ -1,0 +1,70 @@
+name: build
+
+# Reusable build matrix for pull-request, integration, main, and release. It builds, tests, and smoke-tests on every
+# platform without any token. The calling workflow chooses the Cake targets and which artifacts are uploaded, and owns
+# the concurrency group (in a called workflow, github.workflow is the name of the caller).
+on:
+  workflow_call:
+    inputs:
+      targets:
+        description: 'Cake targets for every platform, for example "-t pack -t smoketest".'
+        required: true
+        type: string
+      upload-dist:
+        description: 'Upload the archives from .artifacts/dist/ as the artifact dist-<OS>.'
+        required: false
+        type: boolean
+        default: false
+      nuget-package-paths:
+        description: 'Newline-separated files of the Ubuntu build uploaded as the artifact nuget-package; empty uploads nothing.'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: 'Cache: ~/.nuget/packages'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.nuget/packages
+          key: ${{ runner.os }}-${{ hashFiles('**/global.json', '**/*.csproj', '**/Directory.Packages.props') }}
+      - name: 'Build with targets: ${{ inputs.targets }}'
+        run: ./build.cmd ${{ inputs.targets }}
+      - name: 'Publish: coverage_report'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-report-${{ runner.os }}
+          path: .tests/coverage-report
+      - name: 'Publish: dist packages'
+        if: inputs.upload-dist
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist-${{ runner.os }}
+          path: |
+            .artifacts/dist/*.tar.gz
+            .artifacts/dist/*.zip
+      - name: 'Publish: nuget package'
+        if: runner.os == 'Linux' && inputs.nuget-package-paths != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nuget-package
+          path: ${{ inputs.nuget-package-paths }}
