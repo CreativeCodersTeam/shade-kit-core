@@ -118,6 +118,9 @@ internal static class ShadeKitApp
         if (Console.IsOutputRedirected)
         {
             console.Profile.Width = RedirectedOutputWidth;
+            // Spectre.Console turns ANSI on in CI environments such as GitHub Actions even when standard output is
+            // redirected. Text output to a pipe or file stays plain text without escape sequences.
+            console.Profile.Capabilities.Ansi = false;
         }
 
         return console;

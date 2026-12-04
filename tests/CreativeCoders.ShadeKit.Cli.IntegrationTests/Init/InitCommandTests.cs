@@ -66,6 +66,25 @@ public class InitCommandTests
     }
 
     [Fact]
+    [Trait("Requirement", "FR-21")]
+    public async Task Init_TextRedirectedOnGitHubActions_PrintsNoAnsiEscapeSequences()
+    {
+        // Arrange
+        using var directory = TempDirectory.Create();
+        var startInfo = ShadeKitProcess.CreateStartInfo(directory.Path, "init");
+        startInfo.Environment["GITHUB_ACTIONS"] = "true";
+
+        // Act
+        var result = await ProcessRunner.RunAsync(startInfo);
+
+        // Assert
+        result.StandardOutput.Should()
+            .Be($"Error {ShadeKitCodes.NotAGitRepo}: '{directory.Path}' is not inside a git working tree.\n");
+        result.StandardError.Should().NotContain("\u001b");
+        result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
+    }
+
+    [Fact]
     [Trait("Requirement", "NFR-3")]
     public async Task Init_StdinClosed_CompletesWithoutWaitingForInput()
     {

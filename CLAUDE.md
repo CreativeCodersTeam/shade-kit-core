@@ -115,7 +115,7 @@ never commits, pushes, or creates branches).
     The checklist templates are `checks/definition-of-ready.md` and `checks/definition-of-done.md`.
   - When a skill or step is renamed, merged, or added, also update concept §3.2/§4, the workflow table in README.md,
     and the End and Used by lists of the other skills.
-- Format: English, UTF-8, LF (`.editorconfig`). The `.gitattributes` LF rule covers only the templates.
+- Format: English, UTF-8, LF (`.editorconfig`; `.gitattributes` enforces LF on checkout for every text file).
 
 ## Tests
 
