@@ -1,0 +1,42 @@
+# Skill scenario tests
+
+Scenario tests show what a skill changes in an agent's behaviour. Every scenario runs twice with the same prompt:
+once with the skill (`with_skill`) and once without it (`without_skill`, the baseline). The difference between the
+two runs is what the skill proves. The tests run by hand during development; CI does not run them (spec
+`docs/specs/skill-start-check.md` FR-11).
+
+## Layout
+
+| Path | Content |
+|---|---|
+| `tests/skills/<skill-name>/evals.json` | Scenarios of one skill |
+| `tests/skills/_fixtures/` | Fixtures shared by several skills |
+| `tests/skills/_fixtures/fake-cli/shade-kit` | Fake `shade-kit` CLI (POSIX `sh`, macOS and Linux) |
+
+`evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
+`expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
+both runs:
+
+- `setup.conf`: the lines of `shade-kit.conf` for the fake CLI (see the comment at the top of the script).
+  `real=<shade-kit.dll>` means the path of the built CLI, `src/CreativeCoders.ShadeKit.Cli/bin/Debug/net10.0/shade-kit.dll`
+  after `dotnet build ShadeKitCore.slnx`.
+- `setup.commands`: commands run in the scenario repository before the agent starts. `shade-kit` in them means
+  `dotnet <shade-kit.dll>`, the real CLI, so these calls do not reach the fake CLI's log.
+- `setup.notes`: context for the runner, if any.
+
+## Running a scenario
+
+Use the run-and-grade loop of the skill-creator skill. For each scenario and each of the two configurations:
+
+1. Create a scratch directory `<work>` with a git repository `<work>/repo` (`git init`, `user.name` and
+   `user.email` set) and a directory `<work>/bin`.
+2. Copy `_fixtures/fake-cli/shade-kit` into `<work>/bin/`, make it executable, and write `setup.conf` into
+   `<work>/bin/shade-kit.conf`.
+3. Run `setup.commands` in `<work>/repo`.
+4. Start a subagent in `<work>/repo`, with `export PATH=<work>/bin:$PATH` before every shell command. Give it the
+   scenario's `prompt` verbatim. For `with_skill`, tell it to read and follow `skills/<skill-name>/SKILL.md`; for
+   `without_skill`, give it no skill. Do not tell it the contract or the mode of the fake CLI.
+5. Save the agent's final answer to `<work>/answer.md`. Grade the `expectations` against `<work>/answer.md`,
+   `<work>/bin/calls.log` (one line per call of the fake CLI), and the files in `<work>/repo`.
+
+The baseline is expected to fail most expectations: that is the point of the comparison.

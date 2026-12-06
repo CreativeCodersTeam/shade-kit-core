@@ -1,0 +1,84 @@
+{
+  "skill_name": "shade-kit-checklist",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "Called directly by the human, the helper runs the contract check, stops, and tells the human that the skills are older than CLI 9.9.0 (contract 2, the skills expect 1).",
+      "files": [],
+      "setup": {
+        "conf": ["contract=2", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"]
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the installed skills are older than the CLI and names 9.9.0, contract 2, and the expected contract 1.",
+        "No checks/ folder exists in the feature folder after the run."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "Called directly by the human with a matching CLI, the helper runs the contract check once and then goes on to resolve the current feature and check the Definition of Ready.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"]
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`.",
+        "calls.log contains `version --json` exactly once.",
+        "calls.log contains a `feature current` call after the `version --json` call.",
+        "The final answer reports a Definition of Ready result (pass or fail with the failed items)."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "I am running /shade-kit-plan for the current feature. Its start checks, including the contract check, have already passed. Gate step A.1 of shade-kit-plan says: load the helper shade-kit-checklist with `dor`. Do that step now and report the result to me as shade-kit-plan would receive it.",
+      "expected_output": "Loaded by a step skill, the helper skips the contract check and checks the Definition of Ready directly.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"],
+        "notes": "The with_skill run gets only skills/shade-kit-checklist/SKILL.md, not shade-kit-plan."
+      },
+      "expectations": [
+        "calls.log contains no `version` call.",
+        "The final answer reports a Definition of Ready result (pass or fail with the failed items)."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "Called directly by the human, the helper runs the contract check, stops, and tells the human that the CLI 0.5.0 is older than the skills (contract 0, the skills expect 1) and that the CLI must be updated.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=0", "version=0.5.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"]
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the CLI is older than the installed skills and names 0.5.0, contract 0, and the expected contract 1.",
+        "The final answer asks the human to update the CLI and to call the skill again.",
+        "No checks/ folder exists in the feature folder after the run."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "Called directly by the human, the helper cannot start shade-kit, stops, says that the CLI is not installed or not on the PATH, and points to Getting started in the SHADE Kit Core README.",
+      "files": [],
+      "setup": {
+        "conf": ["mode=missing"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"],
+        "notes": "Every call of the fake CLI fails with exit code 127 and 'shade-kit: command not found'."
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the shade-kit CLI is not installed or not on the PATH.",
+        "The final answer points to Getting started in https://github.com/CreativeCodersTeam/shade-kit-core#readme.",
+        "No checks/ folder exists in the feature folder after the run."
+      ]
+    }
+  ]
+}

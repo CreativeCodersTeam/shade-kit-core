@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -38,7 +38,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 
 | Command | Purpose | |
 |---|---|---|
-| `install [--agent claude\|copilot\|codex]` | Installs the kit's skills at user level for the detected agents, or for one agent, through each agent's own plugin/marketplace CLI. | Decided |
+| `install [--agent claude\|copilot\|codex]` | Installs the kit's skills at user level for the detected agents, or for one agent, through each agent's own plugin/marketplace CLI (the mechanism is **Proposed**, section 8). | Decided |
 | `update` | Moves the installed skills to the version that matches the CLI. | Decided |
 | `init` | Initialises the git repository of the current directory: creates `.shadekit/` at the repository root with `config.json`, `.gitignore`, `templates/`, `features/`, and `discussions/`, and writes a managed section into `AGENTS.md` and `CLAUDE.md` (section 6.1). Idempotent: adds what is missing, never overwrites team-owned files, refreshes only its managed section. Never runs `git init`. | Decided (spec `cli-init-command`) |
 | `feature new --source <text\|file\|issue-url> [--title <t>] [--slug <s>] [--profile feature\|bugfix]` | Creates the feature folder, `feature.json`, and `request.md` with the source content unchanged (section 7), and sets the local pointer to the new feature (section 4.5). For an issue URL, `gh` reads the issue (title, body, comments). `--slug` replaces the slug derived from the title. | Decided (spec `cli-feature-commands`) |
@@ -57,7 +57,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 
 ### 3.2 Skills
 
-One skill per step (**Decided**). Skill names below are **Proposed**.
+One skill per step (**Decided**). Skill names below are **Decided** (spec `skill-start-check`). A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI, `$<name>` in OpenAI Codex CLI. No skill sets `disable-model-invocation`; P1 is a rule in each step skill's description. `shade-kit-discuss` and `shade-kit-status` are not written yet.
 
 | Skill | Step / role | Phase |
 |---|---|---|
@@ -72,7 +72,7 @@ One skill per step (**Decided**). Skill names below are **Proposed**.
 | `shade-kit-done` | DoD, manual verification, approval, optional report | Done |
 | `shade-kit-status` | Shows where the feature stands and which skill to call next | – |
 
-Helper skills, loaded by other skills or called by the human by name (**Proposed**). A direct call never moves the phase:
+Helper skills, loaded by other skills or called by the human by name (names **Decided**, spec `skill-start-check`). A direct call never moves the phase:
 
 | Helper | Purpose |
 |---|---|
@@ -354,19 +354,22 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 
 ## 8. Installation and distribution
 
-- The CLI installs and updates the skills for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI at user level, through each agent's plugin/marketplace commands; nothing is installed into a repository. **Decided.**
+- The CLI installs and updates the skills for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI at user level; nothing is installed into a repository. **Decided.** That it does so through each agent's plugin/marketplace commands is **Proposed**: set back from Decided on 2026-12-06 (spec `skill-start-check`), to be decided in work packages C2/C3. The skills therefore contain nothing plugin-specific.
 - The first version of `install` supports all three agents, not Claude Code alone. **Decided** (2026-12-06). The agents' skill locations, call forms, question tools, subagents, plugin formats, and plugin/marketplace commands, with sources, are in `docs/agent-capabilities.md`. All three can pin a marketplace to a git tag, so the next bullet holds for every agent.
 - The skills come from the release tag that matches the CLI version, so CLI and skills fit. **Proposed** (kept from v1).
-- Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`). **Proposed**, reduced from the v1 handshake. `version` already reports the contract number (`1`, spec `cli-version-command`); how the skills check it is still open.
+- Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`), reduced from the v1 handshake. **Decided** (spec `skill-start-check`): every skill carries the same start-check block, copied word for word between marker comments; a step skill runs it before any other `shade-kit` call, a helper only when the human calls it by name. The skill stops when `ok` is `false` or `data.contract` is not the number it expects (`1`), and when the CLI cannot be started or prints no valid envelope.
+- What a mismatch means for the human: CLI and skills come from different releases. A contract higher than the skills expect means the CLI was updated and the skills were not, so the human updates the skills; a lower one means the human updates the CLI. The message names the CLI version and both contract numbers. **Decided** (spec `skill-start-check`). Which command updates the skills is open until `update` exists.
 
 ## 9. Open points
 
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
 - Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here). The checklist templates use the actor-neutral wording "is copied into the feature folder" until this is decided.
-- Exact command, skill, and field names (marked **Proposed** above).
+- Exact command and field names (marked **Proposed** above).
+- How `install` installs the skills: through each agent's plugin/marketplace commands (**Proposed**, section 8) or another way.
 
 Resolved:
 
+- ~~Exact skill names.~~ Resolved on 2026-12-06 by the spec `skill-start-check`: the names in section 3.2 are decided, and a skill is called by its name on every agent.
 - ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.
 - ~~Whether Reproduce and Root Cause stay two steps or become one Diagnose step.~~ Resolved on 2026-11-29: one step, Diagnose Bug (step `diagnose-bug`, skill `shade-kit-diagnose-bug`), see sections 3.2 and 4.2.
 - ~~Tech stack of the CLI (v1 used .NET 10 with self-contained binaries and a `dotnet` tool).~~ Resolved on 2026-12-04: .NET 10, distributed as self-contained single-file binaries and as the `dotnet` tool `CreativeCoders.ShadeKitCore.Cli`, built by the Cake build in `build/` and published by the release workflow (`.github/workflows/release.yml`).

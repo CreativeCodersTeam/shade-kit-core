@@ -38,7 +38,9 @@ What exists, checked against the repository on 2026-12-06:
 - **Approval TODOs are already answered.** The TODO "how the approval is passed to the CLI" in `shade-kit-plan`
   and `shade-kit-done` is answered by `cli-phase-commands` FR-44: the call `phase enter implement|done` itself is
   the record of the human's approval (P3). `plan approve` records the plan approval.
-- **Skills are not tested by the build.** No test reads `skills/`. Every skill PR needs a manual walk-through
+- **Skills are tested by the build only for their shape.** Since A1, unit tests read `skills/` and check the names, the
+  shared start-check block, and the call forms (spec `skill-start-check`). Scenario tests in `tests/skills/` run by
+  hand. Every skill PR still needs a manual walk-through
   against a scratch repository (`shade-kit init`, `feature new`, then the skill) and a manual reference check
   (template paths, step IDs, CLI calls, End and Used by lists).
 - **Keep in sync** on every rename, merge, or new skill: concept §3.2/§4, the workflow table in README.md, the
@@ -69,6 +71,9 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### A1 – Final skill names and shared start check
 
+- **Status:** done 2026-12-06. Spec `docs/specs/skill-start-check.md`, report
+  `docs/implementation/skill-start-check.md`. Names decided; no plugin name, no `disable-model-invocation` (P1 stays
+  a text rule); start-check block in all 11 skills; scenario tests for `shade-kit-new` and `shade-kit-checklist`.
 - **Goal:** remove the two TODOs that every step skill carries, and freeze the names before anything is
   distributed (renaming an installed skill later needs a migration).
 - **Scope:**

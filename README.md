@@ -44,6 +44,10 @@ Each feature has one of two profiles. The steps and the skills that run them:
 | Implement | `/shade-kit-plan` (plan approval) → `/shade-kit-implement` | same; the regression test comes first                            |
 | Done      | `/shade-kit-done`                                         | `/shade-kit-done`                                                 |
 
+A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI (the form in the table), `$<name>` in
+OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with `shade-kit version --json` that the CLI
+implements the contract the skill expects, and stops with a message that says whether to update the CLI or the skills.
+
 The steps write their artifacts (`spec.md`, `plan.md`, `review.md`, `verification.md`, …) into the feature folder
 under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
 
@@ -383,7 +387,8 @@ like `init`:
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
 | `skills/`                         | Agent skills, one per step, plus helper skills (skeletons)        |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
-| `tests/skills/<skill-name>/`      | Tests of a skill: a baseline test without the skill and tests with the skill |
+| `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
+| `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
 | `docs/`                           | Concept, specifications, and implementation reports               |
 | `build/`                          | Cake Frosting build project, started by `build.sh`, `build.cmd`, or `build.ps1` |
 | `.github/workflows/`              | GitHub Actions workflows for pull requests, branches, and releases |
@@ -398,7 +403,9 @@ dotnet test
 - The build treats warnings as errors, including the .NET analyzers and SonarAnalyzer.
 - Package versions are managed centrally in `Directory.Packages.props`.
 - The tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that runs the
-  scenario without the skill, and tests that run it with the skill.
+  scenario without the skill, and tests that run it with the skill. They run by hand, not in CI; see
+  `tests/skills/README.md`. The unit tests check that every skill carries the same start-check block as
+  `docs/specs/skill-start-check.md`.
 - GitVersion computes versions from the git history. A release is a `v<SemVer>` tag on `main`, and builds from
   `feature/*` branches are prereleases.
 
