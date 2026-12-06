@@ -355,6 +355,7 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 ## 8. Installation and distribution
 
 - The CLI installs and updates the skills for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI at user level, through each agent's plugin/marketplace commands; nothing is installed into a repository. **Decided.**
+- The first version of `install` supports all three agents, not Claude Code alone. **Decided** (2026-12-06). The agents' skill locations, call forms, question tools, subagents, plugin formats, and plugin/marketplace commands, with sources, are in `docs/agent-capabilities.md`. All three can pin a marketplace to a git tag, so the next bullet holds for every agent.
 - The skills come from the release tag that matches the CLI version, so CLI and skills fit. **Proposed** (kept from v1).
 - Skills check once at their start that the CLI supports the contract they are written for (`shade-kit version --json`). **Proposed**, reduced from the v1 handshake. `version` already reports the contract number (`1`, spec `cli-version-command`); how the skills check it is still open.
 
