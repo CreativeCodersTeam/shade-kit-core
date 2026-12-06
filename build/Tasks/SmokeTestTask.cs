@@ -1,5 +1,5 @@
+using System.Diagnostics;
 using System.Text.Json;
-using Cake.Common;
 using Cake.Common.Build;
 using Cake.Common.Diagnostics;
 using Cake.Core.IO;
@@ -23,7 +23,7 @@ namespace Build.Tasks;
 [IsDependentOn(typeof(PublishTask))]
 public class SmokeTestTask : FrostingTaskBase<BuildContext>
 {
-    // How long the binary may run; Cake kills a process that is still running after this time.
+    // How long the binary may run; a process that is still running after this time is killed.
     private static readonly TimeSpan ProcessTimeout = TimeSpan.FromMinutes(1);
 
     /// <summary>
@@ -36,7 +36,7 @@ public class SmokeTestTask : FrostingTaskBase<BuildContext>
     /// binary exited with a non-zero code, its output is not a JSON envelope with <c>data.version</c>, or it reports a
     /// version other than the build version.
     /// </exception>
-    protected override Task RunAsyncCore(BuildContext context)
+    protected override async Task RunAsyncCore(BuildContext context)
     {
         var runtime = TargetRuntimes.Host;
 
@@ -51,7 +51,7 @@ public class SmokeTestTask : FrostingTaskBase<BuildContext>
             }
 
             context.Warning($"Skip smoke test: {message}");
-            return Task.CompletedTask;
+            return;
         }
 
         var executable = context.GetPublishDir(runtime)
@@ -59,9 +59,8 @@ public class SmokeTestTask : FrostingTaskBase<BuildContext>
 
         context.Information($"Smoke test: {executable.FullPath} version --json");
 
-        var exitCode = RunBinary(context, executable, out var standardOutput);
+        var (exitCode, output) = await RunBinaryAsync(executable).ConfigureAwait(false);
 
-        var output = string.Join(Environment.NewLine, standardOutput);
         context.Information(output);
 
         if (exitCode != 0)
@@ -79,33 +78,48 @@ public class SmokeTestTask : FrostingTaskBase<BuildContext>
         }
 
         context.Information($"Smoke test passed: version {reportedVersion}");
-
-        return Task.CompletedTask;
     }
 
     /// <summary>
     /// Runs <c>version --json</c> with the specified binary and waits at most one minute for it to exit.
     /// </summary>
-    /// <param name="context">The build context that starts the process.</param>
+    /// <remarks>
+    /// The process is started directly instead of through Cake's <c>StartProcess</c>: with a timeout, Cake waits with
+    /// <see cref="Process.WaitForExit(int)" />, which does not wait until the redirected output is read, and then
+    /// returns the lines read so far. A short-lived binary can exit before its output was read, so Cake reports empty
+    /// output. Here standard output is read to its end before the exit code is taken.
+    /// </remarks>
     /// <param name="executable">The path of the published binary.</param>
-    /// <param name="standardOutput">When this method returns, contains the lines the binary wrote to standard output.</param>
-    /// <returns>The exit code of the binary.</returns>
-    /// <exception cref="InvalidOperationException">The binary did not exit within one minute.</exception>
-    private static int RunBinary(BuildContext context, FilePath executable, out IEnumerable<string> standardOutput)
+    /// <returns>
+    /// A task that represents the asynchronous operation. The task result contains the exit code of the binary and
+    /// everything it wrote to standard output.
+    /// </returns>
+    /// <exception cref="InvalidOperationException">
+    /// The binary cannot be started or did not exit within one minute.
+    /// </exception>
+    private static async Task<(int ExitCode, string StandardOutput)> RunBinaryAsync(FilePath executable)
     {
-        var settings = new ProcessSettings
+        var startInfo = new ProcessStartInfo(executable.FullPath, "version --json")
         {
-            Arguments = "version --json",
             RedirectStandardOutput = true,
-            Timeout = (int)ProcessTimeout.TotalMilliseconds
+            UseShellExecute = false
         };
+
+        using var process = Process.Start(startInfo)
+                            ?? throw new InvalidOperationException($"Smoke test failed: '{executable}' could not be started");
+        using var timeout = new CancellationTokenSource(ProcessTimeout);
 
         try
         {
-            return context.StartProcess(executable, settings, out standardOutput);
+            var standardOutput = await process.StandardOutput.ReadToEndAsync(timeout.Token).ConfigureAwait(false);
+            await process.WaitForExitAsync(timeout.Token).ConfigureAwait(false);
+
+            return (process.ExitCode, standardOutput);
         }
-        catch (TimeoutException exception)
+        catch (OperationCanceledException exception) when (timeout.IsCancellationRequested)
         {
+            process.Kill(entireProcessTree: true);
+
             throw new InvalidOperationException(
                 $"Smoke test failed: '{executable}' did not exit within {ProcessTimeout.TotalSeconds:0} seconds and timed out",
                 exception);

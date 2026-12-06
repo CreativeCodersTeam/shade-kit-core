@@ -60,8 +60,9 @@ public class InitCommandTests
         var result = await ShadeKitProcess.RunAsync(directory.Path, "init");
 
         // Assert
-        result.StandardOutput.Should()
-            .Be($"Error {ShadeKitCodes.NotAGitRepo}: '{directory.Path}' is not inside a git working tree.\n");
+        result.StandardOutput.Should().Be(
+            $"Error {ShadeKitCodes.NotAGitRepo}: '{directory.Path}' is not inside a git working tree."
+            + Environment.NewLine);
         result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
     }
 
@@ -78,8 +79,9 @@ public class InitCommandTests
         var result = await ProcessRunner.RunAsync(startInfo);
 
         // Assert
-        result.StandardOutput.Should()
-            .Be($"Error {ShadeKitCodes.NotAGitRepo}: '{directory.Path}' is not inside a git working tree.\n");
+        result.StandardOutput.Should().Be(
+            $"Error {ShadeKitCodes.NotAGitRepo}: '{directory.Path}' is not inside a git working tree."
+            + Environment.NewLine);
         result.StandardError.Should().NotContain("\u001b");
         result.ExitCode.Should().Be(ShadeKitExitCodes.Failure);
     }
