@@ -115,7 +115,8 @@ never commits, pushes, or creates branches).
     The checklist templates are `checks/definition-of-ready.md` and `checks/definition-of-done.md`.
   - When a skill or step is renamed, merged, or added, also update concept §3.2/§4, the workflow table in README.md,
     and the End and Used by lists of the other skills.
-- Format: English, UTF-8, LF (`.editorconfig`; `.gitattributes` enforces LF on checkout for every text file).
+- Format: English, UTF-8, LF (`.editorconfig`; `.gitattributes` enforces LF on checkout for every text file; see
+  Cross-platform).
 
 ## Tests
 
@@ -128,6 +129,38 @@ never commits, pushes, or creates branches).
 - Integration tests run real git in temporary directories. `TempDirectory` sets `GIT_CEILING_DIRECTORIES`. To check
   what `init` does to files, use `InProcessInit`. Use `ShadeKitProcess`, which runs the built `shade-kit.dll` as a
   child process, only for the CLI contract: exit codes, stdout, and usage errors.
+
+## Cross-platform (Linux, macOS, Windows)
+
+CI builds and tests on Linux, macOS, and Windows (`build.yml`); a local run covers only one of them. These rules come
+from CI failures that only one platform showed.
+
+- Line endings:
+  - The repository is LF everywhere: `.editorconfig` (`end_of_line = lf`) and `.gitattributes` (`* text=auto eol=lf`),
+    so a Windows checkout with `core.autocrlf=true` stays LF. Add no CRLF rule: `build.cmd` is a bash/cmd polyglot
+    that CI runs with bash on Linux and macOS, so it must stay LF.
+  - C# raw string literals (`"""…"""`) take their line breaks from the source file. They are LF only because the
+    checkout is LF.
+  - Files the CLI writes use LF on every platform (cli-init-command NFR-4); text written into an existing AGENTS.md or
+    CLAUDE.md follows that file's line ending (FR-27). The `--json` envelope on stdout ends with `\n` everywhere.
+  - Console text output (Spectre.Console, `TextWriter.WriteLine` in `UsageErrorBoundary`) ends lines with
+    `Environment.NewLine`, so `\r\n` on Windows. Tests compare text output with `Environment.NewLine`, and JSON output
+    and written files with `\n`.
+- Case sensitivity: Linux is case-sensitive; Windows and macOS (default APFS volume) are not. `MockFileSystem` is
+  case-sensitive on Linux and macOS (every platform with `/` as separator) and case-insensitive on Windows. Test data
+  never contains two paths that differ only in case; to test ordinal sorting, use names like `C` and `a`
+  (`RepositoryFilesTests`).
+- Paths:
+  - Git prints paths with `/` on Windows (`git rev-parse --show-toplevel` → `C:/repo`). Normalize every path read
+    from git output with `Path.GetFullPath` before returning or comparing it (`GitCliClient.GetWorkingTreeRootAsync`).
+    Messages and the JSON envelope carry native paths (`C:\…` on Windows).
+  - Cake `FilePath` / `DirectoryPath.FullPath` always uses `/`, also on Windows. Convert with `Path.GetFullPath`
+    before comparing it with a .NET path.
+  - Unit tests build rooted paths with `MockUnixSupport.Path(@"C:\repo")` (`/repo` on Linux and macOS), never with a
+    hard-coded drive or separator.
+  - Integration tests take temporary paths from `TempDirectory`: it resolves symbolic links (`/var` →
+    `/private/var` on macOS), so expected paths match what git and the CLI report, and it clears read-only
+    attributes (git object files) before deleting, which Windows needs.
 
 ## Conventions
 
