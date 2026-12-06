@@ -39,7 +39,7 @@ internal static class FeatureTextRenderer
     /// </exception>
     public static void Render(Envelope<FeatureNewData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderNew);
+        EnvelopeTextRenderer.Render(envelope, console, RenderNew);
     }
 
     /// <summary>
@@ -56,7 +56,7 @@ internal static class FeatureTextRenderer
     /// </exception>
     public static void Render(Envelope<FeatureCurrentData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderCurrent);
+        EnvelopeTextRenderer.Render(envelope, console, RenderCurrent);
     }
 
     /// <summary>
@@ -72,7 +72,7 @@ internal static class FeatureTextRenderer
     /// </exception>
     public static void Render(Envelope<FeatureSetData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderSet);
+        EnvelopeTextRenderer.Render(envelope, console, RenderSet);
     }
 
     /// <summary>
@@ -90,7 +90,7 @@ internal static class FeatureTextRenderer
     /// </exception>
     public static void Render(Envelope<FeatureListData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderList);
+        EnvelopeTextRenderer.Render(envelope, console, RenderList);
     }
 
     /// <summary>
@@ -108,22 +108,7 @@ internal static class FeatureTextRenderer
     /// </exception>
     public static void Render(Envelope<FeatureShowData> envelope, IAnsiConsole console)
     {
-        Render(envelope, console, RenderShow);
-    }
-
-    private static void Render<TData>(Envelope<TData> envelope, IAnsiConsole console,
-        Action<TData, IAnsiConsole> renderData)
-        where TData : class
-    {
-        ArgumentNullException.ThrowIfNull(envelope);
-        ArgumentNullException.ThrowIfNull(console);
-
-        if (envelope.Data is not null)
-        {
-            renderData(envelope.Data, console);
-        }
-
-        EnvelopeTextRenderer.RenderMessages(envelope.Warnings, envelope.Error, console);
+        EnvelopeTextRenderer.Render(envelope, console, RenderShow);
     }
 
     private static void RenderNew(FeatureNewData data, IAnsiConsole console)

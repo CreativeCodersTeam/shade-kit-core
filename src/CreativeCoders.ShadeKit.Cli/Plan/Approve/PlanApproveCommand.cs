@@ -11,7 +11,7 @@ namespace CreativeCoders.ShadeKit.Cli.Plan.Approve;
 /// feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="WorkflowService.ApprovePlanAsync" /> for the current directory and never reads input.
+/// The command runs <see cref="IWorkflowService.ApprovePlanAsync" /> for the current directory and never reads input.
 /// With <see cref="PlanApproveOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as
 /// text.
 /// </remarks>
@@ -20,7 +20,7 @@ namespace CreativeCoders.ShadeKit.Cli.Plan.Approve;
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["plan", "approve"],
     Description = "Records the approval of the development plan of the current feature.")]
-public sealed class PlanApproveCommand(WorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
+public sealed class PlanApproveCommand(IWorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
     : ICliCommand<PlanApproveOptions>
 {
     /// <summary>

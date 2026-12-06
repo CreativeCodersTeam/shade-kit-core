@@ -26,15 +26,7 @@ internal static class InitTextRenderer
     /// </exception>
     public static void Render(Envelope<InitData> envelope, IAnsiConsole console)
     {
-        ArgumentNullException.ThrowIfNull(envelope);
-        ArgumentNullException.ThrowIfNull(console);
-
-        if (envelope.Data is not null)
-        {
-            RenderData(envelope.Data, console);
-        }
-
-        EnvelopeTextRenderer.RenderMessages(envelope.Warnings, envelope.Error, console);
+        EnvelopeTextRenderer.Render(envelope, console, RenderData);
     }
 
     private static void RenderData(InitData data, IAnsiConsole console)

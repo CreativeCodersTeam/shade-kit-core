@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Set;
 /// Implements <c>shade-kit feature set</c>, which makes a feature the current feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureCurrentService.SetAsync" /> for the current directory and never reads input.
+/// The command runs <see cref="IFeatureCurrentService.SetAsync" /> for the current directory and never reads input.
 /// With <see cref="FeatureSetOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as
 /// text.
 /// </remarks>
@@ -19,7 +19,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Set;
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["feature", "set"], Description = "Makes a feature the current feature.")]
 public sealed class FeatureSetCommand(
-    FeatureCurrentService featureCurrentService,
+    IFeatureCurrentService featureCurrentService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
     : ICliCommand<FeatureSetOptions>

@@ -25,7 +25,7 @@ internal static class InProcessInit
     {
         var service = new InitService(new GitCliClient(), new FileSystem(), new EmbeddedTemplateSource());
 
-        return service.InitializeAsync(new InitRequest(startDirectory, ShadeKitApp.CliInformationalVersion),
+        return service.InitializeAsync(new InitRequest(startDirectory, ShadeKitApp.CliVersion),
             TestContext.Current.CancellationToken);
     }
 }

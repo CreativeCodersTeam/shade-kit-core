@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Step.Done;
 /// Implements <c>shade-kit step done</c>, which records a completed workflow step of the current feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="WorkflowService.StepDoneAsync" /> for the current directory and never reads input. It
+/// The command runs <see cref="IWorkflowService.StepDoneAsync" /> for the current directory and never reads input. It
 /// passes the step on unchanged, so the service decides whether it is valid. With <see cref="StepDoneOptions.Json" />
 /// it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
@@ -18,7 +18,7 @@ namespace CreativeCoders.ShadeKit.Cli.Step.Done;
 /// <param name="jsonOutput">The channel for the JSON envelope.</param>
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["step", "done"], Description = "Records a completed workflow step of the current feature.")]
-public sealed class StepDoneCommand(WorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
+public sealed class StepDoneCommand(IWorkflowService workflowService, IJsonOutput jsonOutput, IAnsiConsole console)
     : ICliCommand<StepDoneOptions>
 {
     /// <summary>

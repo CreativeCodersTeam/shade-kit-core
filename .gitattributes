@@ -1,1 +1,4 @@
+# LF everywhere (as in .editorconfig), also on Windows checkouts with core.autocrlf=true. Tests compare written files
+# with raw string literals, whose line endings come from the checked-out source file.
+* text=auto eol=lf
 src/CreativeCoders.ShadeKit.Core/Templates/Resources/** text eol=lf

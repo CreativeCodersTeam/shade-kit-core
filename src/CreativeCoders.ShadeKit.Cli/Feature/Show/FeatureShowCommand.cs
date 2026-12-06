@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Show;
 /// Implements <c>shade-kit feature show</c>, which shows a feature or the current feature.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="FeatureShowService" /> for the current directory and never reads input. With
+/// The command runs <see cref="IFeatureShowService" /> for the current directory and never reads input. With
 /// <see cref="FeatureShowOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
 /// <param name="featureShowService">The service that reads the feature.</param>
@@ -18,7 +18,7 @@ namespace CreativeCoders.ShadeKit.Cli.Feature.Show;
 /// <param name="console">The console for the text result.</param>
 [CliCommand(["feature", "show"], Description = "Shows a feature, or the current feature if no ID is given.")]
 public sealed class FeatureShowCommand(
-    FeatureShowService featureShowService,
+    IFeatureShowService featureShowService,
     IJsonOutput jsonOutput,
     IAnsiConsole console)
     : ICliCommand<FeatureShowOptions>

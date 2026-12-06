@@ -32,9 +32,11 @@ public class RepositoryFilesTests
     public void ListDirectories_Directory_ReturnsSubdirectoryNamesSortedOrdinal()
     {
         // Arrange
+        // MockFileSystem is case-insensitive on Windows, so no two names may differ only in case. Ordinal sorting puts
+        // "C" before "a" and "b"; a culture-aware sort would put it last.
         var fileSystem = new MockFileSystem();
         fileSystem.AddDirectory(FullPath("features/b"));
-        fileSystem.AddDirectory(FullPath("features/B"));
+        fileSystem.AddDirectory(FullPath("features/C"));
         fileSystem.AddDirectory(FullPath("features/.hidden"));
         fileSystem.AddFile(FullPath("features/a/nested/file.md"), new MockFileData("x"));
         fileSystem.AddFile(FullPath("features/current-feature.json"), new MockFileData("{}"));
@@ -44,7 +46,7 @@ public class RepositoryFilesTests
         var names = sut.ListDirectories("features");
 
         // Assert
-        names.Should().Equal(".hidden", "B", "a", "b");
+        names.Should().Equal(".hidden", "C", "a", "b");
     }
 
     [Fact]

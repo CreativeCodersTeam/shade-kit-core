@@ -206,12 +206,12 @@ public class FeatureCommandTests
         // Assert
         domainError.ExitCode.Should().Be(ShadeKitExitCodes.Failure, domainError.StandardOutput);
         domainError.StandardOutput.Should().StartWith($"Error {ShadeKitCodes.FeatureNotFound}: ")
-            .And.EndWith("\n").And.NotContain("{");
+            .And.EndWith(Environment.NewLine).And.NotContain("{");
         domainError.StandardOutput.TrimEnd('\n').Should().NotContain("\n");
         domainError.StandardError.Should().BeEmpty();
         usageError.ExitCode.Should().Be(ShadeKitExitCodes.Usage, usageError.StandardOutput);
         usageError.StandardOutput.Should().BeEmpty();
-        usageError.StandardError.Should().Be("Usage error: Required argument missing: Id\n");
+        usageError.StandardError.Should().Be($"Usage error: Required argument missing: Id{Environment.NewLine}");
     }
 
     [Theory]

@@ -10,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Cli.Init;
 /// Implements <c>shade-kit init</c>, which sets up the SHADE Kit structure in the current git repository.
 /// </summary>
 /// <remarks>
-/// The command runs <see cref="InitService" /> for the current directory and never reads input. With
+/// The command runs <see cref="IInitService" /> for the current directory and never reads input. With
 /// <see cref="InitOptions.Json" /> it writes only the JSON envelope; otherwise it writes the result as text.
 /// </remarks>
 /// <param name="initService">The service that runs <c>init</c>.</param>
@@ -18,7 +18,11 @@ namespace CreativeCoders.ShadeKit.Cli.Init;
 /// <param name="console">The console for the text result.</param>
 /// <param name="cliInfo">The information about the running CLI.</param>
 [CliCommand(["init"], Description = "Sets up the SHADE Kit structure in the current git repository.")]
-public sealed class InitCommand(InitService initService, IJsonOutput jsonOutput, IAnsiConsole console, CliInfo cliInfo)
+public sealed class InitCommand(
+    IInitService initService,
+    IJsonOutput jsonOutput,
+    IAnsiConsole console,
+    ICliInfo cliInfo)
     : ICliCommand<InitOptions>
 {
     /// <summary>
@@ -35,7 +39,7 @@ public sealed class InitCommand(InitService initService, IJsonOutput jsonOutput,
     {
         ArgumentNullException.ThrowIfNull(options);
 
-        var request = new InitRequest(Environment.CurrentDirectory, cliInfo.InformationalVersion);
+        var request = new InitRequest(Environment.CurrentDirectory, cliInfo.Version);
         var envelope = await initService.InitializeAsync(request).ConfigureAwait(false);
 
         if (options.Json)

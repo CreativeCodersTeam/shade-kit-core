@@ -6,9 +6,10 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
 
 > [!WARNING]
-> SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`, and
-> [workflow commands](#shade-kit-workflow-commands) work today. The agent skills are still skeletons, and the other
-> commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
+> SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
+> [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
+> agent skills are still skeletons, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats
+> may change.
 
 ## Overview
 
@@ -51,7 +52,21 @@ under `.shadekit/features/<feature-id>/`. These files are committed together wit
 **Prerequisites:** [.NET SDK 10](https://dotnet.microsoft.com/download) and `git`.
 
 > [!NOTE]
-> There is no packaged release yet, so the CLI has to be built from source.
+> Releases are published as the .NET tool `CreativeCoders.ShadeKitCore.Cli` on nuget.org and as self-contained
+> single-file binaries on [GitHub releases](https://github.com/CreativeCodersTeam/shade-kit-core/releases), starting
+> with the first `v<SemVer>` release tag. No release has been tagged yet, so for now build the CLI from source as
+> shown below.
+
+Once a release is out, install the tool, which provides the `shade-kit` command:
+
+```sh
+dotnet tool install --global CreativeCoders.ShadeKitCore.Cli
+```
+
+Or download `shade-kit-<rid>.tar.gz` (`shade-kit-<rid>.zip` on Windows) for `linux-x64`, `linux-arm64`, `osx-arm64`,
+`win-x64`, or `win-arm64` from the release and put the `shade-kit` binary on your `PATH`.
+
+To build from source:
 
 ```sh
 git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
@@ -320,6 +335,46 @@ The warning codes are `pointer-invalid` and `stale-pointer` (the pointer is brok
 `git-user-missing` (a writing command recorded `by` as `null`), and `plan-approval-reset` (a new plan reset the
 approval), in this order.
 
+## `shade-kit version`
+
+`version` shows the version of the CLI and the number of the CLI contract it implements. The CLI contract is the set
+of commands, options, JSON envelopes, codes, and exit codes that the skills rely on; its current number is `1`. The
+command works in any directory, also outside a git repository, and changes nothing:
+
+```text
+shade-kit version [--json]
+```
+
+```console
+$ shade-kit version
+shade-kit 1.2.0
+CLI contract 1
+```
+
+The version is SemVer without build metadata (`1.2.0-beta.1`, not `1.2.0-beta.1+abc123`). If the CLI assembly has no
+version before the build metadata, it reports `0.0.1`. With `--json`, the command writes exactly one envelope to standard output,
+like `init`:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "version": "1.2.0",
+    "contract": 1
+  },
+  "warnings": [],
+  "error": null
+}
+```
+
+| Exit code | Meaning                                                   | Error codes   |
+|-----------|-----------------------------------------------------------|---------------|
+| `0`       | Success                                                   | —             |
+| `2`       | Usage error, such as an unknown option or an argument     | `usage-error` |
+
+`version` has no domain error and never ends with exit code `1`. See the
+[specification](docs/specs/cli-version-command.md).
+
 ## Repository layout
 
 | Path                              | Contents                                                          |
@@ -329,6 +384,8 @@ approval), in this order.
 | `skills/`                         | Agent skills, one per step, plus helper skills (skeletons)        |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `docs/`                           | Concept, specifications, and implementation reports               |
+| `build/`                          | Cake Frosting build project, started by `build.sh`, `build.cmd`, or `build.ps1` |
+| `.github/workflows/`              | GitHub Actions workflows for pull requests, branches, and releases |
 
 ## Development
 
@@ -342,6 +399,49 @@ dotnet test
 - GitVersion computes versions from the git history. A release is a `v<SemVer>` tag on `main`, and builds from
   `feature/*` branches are prereleases.
 
+### Build
+
+The packaging build is a [Cake Frosting](https://cakebuild.net/docs/running-builds/runners/cake-frosting) project in
+`build/` based on `CreativeCoders.CakeBuild`. The bootstrappers build it and pass their arguments to Cake:
+
+```sh
+./build.sh -t pack                                # build, test, and pack the dotnet tool package
+./build.sh -t smoketest -t createdistpackages     # publish the binaries, run them, and archive them
+```
+
+On Windows, use `build.cmd` or `build.ps1` with the same arguments.
+
+| Target                | What it does                                                                                     |
+|-----------------------|--------------------------------------------------------------------------------------------------|
+| `build`               | Clean, restore, and build                                                                        |
+| `test`                | Run `build`, then the tests with code coverage                                                   |
+| `codecoverage`        | Run `test` and create the HTML coverage report                                                   |
+| `pack`                | Run `codecoverage` and create the dotnet tool package `CreativeCoders.ShadeKitCore.Cli`          |
+| `publish`             | Publish the self-contained single-file binary for each runtime of the host OS: `win-x64` and `win-arm64` on Windows, `osx-arm64` on macOS, `linux-x64` and `linux-arm64` otherwise; `--runtime=<rid>` overrides this |
+| `smoketest`           | Run `publish`, then `shade-kit version --json` with the binary for the host runtime, and check that `data.version` equals the SemVer version GitVersion computed for the build |
+| `createdistpackages`  | Archive each published binary as `shade-kit-<rid>.zip` (Windows) or `shade-kit-<rid>.tar.gz`; does not publish by itself |
+| `nugetpush`           | Push the tool package (CI only)                                                                  |
+| `creategithubrelease` | Create the GitHub release with the archives and the tool package (CI only)                       |
+
+| Output                         | Contents                                   |
+|--------------------------------|--------------------------------------------|
+| `.artifacts/nuget/`            | Tool package                               |
+| `.artifacts/published/<rid>/`  | Published binary per runtime               |
+| `.artifacts/dist/`             | Release archives                           |
+| `.tests/coverage-report/`      | HTML coverage report                       |
+
+GitVersion needs the full git history, so do not build from a shallow clone (in CI, `fetch-depth: 0`).
+
+### CI
+
+| Workflow       | Trigger                          | What it does                                                                                              |
+|----------------|----------------------------------|-----------------------------------------------------------------------------------------------------------|
+| `build`        | Called by the other workflows    | The build matrix on Ubuntu, Windows, and macOS, without a token; the caller chooses the Cake targets and which artifacts are uploaded |
+| `pull-request` | Pull request to `main`           | `pack` and `smoketest`; a new push to the pull request cancels the previous run                          |
+| `integration`  | Push to `feature/**`, manual run | Also `createdistpackages`; after all three builds pass, a separate `nuget-push` job (the only one with `packages: write`) pushes the Ubuntu tool package to GitHub Packages; a new push to the branch cancels the previous run |
+| `main`         | Push to `main`, manual run       | Same as `integration`, but a running build is never cancelled; a newer push waits                        |
+| `release`      | Tag `v<SemVer>` on `main`        | Checks the tag, builds, smoke-tests, and archives on all three systems, pushes the tool package to nuget.org (NuGet trusted publishing), then creates the GitHub release with the archives and the tool package |
+
 ## Documentation
 
 - [Concept: scope and workflow](docs/shade-kit-initial-concept.md)
@@ -349,6 +449,7 @@ dotnet test
 - [Implementation report: `shade-kit init`](docs/implementation/cli-init-command.md)
 - [Specification: `shade-kit feature`](docs/specs/cli-feature-commands.md)
 - [Specification: workflow commands](docs/specs/cli-phase-commands.md)
+- [Specification: `shade-kit version`](docs/specs/cli-version-command.md)
 
 ## Roadmap
 
@@ -359,6 +460,6 @@ dotnet test
 | `feature new` / `list` / `current` / `show` / `set` | Create features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
 | `status`                                        | Show the phase and the skills to call next (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |
-| `version`                                       | Show the CLI version and the contract the skills check   | Planned   |
+| `version`                                       | Show the CLI version and the contract the skills check (see [`shade-kit version`](#shade-kit-version)) | Available |
 
 The step skills in [`skills/`](skills/) are skeletons until the commands they depend on are in place.
