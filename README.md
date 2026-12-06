@@ -383,6 +383,7 @@ like `init`:
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
 | `skills/`                         | Agent skills, one per step, plus helper skills (skeletons)        |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
+| `tests/skills/<skill-name>/`      | Tests of a skill: a baseline test without the skill and tests with the skill |
 | `docs/`                           | Concept, specifications, and implementation reports               |
 | `build/`                          | Cake Frosting build project, started by `build.sh`, `build.cmd`, or `build.ps1` |
 | `.github/workflows/`              | GitHub Actions workflows for pull requests, branches, and releases |
@@ -396,6 +397,8 @@ dotnet test
 
 - The build treats warnings as errors, including the .NET analyzers and SonarAnalyzer.
 - Package versions are managed centrally in `Directory.Packages.props`.
+- The tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that runs the
+  scenario without the skill, and tests that run it with the skill.
 - GitVersion computes versions from the git history. A release is a `v<SemVer>` tag on `main`, and builds from
   `feature/*` branches are prereleases.
 

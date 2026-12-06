@@ -76,9 +76,12 @@ never commits, pushes, or creates branches).
 - Location: every SHADE Kit Core skill is `skills/<skill-name>/SKILL.md`. The directory name equals `name` in the
   frontmatter and starts with `shade-kit-`. There is one skill source for Claude Code, GitHub Copilot CLI, and OpenAI
   Codex CLI (P8). Do not create agent-specific copies (for example under `.claude/skills/`).
-- The skills are not part of `ShadeKitCore.slnx`. No build step or test reads them, so check references by hand.
+- The skills are not part of `ShadeKitCore.slnx`. No build step reads them, so check references by hand.
   `init` writes no skills into the target repository. The planned `install` / `update` commands install them at user
   level through each agent's plugin/marketplace CLI, from the release tag that matches the CLI version (concept §8).
+- Tests: the tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that
+  runs the scenario without the skill, and tests that run it with the skill. The baseline shows what the agent does
+  without the skill, so the tests with the skill prove the difference the skill makes.
 - Behavior source: `docs/shade-kit-initial-concept.md` §3.2 (skill list), §4 (steps, gates, CLI preconditions), §5
   (checklists), §6 (artifacts). The skeleton banner of each skill names its sections. The skill names are still
   marked Proposed there. Concept §3.2 also lists `shade-kit-discuss` and `shade-kit-status`, which do not exist yet.
