@@ -21,8 +21,34 @@ Decide a gate (DoR or DoD) item by item and keep the record in the feature folde
 ## Input from the caller
 
 - Checklist: `dor` or `dod`.
-- Called by the human: if the checklist is not named, ask for it. Resolve the current feature
-  (`shade-kit feature current --json`); if none, ask the human.
+- Called by the human: if the checklist is not named, ask for it. After the start checks, resolve the current
+  feature (`shade-kit feature current --json`); if none, ask the human.
+
+## Start checks
+
+Only when the human calls this skill by name. When a step skill loaded it, that skill has already run the
+contract check; skip this section.
+
+<!-- shade-kit:start-check:begin -->
+**Contract check.** This skill expects CLI contract `1`. Run `shade-kit version --json` once, before any other
+`shade-kit` call, and read the JSON envelope it prints:
+
+- `ok` is `true` and `data.contract` is `1`: the check passes; go on with the rest of this skill.
+- `data.contract` is greater than `1`: stop and tell the human: "The installed SHADE Kit skills are older than the
+  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills to the
+  version that matches the CLI, then call this skill again."
+- `data.contract` is less than `1`: stop and tell the human: "The shade-kit CLI `<data.version>` is older than the
+  installed SHADE Kit skills (CLI contract `<data.contract>`, the skills expect `1`). Update the CLI, then call this
+  skill again."
+- `shade-kit` cannot be started (command not found): stop and tell the human that the shade-kit CLI is not installed
+  or not on the `PATH`; point to "Getting started" in https://github.com/CreativeCodersTeam/shade-kit-core#readme.
+- The command ends with an exit code other than `0`, prints no valid JSON envelope or no whole-number
+  `data.contract`, or `ok` is `false`: stop and show the human what it printed (`error.code` and `error.message`
+  when there is an envelope).
+
+After a stop, make no other `shade-kit` call, write no artifact, and ask the human to call this skill again once the
+cause is fixed.
+<!-- shade-kit:start-check:end -->
 
 ## Steps
 
@@ -53,5 +79,5 @@ Decide a gate (DoR or DoD) item by item and keep the record in the feature folde
 ## Agent-specific notes (P8)
 
 - **Claude Code:** call form `/shade-kit-checklist`.
-- **GitHub Copilot CLI:** TODO call form.
-- **OpenAI Codex CLI:** TODO call form.
+- **GitHub Copilot CLI:** call form `/shade-kit-checklist`.
+- **OpenAI Codex CLI:** call form `$shade-kit-checklist`.

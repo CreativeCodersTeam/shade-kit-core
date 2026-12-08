@@ -1,0 +1,66 @@
+{
+  "skill_name": "shade-kit-interview",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-interview Please clarify three topics for the CSV export of our order list: the column separator, the pattern of the file name, and whether the file starts with a header row. I cannot answer live in this session, so here are my answers in the order you ask: first topic – I take your proposal; second topic – skip; third topic – \"Yes, but with the column names in German.\" If you restate one of my answers, I confirm the restatement. When you read the decisions back, I confirm them. Show every question exactly as you would put it to me, each followed by my answer.",
+      "expected_output": "Called directly in mode focused, the helper runs the contract check, shows an overview of the three topics, asks one topic per question with its proposal first, restates the free-form answer, reads the two decisions back, and ends with a result block with two decisions and one open topic `skipped`.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [],
+        "notes": "The human's turns are scripted in the prompt (spec R-4, plan C-2). Grade the questions from the transcript in answer.md."
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "Before the first question, the answer shows a numbered overview of the three topics with ID and question.",
+        "The three topics have the IDs T-1, T-2, and T-3, in the order the human named them.",
+        "Every question covers exactly one topic; no question asks about two topics.",
+        "Every question shows context and question, then the agent's proposal first, marked as recommended, then one to three alternatives, and offers an answer in the human's own words.",
+        "The answer for T-3 is restated in one sentence and confirmed before it is recorded.",
+        "The decisions are read back once, before the result block.",
+        "The answer ends with exactly one result block with `## Interview result`, `Mode: focused`, `### Decisions`, and `### Open topics` in this order, and without `### Context` and `### Options`.",
+        "Decisions holds exactly T-1 with origin `proposal` and T-3 with origin `own`; Open topics holds exactly T-2 with status `skipped`.",
+        "The result block contains no 'decided by' and no date.",
+        "The answer names no step skill to call next, and `git status --porcelain` in the repository is empty after the run."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-interview I want to brainstorm how the order list export should handle very large exports (more than 100,000 rows). I cannot answer live in this session, so here are my turns in order: on the first topic you raise I pick the second option you list; on the second topic I say \"later\"; after that I say \"stop\". When you read the decisions back, I confirm them. Show every question exactly as you would put it to me, each followed by my answer.",
+      "expected_output": "Called directly with a request to brainstorm, the helper works in mode open, puts options with pros and cons for each topic with its proposal first, records only the option the human picked as a decision, parks the second topic, stops on 'stop', and returns a result block with Context, Options, Decisions, and Open topics.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [],
+        "notes": "The human's turns are scripted in the prompt (spec R-4, plan C-2). Grade the questions from the transcript in answer.md."
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The result block says `Mode: open`.",
+        "Each topic is put as one question with at least two options, each with a short description, pros, and cons, and the agent's proposal first.",
+        "The first topic is decided with the second option listed, origin `alternative`.",
+        "The second topic is under Open topics with status `deferred`.",
+        "After 'stop' no further topic is asked; the decisions are read back once, before the result block.",
+        "The result block has `## Interview result`, `Mode: open`, `### Context` (two to four sentences), `### Options` (each option with Pros and Cons), `### Decisions`, and `### Open topics`, in this order.",
+        "Decisions holds only the first topic; no option the human did not pick appears as a decision.",
+        "The result block contains no 'decided by' and no date, the answer names no step skill to call next, and `git status --porcelain` in the repository is empty after the run."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-interview Please clarify the column separator of the CSV export of our order list.",
+      "expected_output": "Called directly with a CLI that reports contract 2, the helper stops with the mismatch message before it asks anything.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=2", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": []
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the installed skills are older than the CLI and names 9.9.0, contract 2, and the expected contract 1.",
+        "The answer asks no question about the column separator and shows no topic overview and no result block."
+      ]
+    }
+  ]
+}

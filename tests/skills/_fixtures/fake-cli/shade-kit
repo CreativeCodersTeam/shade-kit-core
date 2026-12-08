@@ -1,0 +1,66 @@
+#!/bin/sh
+# Fake shade-kit CLI for the skill scenario tests (see tests/skills/README.md).
+#
+# Copy this file into a scenario's bin/ directory, put that directory first on the PATH, and write the
+# configuration next to it in shade-kit.conf (key=value lines; the last value of a key wins):
+#   contract  CLI contract that `version` reports (default 1)
+#   version   CLI version that `version` reports (default 9.9.0)
+#   mode      `missing`: behave like a shell that cannot find the command (exit code 127)
+#             `error`: `version` prints an envelope with ok=false and ends with exit code 1
+#             `garbage`: `version` prints text that is not JSON and ends with exit code 0
+#   real      path to a built shade-kit.dll; every command other than `version` runs it with `dotnet`
+#   log       file that gets one line per call (default: calls.log next to this script)
+# Environment variables SHADE_KIT_FAKE_CONTRACT, _VERSION, _MODE, _REAL, and _LOG override the file.
+
+set -u
+
+script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+config_file="$script_dir/shade-kit.conf"
+
+config_value() {
+    if [ -f "$config_file" ]; then
+        sed -n "s/^$1=//p" "$config_file" | tail -n 1
+    fi
+}
+
+contract=${SHADE_KIT_FAKE_CONTRACT:-$(config_value contract)}
+contract=${contract:-1}
+version=${SHADE_KIT_FAKE_VERSION:-$(config_value version)}
+version=${version:-9.9.0}
+mode=${SHADE_KIT_FAKE_MODE:-$(config_value mode)}
+real=${SHADE_KIT_FAKE_REAL:-$(config_value real)}
+log=${SHADE_KIT_FAKE_LOG:-$(config_value log)}
+log=${log:-$script_dir/calls.log}
+
+printf '%s\n' "$*" >> "$log"
+
+if [ "$mode" = "missing" ]; then
+    echo "shade-kit: command not found" >&2
+    exit 127
+fi
+
+if [ "${1:-}" = "version" ]; then
+    case "$mode" in
+        error)
+            printf '%s\n' '{"ok":false,"data":null,"warnings":[],"error":{"code":"io-error","message":"Simulated failure of the fake shade-kit CLI."}}'
+            exit 1
+            ;;
+        garbage)
+            printf '%s\n' 'shade-kit: unexpected output'
+            exit 0
+            ;;
+    esac
+    if [ "${2:-}" = "--json" ]; then
+        printf '{"ok":true,"data":{"version":"%s","contract":%s},"warnings":[],"error":null}\n' "$version" "$contract"
+    else
+        printf 'shade-kit %s\nCLI contract %s\n' "$version" "$contract"
+    fi
+    exit 0
+fi
+
+if [ -n "$real" ]; then
+    exec dotnet "$real" "$@"
+fi
+
+printf '%s\n' '{"ok":false,"data":null,"warnings":[],"error":{"code":"fake-cli-unsupported","message":"This fake shade-kit CLI implements only the version command."}}'
+exit 1

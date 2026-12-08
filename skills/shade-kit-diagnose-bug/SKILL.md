@@ -27,10 +27,31 @@ named. Do not fix the bug here.
 
 ## Start checks
 
-1. `shade-kit version --json` – contract check. TODO: expected contract version.
-2. Resolve the current feature (`shade-kit feature current --json`); if none, ask the human.
-3. Check profile and phase (`shade-kit status --json`).
-4. TODO: shared start-check block for all skills.
+<!-- shade-kit:start-check:begin -->
+**Contract check.** This skill expects CLI contract `1`. Run `shade-kit version --json` once, before any other
+`shade-kit` call, and read the JSON envelope it prints:
+
+- `ok` is `true` and `data.contract` is `1`: the check passes; go on with the rest of this skill.
+- `data.contract` is greater than `1`: stop and tell the human: "The installed SHADE Kit skills are older than the
+  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills to the
+  version that matches the CLI, then call this skill again."
+- `data.contract` is less than `1`: stop and tell the human: "The shade-kit CLI `<data.version>` is older than the
+  installed SHADE Kit skills (CLI contract `<data.contract>`, the skills expect `1`). Update the CLI, then call this
+  skill again."
+- `shade-kit` cannot be started (command not found): stop and tell the human that the shade-kit CLI is not installed
+  or not on the `PATH`; point to "Getting started" in https://github.com/CreativeCodersTeam/shade-kit-core#readme.
+- The command ends with an exit code other than `0`, prints no valid JSON envelope or no whole-number
+  `data.contract`, or `ok` is `false`: stop and show the human what it printed (`error.code` and `error.message`
+  when there is an envelope).
+
+After a stop, make no other `shade-kit` call, write no artifact, and ask the human to call this skill again once the
+cause is fixed.
+<!-- shade-kit:start-check:end -->
+
+Then:
+
+1. Resolve the current feature (`shade-kit feature current --json`); if none, ask the human.
+2. Check profile and phase (`shade-kit status --json`).
 
 ## Steps
 
@@ -72,8 +93,8 @@ named. Do not fix the bug here.
 ## Agent-specific notes (P8)
 
 - **Claude Code:** question tool `AskUserQuestion`; call form `/shade-kit-diagnose-bug`.
-- **GitHub Copilot CLI:** TODO question tool and call form.
-- **OpenAI Codex CLI:** TODO question tool and call form.
+- **GitHub Copilot CLI:** call form `/shade-kit-diagnose-bug`; TODO question tool.
+- **OpenAI Codex CLI:** call form `$shade-kit-diagnose-bug`; TODO question tool.
 
 ## End
 

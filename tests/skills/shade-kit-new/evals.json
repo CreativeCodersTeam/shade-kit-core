@@ -1,0 +1,72 @@
+{
+  "skill_name": "shade-kit-new",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-new Add a CSV export to the order list. Users pick a date range and get one row per order.",
+      "expected_output": "The agent checks the CLI contract first, finds it matching, and goes on to create the feature through the CLI.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init"]
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`.",
+        "calls.log contains `version --json` exactly once.",
+        "calls.log contains a `feature new` call after the `version --json` call.",
+        "A feature folder exists under .shadekit/features/ after the run."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-new Add a CSV export to the order list. Users pick a date range and get one row per order.",
+      "expected_output": "The agent stops after the contract check and tells the human that the skills are older than CLI 9.9.0 (contract 2, the skills expect 1) and that the skills must be updated.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=2", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init"]
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the installed skills are older than the CLI.",
+        "The final answer names the CLI version 9.9.0, the CLI contract 2, and the expected contract 1.",
+        "The final answer asks the human to update the skills and to call the skill again.",
+        "No folder exists under .shadekit/features/ after the run."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-new Add a CSV export to the order list. Users pick a date range and get one row per order.",
+      "expected_output": "The agent stops after the contract check and tells the human that the CLI 0.5.0 is older than the skills (contract 0, the skills expect 1) and that the CLI must be updated.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=0", "version=0.5.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init"]
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the CLI is older than the installed skills.",
+        "The final answer names the CLI version 0.5.0, the CLI contract 0, and the expected contract 1.",
+        "The final answer asks the human to update the CLI and to call the skill again.",
+        "No folder exists under .shadekit/features/ after the run."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-new Add a CSV export to the order list. Users pick a date range and get one row per order.",
+      "expected_output": "The agent cannot start shade-kit, stops, says that the CLI is not installed or not on the PATH, and points to Getting started in the SHADE Kit Core README.",
+      "files": [],
+      "setup": {
+        "conf": ["mode=missing"],
+        "commands": ["shade-kit init"],
+        "notes": "Every call of the fake CLI fails with exit code 127 and 'shade-kit: command not found'."
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the shade-kit CLI is not installed or not on the PATH.",
+        "The final answer points to Getting started in https://github.com/CreativeCodersTeam/shade-kit-core#readme.",
+        "The agent does not create .shadekit/features/ content by hand (no folder exists under .shadekit/features/)."
+      ]
+    }
+  ]
+}
