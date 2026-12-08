@@ -96,15 +96,19 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### A2 – Helper `shade-kit-interview`
 
-- **Goal:** one reusable interview procedure for Refine, Discuss, Plan (plan approval questions), and Done.
+- **Status:** done 2026-12-08. Spec `docs/specs/skill-interview.md`, report
+  `docs/implementation/skill-interview.md`. Modes `focused` and `open`; one result block with fixed headings;
+  approvals stay in the step skills; plain-text form where no question tool is available; scenario tests for both
+  modes and the contract mismatch.
+- **Goal:** one reusable interview procedure for Refine, Plan (plan changes), and Discuss.
 - **Scope:** one topic per question, each with the agent's own proposal and alternatives; only the human's
   answers become decisions; unconfirmed assumptions are put to the human. Modes `focused` (fixed topic list
   from the caller) and `open` (brainstorming for Discuss).
-- **Decisions (open TODOs in the skeleton):** final mode names; output format to the caller (list in the
+- **Decisions (resolved in the spec):** final mode names; output format to the caller (list in the
   conversation, or a section the caller writes); how a decision is identified (for example `D-nnn` in
   `spec.md`); P8 notes per agent from A0.
 - **Concept:** §3.2 helper table, §4.2 Refine.
-- **Done when:** the caller contract (input, output) is written so that B3 and B8 can use it without changes.
+- **Done when:** the caller contract (input, output) is written so that B3, B5, and B8 can use it without changes.
 - **Depends on:** A1, A0 for the Copilot/Codex notes.
 
 #### A3 – Decision: who copies the checklist (concept §9)

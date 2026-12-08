@@ -8,8 +8,8 @@
 > [!WARNING]
 > SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
 > [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
-> agent skills are still skeletons, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats
-> may change.
+> agent skills are still skeletons, except the helper `shade-kit-interview`, and the other commands are planned (see
+> [Roadmap](#roadmap)). Names and formats may change.
 
 ## Overview
 
@@ -385,7 +385,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Agent skills, one per step, plus helper skills (skeletons)        |
+| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`)   |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |

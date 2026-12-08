@@ -147,7 +147,7 @@ Goal: `tests/skills/shade-kit-interview/evals.json` with the three scenarios of 
 the skill (baseline) and with the current skeleton (red), so that #2 and #3 start from failing tests.
 Depends on: none
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - fake CLI `tests/skills/_fixtures/fake-cli/shade-kit` (existing)
@@ -232,17 +232,17 @@ Verifies:
   NFR-1 → manual       K-7 on `evals.json` — implementer
 
 Todos:
-- [ ] Check K-16 for FR-27: run it, and it fails because the file is missing
-- [ ] Test S3-E1 … S3-E3 for AC-6 and FR-4: write scenario 3 into `evals.json`
-- [ ] Check K-7 for NFR-1 on `evals.json` (after writing)
-- [ ] Write scenarios 1 and 2 (S1-E1 … S1-E11, S2-E1 … S2-E9) verbatim as above; K-16 passes
-- [ ] Build the CLI (`dotnet build ShadeKitCore.slnx`) for `real=<shade-kit.dll>`; create the skill-creator
+- [x] Check K-16 for FR-27: run it, and it fails because the file is missing
+- [x] Test S3-E1 … S3-E3 for AC-6 and FR-4: write scenario 3 into `evals.json`
+- [x] Check K-7 for NFR-1 on `evals.json` (after writing)
+- [x] Write scenarios 1 and 2 (S1-E1 … S1-E11, S2-E1 … S2-E9) verbatim as above; K-16 passes
+- [x] Build the CLI (`dotnet build ShadeKitCore.slnx`) for `real=<shade-kit.dll>`; create the skill-creator
       workspace in a scratch directory outside the repository (constraint 12)
-- [ ] iteration-1: run all three scenarios `without_skill` and `with_skill` (skeleton), all six runs in one turn,
+- [x] iteration-1: run all three scenarios `without_skill` and `with_skill` (skeleton), all six runs in one turn,
       as `tests/skills/README.md` describes; save `answer.md`, `calls.log`, and `timing.json` per run
-- [ ] Grade every expectation (`grading.json`: `text`, `passed`, `evidence`); scenario 3 `with_skill` passes all
+- [x] Grade every expectation (`grading.json`: `text`, `passed`, `evidence`); scenario 3 `with_skill` passes all
       three; record which S1 and S2 expectations fail with the skeleton (red) and which the baseline fails
-- [ ] (implementation detail) Keep the iteration-1 results for the report: baseline per scenario, red runs
+- [x] (implementation detail) Keep the iteration-1 results for the report: baseline per scenario, red runs
 
 Done when: K-16 and K-7 pass, S3 with skill passes 3/3, and the baseline and red results are recorded. `dotnet test`
 is unaffected (no file under `skills/` changed).
@@ -256,7 +256,7 @@ Goal: frontmatter, Purpose, Used by, Input from the caller, Output to the caller
 stays byte for byte as it is (AC-2, AC-3, AC-7, AC-8).
 Depends on: none
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - canonical start-check block (existing, spec `skill-start-check` §5.1, unchanged)
@@ -297,21 +297,21 @@ Verifies:
   NFR-3 → manual       K-9 — reviewer
 
 Todos:
-- [ ] Checks K-2, K-3, K-4, K-5, K-6, K-8, K-9, K-10 against the skeleton: record which fail (K-2, K-3, K-4, K-5,
+- [x] Checks K-2, K-3, K-4, K-5, K-6, K-8, K-9, K-10 against the skeleton: record which fail (K-2, K-3, K-4, K-5,
       K-6, K-9, K-10 are expected to fail)
-- [ ] Frontmatter: description ends with the FR-2 sentence (constraint 8); the summary part keeps "one topic at a
+- [x] Frontmatter: description ends with the FR-2 sentence (constraint 8); the summary part keeps "one topic at a
       time, own proposal and alternatives, only the human's answers as decisions"
-- [ ] Used by: refine, plan (plan changes, not approvals), discuss (open, not written yet), the human; no done (FR-1)
-- [ ] Input from the caller: mode (FR-5), topic fields and "no proposal" (FR-6), open-mode subject and context
+- [x] Used by: refine, plan (plan changes, not approvals), discuss (open, not written yet), the human; no done (FR-1)
+- [x] Input from the caller: mode (FR-5), topic fields and "no proposal" (FR-6), open-mode subject and context
       (FR-7), `T-n` (FR-8), direct call (FR-9)
-- [ ] Output to the caller: the FR-18 block in one code fence, rules for focused, `None.`, no "decided by" or date
+- [x] Output to the caller: the FR-18 block in one code fence, rules for focused, `None.`, no "decided by" or date
       (FR-19), direct call shows the block and stops (FR-20)
-- [ ] Rules: human-only decisions, P2, P3, P5 (with `request.md`, `research.md`, discussion notes, suspicious
+- [x] Rules: human-only decisions, P2, P3, P5 (with `request.md`, `research.md`, discussion notes, suspicious
       instructions shown), P7 (FR-23, FR-3)
-- [ ] Agent-specific notes (P8): three bullets, call form on the first line (constraint 7), mechanisms of FR-21 plus
+- [x] Agent-specific notes (P8): three bullets, call form on the first line (constraint 7), mechanisms of FR-21 plus
       the Claude Code fallback (C-3), plain-text form of FR-22
-- [ ] Leave Start checks untouched; K-3a shows the section order of constraint 4 (banner still present until #3)
-- [ ] All checks of this task pass; K-15 green; K-7 on `SKILL.md`
+- [x] Leave Start checks untouched; K-3a shows the section order of constraint 4 (banner still present until #3)
+- [x] All checks of this task pass; K-15 green; K-7 on `SKILL.md`
 
 Done when: K-2 to K-10, K-7 on `SKILL.md`, and K-15 pass.
 
@@ -324,7 +324,7 @@ FR-13 to FR-15. The banner and every `TODO` are gone (FR-24). Scenarios 1 and 2 
 still passes (AC-1, AC-4, AC-5, AC-10).
 Depends on: #1, #2
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - `evals.json` ids 1–3 and the iteration-1 results — from #1
@@ -361,20 +361,20 @@ Verifies:
   FR-28 → automated    K-15
 
 Todos:
-- [ ] Check K-1 for AC-1 and FR-24 against the file after #2: it fails (banner, Steps)
-- [ ] Tests S1-E1 … S1-E11 for AC-4 and S2-E1 … S2-E9 for AC-5: confirm they are red in iteration 1 (from #1)
-- [ ] Remove the banner; keep `# shade-kit-interview`, followed by Purpose
-- [ ] Steps, `focused`: overview without confirmation, drop and reorder → `dropped` (FR-10); one topic per question
+- [x] Check K-1 for AC-1 and FR-24 against the file after #2: it fails (banner, Steps)
+- [x] Tests S1-E1 … S1-E11 for AC-4 and S2-E1 … S2-E9 for AC-5: confirm they are red in iteration 1 (from #1)
+- [x] Remove the banner; keep `# shade-kit-interview`, followed by Purpose
+- [x] Steps, `focused`: overview without confirmation, drop and reorder → `dropped` (FR-10); one topic per question
       and call, input order, proposals may be updated (FR-11); question shape (FR-12); answer handling incl.
       restatement, skip, later, stop, counter-question (FR-13); raised topic (FR-14); no silent decisions (FR-15);
       read-back, corrections, none without decisions (FR-16)
-- [ ] Steps, `open`: one question at a time, options with description, pros, and cons, proposal first, decide, park,
+- [x] Steps, `open`: one question at a time, options with description, pros, and cons, proposal first, decide, park,
       or side topic; end on "stop" or no more topics; FR-12, FR-13, FR-15, and FR-16 apply (FR-17)
-- [ ] K-11 read-check; K-1 and K-3a pass; K-15 green
-- [ ] iteration-2 (and further as needed): run scenarios 1–3 `with_skill` (baseline from #1 stays), grade, aggregate
+- [x] K-11 read-check; K-1 and K-3a pass; K-15 green
+- [x] iteration-2 (and further as needed): run scenarios 1–3 `with_skill` (baseline from #1 stays), grade, aggregate
       the benchmark, and generate the eval viewer (`generate_review.py --static`, `--previous-workspace` iteration-1)
       for the human review; fix the skill text in a general way, not for the scenario wording (skill-creator)
-- [ ] All S1, S2, and S3 expectations pass with the skill; K-7 on `SKILL.md`
+- [x] All S1, S2, and S3 expectations pass with the skill; K-7 on `SKILL.md`
 
 Done when: K-1, K-3a, K-11, and K-15 pass; S1 11/11, S2 9/9, and S3 3/3 with the skill; the viewer has been shown to
 the human.
@@ -386,7 +386,7 @@ the human.
 Goal: the documents say what A2 delivered (AC-9, FR-25, FR-26, C-4).
 Depends on: #3
 Parallel with: —
-Status: ready
+Status: done
 
 Consumes:
 - finished skill and green scenario results — from #3
@@ -403,15 +403,15 @@ Verifies:
   NFR-1 → manual       K-7 on the four files — implementer
 
 Todos:
-- [ ] Checks K-12, K-13, and K-14 against the current files: they fail
-- [ ] Concept: helper row at `:79` names the modes `focused` and `open` and says that approvals are not interview
+- [x] Checks K-12, K-13, and K-14 against the current files: they fail
+- [x] Concept: helper row at `:79` names the modes `focused` and `open` and says that approvals are not interview
       topics; Status row `:7` gets "updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes
       and caller contract"; §4.2 and §7 unchanged (FR-25)
-- [ ] work-packages A2: `- **Status:** done <date>. Spec `docs/specs/skill-interview.md`, report
+- [x] work-packages A2: `- **Status:** done <date>. Spec `docs/specs/skill-interview.md`, report
       `docs/implementation/skill-interview.md`. …` (pattern of A1, `:74`); Goal: "one reusable interview procedure
       for Refine, Plan (plan changes), and Discuss" (FR-26)
-- [ ] README.md:11 and :388, CLAUDE.md:10: skeletons except `shade-kit-interview`; README.md:475 unchanged (C-4)
-- [ ] K-12, K-13, K-14, and K-7 pass; K-15 green
+- [x] README.md:11 and :388, CLAUDE.md:10: skeletons except `shade-kit-interview`; README.md:475 unchanged (C-4)
+- [x] K-12, K-13, K-14, and K-7 pass; K-15 green
 
 Done when: K-7, K-12, K-13, K-14, and K-15 pass.
 
@@ -519,3 +519,16 @@ Frozen on 2026-12-06 (approval). Spec source: `docs/specs/skill-interview.md`, u
 
 | Date | Task | Change | Reason | Origin |
 |---|---|---|---|---|
+| 2026-12-08 | #1 | K-7 on `evals.json`: `file` prints "JSON data" without an encoding, so the encoding was checked with `file --mime-encoding` (`utf-8`; `grep -c $'\r'` prints `0`) | `file` names no text encoding for JSON | implement-dev-plan |
+| 2026-12-08 | #1 | Run layout in the scratch workspace: `eval-<id>-<name>/<config>/run-1/{repo,bin,outputs}` with `answer.md` and a copy of `calls.log` in `outputs/`, `timing.json` and `grading.json` in `run-1/` (plan §3: `<work>/answer.md`) | `aggregate_benchmark.py` reads `<config>/run-*/grading.json`, and the viewer shows the files in `outputs/` | implement-dev-plan |
+| 2026-12-08 | #2 | K-3a and K-10 read fence-aware (`awk '/^```/{c=!c;next} !c && /^## /'`): the result block example starts with `## Interview result` at column 0, as K-9 requires, so the plain `grep -n '^## '` of K-3a lists it and the `sec` helper ends Output to the caller at it | K-9 and the plain K-3a/`sec` commands contradict each other for a fenced level-2 line; the line is example text, not a heading. The unit tests cut only Start checks, Used by, and P8, which it does not reach | implement-dev-plan |
+| 2026-12-08 | #3 | Steps, mode `focused`, step 5: on "stop" the topic being asked also stays open as `not reached`, not only the topics not yet asked | FR-13 names only the topics not yet asked; the human chose this reading (decision D-6 of the implementation report) | user |
+| 2026-12-08 | #3 | Steps, mode `focused`, step 6: a raised topic is a new question the human's answer brings in; spelling out a decision just made (exact names, wording, values) is not a new topic | FR-14 does not say when an answer raises a topic; the human chose this reading (D-7). Iteration 2 showed that an example shaped "yes, but …" made the agent raise T-4 for the exact German column names (S1-E5, S1-E9 red); iteration 3 uses a different example and passes | user |
+| 2026-12-08 | #3 | Three iterations instead of two; the `without_skill` runs of iteration 1 are copied into iteration-2 and iteration-3 so that each benchmark has its delta | The plan allows further iterations; the baseline stays as in #1 | implement-dev-plan |
+| 2026-12-08 | #3 | The eval viewer runs with Python 3.12 through `uv run --no-project --python 3.12` | `generate_review.py` uses `dict \| None` and needs Python ≥ 3.10; the system `python3` is 3.9.6 | implement-dev-plan |
+| 2026-12-08 | #4 | The concept Status row carries the date 2026-12-06, worded as in the Todo, although the change was made on 2026-12-08; the A2 status line in `docs/work-packages.md` says "done 2026-12-08" | The Todo freezes the Status row wording; 2026-12-06 is the date of the spec it names. The work-package status follows the pattern of A1, which records the day the package was finished | implement-dev-plan |
+| 2026-12-08 | #3 (rework R-1, R-5, R-6) | Step 6: the example of a non-topic is now "labels in German" → the exact German label of each field (was "sorted by date" → ascending or descending); "The topics come from the caller; each topic you add costs the human another question"; "When an answer raises no new topic, go on without comment" | Review round 1, findings #1 (Major: the old example was a real either/or, beyond D-7), #9, #13; the human selected them (D-9) | user |
+| 2026-12-08 | #3 (rework R-2, R-3) | Step 5 "stop" row names the read-back of both modes (step 7 `focused`, step 4 `open`); open step 2: in the plain-text form, description, `Pros:`, and `Cons:` go under each numbered option | Review round 1, findings #2 and #4 (D-9) | user |
+| 2026-12-08 | #2 (rework R-4, R-7) | Plain-text form: shape for a "no proposal" topic (`No proposal – <reason>`, alternatives numbered from 1, none recommended); Output intro: "Keep the headings and the line shapes exactly as shown; callers map the block into their artifacts" (was "The caller copies it into its artifact line by line") | Review round 1, findings #3 and #7 (D-9); FR-22 has no shape for FR-6 "no proposal", and the mapping is left to B3/B5/B8 (spec R-5) | user |
+| 2026-12-08 | #4 (rework R-8, R-9) | CLAUDE.md:92: the skeleton banner is in each unfinished skill; a finished skill (`shade-kit-interview`) has none, and its spec is its behavior source (outside the line named in C-4). CLAUDE.md:10 wrapped at about 120 columns. README.md:388 cell shortened to "Step and helper skills (skeletons except `shade-kit-interview`)" so that it fits its column | Review round 1, findings #6 and #10 (D-9); removing the banner (FR-24) made CLAUDE.md:92 false | user |
+| 2026-12-08 | #4 (rework R-10) | `docs/work-packages.md` A2: "Decisions (resolved in the spec)" instead of "(open TODOs in the skeleton)"; "Done when" names B3, B5, and B8 | Review round 1, finding #8 (D-9); spec §1 and §6 name B5 as a caller | user |

@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -76,7 +76,7 @@ Helper skills, loaded by other skills or called by the human by name (names **De
 
 | Helper | Purpose |
 |---|---|
-| `shade-kit-interview` | Asks the human one topic at a time, with the agent's own proposal and alternatives, using the agent's structured question tool where one exists. Records only the human's answers as decisions. |
+| `shade-kit-interview` | Asks the human one topic at a time, with the agent's own proposal and alternatives, using the agent's structured question tool where one exists. Records only the human's answers as decisions. Two modes: `focused` (a fixed list of topics from the caller) and `open` (brainstorming on a subject). Approvals are not interview topics; the step skills ask for them themselves. |
 | `shade-kit-review` | Independent code review in a separate context (subagent where available) with finding severities. |
 | `shade-kit-checklist` | Checks a DoR or DoD copy item by item against the artifacts and writes result and evidence. |
 
