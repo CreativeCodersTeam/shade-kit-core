@@ -1,7 +1,7 @@
 # Definition of Done: {{feature-id}}
 
 <!--
-Entry gate of Done. This template is copied into the feature folder as checks/definition-of-done.md when the gate is first checked. The agent checks every item against the feature artifacts and the code base and fills in Result and Evidence; then the human decides on the transition.
+Entry gate of Done. The agent copies this template into the feature folder as checks/definition-of-done.md when the gate is first checked, and replaces the feature-id placeholder with the feature ID. An existing copy is never overwritten. The agent checks every item against the feature artifacts and the code base and fills in Result and Evidence; then the human decides on the transition.
 - Result: pending | pass | fail | n/a.
 - "n/a" only when an item refers to a phase or artifact that the feature's profile does not have (for example a section that only one profile writes). The reason goes into Evidence. "n/a" does not fail the gate.
 - Evidence: what was checked, with IDs, paths, or command results. For "fail": what is missing.
