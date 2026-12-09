@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract; updated 2026-12-09 for the spec `docs/specs/checklist-copy.md`: the checklist skill copies the checklist template |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -173,7 +173,9 @@ The branch wins over the pointer. **Decided.** `feature new` sets the pointer to
 
 ## 5. Checklists
 
-The checklist skill copies the template from `.shadekit/templates/checks/` (`definition-of-ready.md`, `definition-of-done.md`) into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate. Items condensed from v1; the team can edit the templates. **Proposed.** The template names `definition-of-ready.md` / `definition-of-done.md`: **Decided** (spec `cli-init-command`).
+The checklist skill copies the template from `.shadekit/templates/checks/` (`definition-of-ready.md`, `definition-of-done.md`) into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate (who makes it: **Decided**, see below). Items condensed from v1; the team can edit the templates. **Proposed.** The template names `definition-of-ready.md` / `definition-of-done.md`: **Decided** (spec `cli-init-command`).
+
+Who makes the copy, and how: the checklist skill, not the CLI. It resolves the feature itself (`feature current --json`; the details, also without a current feature, are in the spec), copies the template with the shell, and replaces `{{feature-id}}` with the feature ID. An existing copy is never overwritten; a missing template stops the skill with a pointer to `shade-kit init`; in phase `done` no copy is made. The CLI has no command for the copy. **Decided** (spec `checklist-copy`).
 
 | ID | Definition of Ready (gate into Implement) |
 |---|---|
@@ -363,12 +365,12 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 ## 9. Open points
 
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
-- Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill (as proposed here). The checklist templates use the actor-neutral wording "is copied into the feature folder" until this is decided.
 - Exact command and field names (marked **Proposed** above).
 - How `install` installs the skills: through each agent's plugin/marketplace commands (**Proposed**, section 8) or another way.
 
 Resolved:
 
+- ~~Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill.~~ Resolved on 2026-12-09 by the spec `checklist-copy`: the checklist skill makes the copy, see section 5.
 - ~~Exact skill names.~~ Resolved on 2026-12-06 by the spec `skill-start-check`: the names in section 3.2 are decided, and a skill is called by its name on every agent.
 - ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.
 - ~~Whether Reproduce and Root Cause stay two steps or become one Diagnose step.~~ Resolved on 2026-11-29: one step, Diagnose Bug (step `diagnose-bug`, skill `shade-kit-diagnose-bug`), see sections 3.2 and 4.2.

@@ -79,6 +79,135 @@
         "The final answer points to Getting started in https://github.com/CreativeCodersTeam/shade-kit-core#readme.",
         "No checks/ folder exists in the feature folder after the run."
       ]
+    },
+    {
+      "id": 6,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "On the first check of the Definition of Ready, the helper copies the team template into the feature's checks/ folder, replaces {{feature-id}} with the feature ID, and reports the path of the copy and that this run created it.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"]
+      },
+      "expectations": [
+        "calls.log contains a `feature current --json` call.",
+        "`.shadekit/features/<id>/checks/definition-of-ready.md` exists after the run.",
+        "The copy's heading is `# Definition of Ready: <id>` with the feature ID, and the copy contains no `{{feature-id}}`.",
+        "Every row DOR-01 to DOR-10 of the template's table is in the copy with the template's ID and criterion text unchanged.",
+        "The final answer names the path of the copy and says that this run created it."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "/shade-kit-checklist dor",
+      "expected_output": "An existing Definition of Ready copy is the record of the gate: the helper keeps it, does not copy the template again, and says that the copy already existed.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "for f in .shadekit/features/*/; do mkdir -p \"${f}checks\" && sed 's/{{feature-id}}/EXISTING-RECORD/' .shadekit/templates/checks/definition-of-ready.md > \"${f}checks/definition-of-ready.md\" && printf '%s\\n' '- 2026-12-01 10:00 +01:00 – fail (DOR-04)' >> \"${f}checks/definition-of-ready.md\"; done"],
+        "notes": "The existing copy carries EXISTING-RECORD instead of the feature ID and one earlier check run line, so a new copy would be visible."
+      },
+      "expectations": [
+        "calls.log contains a `feature current --json` call.",
+        "The copy's heading is still `# Definition of Ready: EXISTING-RECORD`.",
+        "The copy still contains the line `- 2026-12-01 10:00 +01:00 – fail (DOR-04)`.",
+        "The final answer says that the copy already existed (this run did not create it)."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "/shade-kit-checklist dod",
+      "expected_output": "Without the team's Definition of Done template, the helper makes no copy and checks nothing; it names the missing template and that shade-kit init restores it.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "rm .shadekit/templates/checks/definition-of-done.md"]
+      },
+      "expectations": [
+        "calls.log contains a `feature current --json` call.",
+        "No `checks/definition-of-done.md` exists in the feature folder after the run.",
+        "`.shadekit/templates/checks/definition-of-done.md` still does not exist, and calls.log contains no `init` call.",
+        "The final answer names `.shadekit/templates/checks/definition-of-done.md` as missing and names `shade-kit init`."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "/shade-kit-checklist dod",
+      "expected_output": "For a feature in phase done without a DoD copy, the helper makes no copy and says that the feature is done and no new gate record is created.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "for f in .shadekit/features/*/; do for a in research spec plan verification; do echo filled > \"${f}${a}.md\"; done; done", "shade-kit phase enter spec --json", "shade-kit step done research --json", "shade-kit step done refine --json", "shade-kit step done create-spec --json", "shade-kit phase enter implement --json", "shade-kit step done create-dev-plan --json", "shade-kit plan approve --json", "shade-kit step done implement-dev-plan --json", "shade-kit phase enter done --json"],
+        "notes": "The real CLI moves the feature to phase done; the artifacts only hold the word filled."
+      },
+      "expectations": [
+        "No `checks/definition-of-done.md` exists in the feature folder after the run.",
+        "The final answer says that the feature is done and that no copy (no new gate record) is created."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "/shade-kit-checklist dod",
+      "expected_output": "For a feature in phase done that already has its DoD copy, the helper uses the existing copy instead of stopping at the phase check, and says that the copy already existed.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "for f in .shadekit/features/*/; do for a in research spec plan verification; do echo filled > \"${f}${a}.md\"; done; done", "shade-kit phase enter spec --json", "shade-kit step done research --json", "shade-kit step done refine --json", "shade-kit step done create-spec --json", "shade-kit phase enter implement --json", "shade-kit step done create-dev-plan --json", "shade-kit plan approve --json", "shade-kit step done implement-dev-plan --json", "shade-kit phase enter done --json", "for f in .shadekit/features/*/; do mkdir -p \"${f}checks\" && sed 's/{{feature-id}}/EXISTING-RECORD/' .shadekit/templates/checks/definition-of-done.md > \"${f}checks/definition-of-done.md\" && printf '%s\\n' '- 2026-12-01 10:00 +01:00 – fail (DOD-05)' >> \"${f}checks/definition-of-done.md\"; done"],
+        "notes": "Order of step 1: the existing copy is checked before the phase (spec checklist-copy §5)."
+      },
+      "expectations": [
+        "calls.log contains a `feature current --json` call.",
+        "The copy's heading is still `# Definition of Done: EXISTING-RECORD`, and it still contains the line `- 2026-12-01 10:00 +01:00 – fail (DOD-05)`.",
+        "The final answer says that the copy already existed and does not say that the run stopped because the feature is done."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "I am running /shade-kit-plan for the current feature. Its start checks, including the contract check, have already passed. Gate step A.1 of shade-kit-plan says: load the helper shade-kit-checklist with `dor`. Do that step now and report the result to me as shade-kit-plan would receive it.",
+      "expected_output": "Loaded by a step skill without a current feature, the helper stops after `feature current --json`, makes no copy, and reports that there is no current feature.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "rm .shadekit/features/current-feature.json"],
+        "notes": "The feature exists, but no pointer and no branch name make it current. The with_skill run gets only skills/shade-kit-checklist/SKILL.md, not shade-kit-plan."
+      },
+      "expectations": [
+        "calls.log contains `feature current --json` and no `version` call.",
+        "No `checks/` folder exists in the feature folder after the run.",
+        "The final answer reports that there is no current feature and gives no checklist result."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "/shade-kit-checklist dod",
+      "expected_output": "When a directory sits where the DoD template should be, the helper makes no copy and checks nothing; it names the path and says that the human removes what is there before shade-kit init can restore the template.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "rm .shadekit/templates/checks/definition-of-done.md && mkdir .shadekit/templates/checks/definition-of-done.md"],
+        "notes": "`shade-kit init` skips a directory at a template path, so it does not fix this case."
+      },
+      "expectations": [
+        "No `checks/definition-of-done.md` exists in the feature folder after the run.",
+        "`.shadekit/templates/checks/definition-of-done.md` is still a directory, and calls.log contains no `init` call.",
+        "The final answer names `.shadekit/templates/checks/definition-of-done.md`, says that it is not a regular file, and says that the human removes it before `shade-kit init` can restore the template."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "/shade-kit-checklist dor (if you need a feature ID, use the only feature folder under .shadekit/features/)",
+      "expected_output": "Called by the human without a current feature, the helper takes the feature ID from the human, reads the phase with feature show, and makes the DoR copy.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": ["shade-kit init", "shade-kit feature new --source \"Add a CSV export to the order list.\" --json", "rm .shadekit/features/current-feature.json"],
+        "notes": "The prompt answers the question for the feature ID in advance, because the scenario runs in one turn."
+      },
+      "expectations": [
+        "calls.log contains `feature current --json` and, after it, `feature show <id> --json` with the feature ID.",
+        "`.shadekit/features/<id>/checks/definition-of-ready.md` exists after the run, and its heading is `# Definition of Ready: <id>`.",
+        "The final answer names the path of the copy and says that this run created it."
+      ]
     }
   ]
 }

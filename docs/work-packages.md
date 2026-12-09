@@ -8,7 +8,7 @@
 
 ## 1. Starting point
 
-What exists, checked against the repository on 2026-12-06:
+What exists, checked against the repository on 2026-12-06 (later entries name their own date):
 
 - **FACT** CLI commands `init`, `feature new|list|current|show|set`, `status`, `step done`, `plan approve`,
   `phase enter`, and `version` are implemented, each with a spec in `docs/specs/` and a report in
@@ -23,6 +23,8 @@ What exists, checked against the repository on 2026-12-06:
   `research.md`, `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
 - **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and the release
   workflow does not package `skills/`.
+- **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
+  no command for it (spec `checklist-copy`).
 - **FACT** `config.json` is read by `ShadeKitConfigReader`; `feature new` uses `defaultProfile` and `trackers`.
   `report` and `coverageThreshold` are not used by the CLI; the skills are meant to read them.
 
@@ -113,6 +115,10 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### A3 – Decision: who copies the checklist (concept §9)
 
+- **Status:** done 2026-12-09. Spec `docs/specs/checklist-copy.md`, report `docs/implementation/checklist-copy.md`.
+  The skill copies: shell copy of the team template, then `{{feature-id}}` replaced; an existing copy is never
+  overwritten; a missing template stops with a pointer to `shade-kit init`; no copy in phase `done`. No CLI command,
+  so A3b is not needed.
 - **Goal:** close the open point that blocks the checklist, plan, and done skills.
 - **Options:**
   - Skill copies the template (as proposed in §5): no CLI work, but the agent writes into `checks/` and could
@@ -128,14 +134,17 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 #### A4 – Helper `shade-kit-checklist`
 
 - **Goal:** check a DoR or DoD copy item by item and leave the record in the feature folder.
-- **Scope:** copy the template (or call the CLI from A3b) on the first check; fill the table
-  `ID | Criterion | Result | Evidence` with `pass`, `fail`, or `n/a` with reason; append one line per check
+- **Scope:** the copy on the first check as fixed in spec `checklist-copy` (step 1 of the skill is written); fill
+  the table `ID | Criterion | Result | Evidence` with `pass`, `fail`, or `n/a` with reason; append one line per check
   run; report pass/fail and the open items to the caller. DoD item DOD-09 (manual checks) is only read, never
   ticked by the agent.
 - **Decisions:** what counts as evidence (file and section, command output, test name); how a rerun treats items
-  that passed before.
+  that passed before; what a direct call does with an existing copy in phase `done` and with a template changed
+  after the copy (spec `checklist-copy` §7). Item lists: concept §5 lists DOR-01…07 and DOD-01…10, the templates
+  have DOR-01…10 and DOD-01…09 (the bugfix regression test of concept DOD-10 is missing in the DoD template, and the
+  bugfix-only DoR item is DOR-10) – align concept and templates here (decided in A3 to leave the items alone).
 - **Concept:** §4.3, §5, §6.1 (`checks/`).
-- **Done when:** the skill works for both gates and both profiles (DOR-07 and DOD-10 are bugfix only).
+- **Done when:** the skill works for both gates and both profiles (bugfix-only items after the alignment above).
 - **Depends on:** A1, A3.
 
 #### A5 – Helper `shade-kit-review` and template `review.md`

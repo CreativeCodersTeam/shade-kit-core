@@ -424,6 +424,8 @@ every temporary file and directory again, also when a test fails.
   copies". Concept §9 leaves open whether the CLI or the checklist skill makes the copy. For FR-25 the
   wording becomes actor-neutral ("is copied into the feature folder"). *Can wait because* `init` only
   copies the templates as they are. *Decided by:* the spec of the DoR/DoD checklist step.
+  *Note (2026-12-09):* decided by the spec `checklist-copy`: the agent (helper `shade-kit-checklist`) makes the copy,
+  and the templates say so.
 
 ## 9. Out of Scope
 
