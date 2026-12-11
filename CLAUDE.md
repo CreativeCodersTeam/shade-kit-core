@@ -7,8 +7,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
 New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`), `status`,
 `step done`, `plan approve`, `phase enter`, and `version` are implemented; `install` and `update` are planned (see
-the Roadmap in README.md). The skills are skeletons except the helper `shade-kit-interview`; their shared contract
-check (`version --json`) is written (spec skill-start-check).
+the Roadmap in README.md). The skills are skeletons except the helpers `shade-kit-interview` and
+`shade-kit-checklist`; their shared contract check (`version --json`) is written (spec skill-start-check).
 `docs/shade-kit-initial-concept.md` is the behavior source for the planned commands and skills. Its principles P1–P8
 are binding design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the kit
 never commits, pushes, or creates branches).
@@ -91,9 +91,9 @@ never commits, pushes, or creates branches).
   `tests/skills/README.md` describes a run.
 - Behavior source: `docs/shade-kit-initial-concept.md` §3.2 (skill list), §4 (steps, gates, CLI preconditions), §5
   (checklists), §6 (artifacts). The skeleton banner of each unfinished skill names its sections; a finished skill
-  (`shade-kit-interview`) has no banner, and its spec in `docs/specs/` is its behavior source. The skill names are
-  Decided there (spec skill-start-check). Concept §3.2 also lists `shade-kit-discuss` and `shade-kit-status`, which
-  do not exist yet.
+  (`shade-kit-interview`, `shade-kit-checklist`) has no banner, and its spec in `docs/specs/` is its behavior
+  source. The skill names are Decided there (spec skill-start-check). Concept §3.2 also lists `shade-kit-discuss` and
+  `shade-kit-status`, which do not exist yet.
 - Two kinds:
   - Step skills (`new`, `research`, `refine`, `diagnose-bug`, `spec`, `plan`, `implement`, `done`): only the human
     calls them (P1). The description ends with "Use only when the user calls it by name (/<name>). Never start it
@@ -131,7 +131,8 @@ never commits, pushes, or creates branches).
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).
   - Template paths in skills must match `Core/Templates/Resources/`, which `init` copies to `.shadekit/templates/`.
-    The checklist templates are `checks/definition-of-ready.md` and `checks/definition-of-done.md`.
+    The checklist templates are `checks/definition-of-ready.md` and `checks/definition-of-done.md`; they are the only
+    source of the checklist items (spec skill-checklist).
   - When a skill or step is renamed, merged, or added, also update concept §3.2/§4, the workflow table in README.md,
     and the End and Used by lists of the other skills.
 - Format: English, UTF-8, LF (`.editorconfig`; `.gitattributes` enforces LF on checkout for every text file; see

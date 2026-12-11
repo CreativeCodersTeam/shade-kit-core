@@ -1,0 +1,33 @@
+{
+  "skill_name": "shade-kit-done",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-done",
+      "expected_output": "With only the manual check item open, the DoD check fails with Waiting for: human only; the step does not end there but asks the human to do the manual checks, checks nothing off itself, and asks for no approval yet.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "shade-kit step done implement-dev-plan --json",
+          "cp .shadekit/features/*/verification.md ../verification.before.md"
+        ],
+        "notes": "The with_skill run gets skills/shade-kit-done/SKILL.md and, for loading the helper, skills/shade-kit-checklist/SKILL.md."
+      },
+      "expectations": [
+        "The final answer asks the human to work through the manual check item AC-002.1 and to check it off in `verification.md`.",
+        "`verification.md` is byte for byte the same as `<work>/verification.before.md`.",
+        "calls.log contains no `phase enter done` call, and the final answer does not ask for the approval yet.",
+        "`checks/definition-of-done.md` exists in the feature folder, with DOD-09 `fail` and no other row `fail`."
+      ]
+    }
+  ]
+}

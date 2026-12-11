@@ -5,8 +5,8 @@ description: SHADE Kit step skill for the gate Implement → Done – checks the
 
 # shade-kit-done
 
-> **Skeleton.** Behaviour source: `docs/shade-kit-initial-concept.md` §4.2 (Done), §4.3, §4.4, §5 (DoD),
-> §6.4. Sections marked `TODO` are not written yet.
+> **Skeleton.** Behaviour source: `docs/shade-kit-initial-concept.md` §4.2 (Done), §4.3, §4.4, §6.4;
+> DoD check: `docs/specs/skill-checklist.md`. Sections marked `TODO` are not written yet.
 
 ## Purpose
 
@@ -51,9 +51,16 @@ Then:
 
 ## Steps
 
-1. **DoD:** load the helper `shade-kit-checklist` with `dod`. On `fail`: name the gaps, end.
-2. **Manual verification:** the human works through the manual check items in `verification.md` and
-   checks them off. The agent never checks them.
+1. **DoD:** load the helper `shade-kit-checklist` with `dod` and read its result:
+   - `Record` says `shown only`: the feature is already done; say so, end.
+   - `Waiting for` says `nobody`: go on with step 3.
+   - `Waiting for` says `human only`: go on with step 2.
+   - `Waiting for` says `agent`: name the gaps, end.
+   - The helper stopped and returned no result: show its reason, end.
+2. **Manual verification:** name what is open and ask the human to do it: to work through the manual check items in
+   `verification.md` and check them off. The agent never checks them. When the human says it is done, load the helper
+   with `dod` again. Only `pass` leads to step 3; otherwise name the gaps, end. When the human does not do the checks
+   now, end; the feature stays in `implement`.
 3. **Approval:** ask the human for explicit approval (P3). On "no": name the gaps, end.
 4. **Report** (§6.4), controlled by `report` in `config.json`: `ask` (default) → ask the human,
    `always` → write, `never` → skip. Writes `report.md` from the template.
@@ -88,4 +95,5 @@ Then:
 ## End
 
 - Closed: the feature is done; next is `/shade-kit-new` for a new feature.
-- Gate failed or declined: `/shade-kit-implement`.
+- Manual checks still open: `/shade-kit-done`, once the human has checked them off.
+- Gate failed otherwise, or declined: `/shade-kit-implement`.

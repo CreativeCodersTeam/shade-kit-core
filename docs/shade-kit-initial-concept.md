@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract; updated 2026-12-09 for the spec `docs/specs/checklist-copy.md`: the checklist skill copies the checklist template |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract; updated 2026-12-09 for the spec `docs/specs/checklist-copy.md`: the checklist skill copies the checklist template; updated 2026-12-11 for the spec `docs/specs/skill-checklist.md`: how the checklist skill checks, checklist items only in the templates, order of the Done checks |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -128,8 +128,8 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 **Done – both profiles** (**Decided**)
 
-1. DoD check of `checks/definition-of-done.md`.
-2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them.
+1. DoD check of `checks/definition-of-done.md`. When it fails only because a human still has to act (for example unchecked manual check items), Done goes on with 2; any other fail ends it.
+2. Manual verification: the human works through the manual check items in `verification.md` and checks them off. The agent never checks them. Then the DoD is checked again and must pass.
 3. Approval by the human.
 4. Optional report (section 6.4).
 5. `phase enter done`.
@@ -173,32 +173,11 @@ The branch wins over the pointer. **Decided.** `feature new` sets the pointer to
 
 ## 5. Checklists
 
-The checklist skill copies the template from `.shadekit/templates/checks/` (`definition-of-ready.md`, `definition-of-done.md`) into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate (who makes it: **Decided**, see below). Items condensed from v1; the team can edit the templates. **Proposed.** The template names `definition-of-ready.md` / `definition-of-done.md`: **Decided** (spec `cli-init-command`).
+The checklist skill copies the template from `.shadekit/templates/checks/` (`definition-of-ready.md`, `definition-of-done.md`) into the feature folder when the gate is first checked, then fills in one table `ID | Criterion | Result | Evidence` (`pass`, `fail`, `n/a` with reason) and appends a line per check run. The copy is the record of the gate (who makes it: **Decided**, see below). Every run checks every item again. Once the gate has passed, the copy is only shown. How the items are checked, what counts as evidence, and what the skill reports: **Decided** (spec `skill-checklist`). The team can edit the templates. The template names `definition-of-ready.md` / `definition-of-done.md`: **Decided** (spec `cli-init-command`).
 
-Who makes the copy, and how: the checklist skill, not the CLI. It resolves the feature itself (`feature current --json`; the details, also without a current feature, are in the spec), copies the template with the shell, and replaces `{{feature-id}}` with the feature ID. An existing copy is never overwritten; a missing template stops the skill with a pointer to `shade-kit init`; in phase `done` no copy is made. The CLI has no command for the copy. **Decided** (spec `checklist-copy`).
+Who makes the copy, and how: the checklist skill, not the CLI. It resolves the feature itself (`feature current --json`; the details, also without a current feature, are in the spec), copies the template with the shell, and replaces `{{feature-id}}` with the feature ID. An existing copy is never overwritten; a missing template stops the skill with a pointer to `shade-kit init`; once the gate has passed no copy is made. The CLI has no command for the copy. **Decided** (spec `checklist-copy`, the passed gate: spec `skill-checklist`).
 
-| ID | Definition of Ready (gate into Implement) |
-|---|---|
-| DOR-01 | Every requirement has an ID `REQ-nnn`, a priority (must/should/could), and at least one acceptance criterion. |
-| DOR-02 | Every acceptance criterion can be decided by an automated test or is marked "(manual)" with a reason. |
-| DOR-03 | No open questions and no template leftovers in `spec.md`. |
-| DOR-04 | "Out of scope" is stated; every edge case has a criterion or is out of scope. |
-| DOR-05 | Every assumption is confirmed or marked as a risk. |
-| DOR-06 | Security considerations are listed, or "None identified." with a reason. |
-| DOR-07 | `bugfix`: `diagnosis.md` has a reproduction and a root cause with evidence. |
-
-| ID | Definition of Done (gate into Done) |
-|---|---|
-| DOD-01 | Build, test, and lint pass with the approved quality commands, as recorded in `verification.md`. |
-| DOD-02 | Coverage was measured and recorded; if `coverageThreshold` is set, it is reached. |
-| DOD-03 | Every acceptance criterion is covered by a passing test or is a manual check item. |
-| DOD-04 | Every task in `plan.md` is done, or has a "Not done" reason the human accepted. |
-| DOD-05 | `review.md` has no open blocker. |
-| DOD-06 | The quality bar was not lowered (no new suppressions, skipped or deleted tests, weakened assertions without an accepted reason). |
-| DOD-07 | Deviations from the plan are recorded in `plan.md`. |
-| DOD-08 | Documentation matches the change, or the evidence says why no update is needed. |
-| DOD-09 | Every manual check item in `verification.md` is checked off by a human. |
-| DOD-10 | `bugfix`: the regression test exists, failed before the fix, and passes now. |
+The items are in the shipped templates `checks/definition-of-ready.md` and `checks/definition-of-done.md` (`src/CreativeCoders.ShadeKit.Core/Templates/Resources/`) and nowhere else, so that they cannot drift apart. Their IDs (`DOR-nn`, `DOD-nn`) are stable. **Decided** (spec `skill-checklist`).
 
 ## 6. Data and artifacts
 

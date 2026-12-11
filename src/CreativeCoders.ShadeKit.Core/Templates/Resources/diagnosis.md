@@ -7,7 +7,7 @@ How to fill this template:
 - Reproduction: a reliable way to trigger the bug, with the steps and the environment. If the bug cannot be reproduced, stop and ask the human for more information instead of guessing.
 - Root cause: traced from the symptom to the cause in the code, with file and line evidence.
 - Ruled-out causes: every cause that was checked and excluded, with the reason.
-- Affected code: the files, types, and tests the fix touches, with paths. This section is the evidence for the Definition of Ready item "affected areas known".
+- Affected code: the files, types, and tests the fix touches, with paths. Together with the reproduction and the root cause, this section is the evidence for the Definition of Ready item DOR-10.
 - Fix options: every option with its trade-offs, and the recommended one.
 -->
 

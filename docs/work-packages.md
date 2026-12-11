@@ -14,9 +14,8 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
   `phase enter`, and `version` are implemented, each with a spec in `docs/specs/` and a report in
   `docs/implementation/` (except `version`, which has a spec only).
 - **FACT** `version --json` reports contract `1` (`CliContract.Current`, spec `cli-version-command` FR-3).
-- **FACT** All 11 skills in `skills/` are skeletons with 4–7 `TODO` markers each. Open in every step skill:
-  the expected contract version and a shared start-check block. Open in every skill: the Copilot CLI and Codex
-  CLI notes (question tool, subagents, call form).
+- **FACT** (2026-12-11) The helpers `shade-kit-interview` (A2) and `shade-kit-checklist` (A4) are finished; the other 9
+  of the 11 skills in `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
 - **FACT** `shade-kit-discuss` and `shade-kit-status` (concept §3.2) do not exist yet.
 - **FACT** Four shipped templates are still marked "Skeleton template" (only the section headings are fixed):
   `diagnosis.md`, `review.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`,
@@ -133,18 +132,18 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### A4 – Helper `shade-kit-checklist`
 
+- **Status:** done 2026-12-11. Spec `docs/specs/skill-checklist.md`, report `docs/implementation/skill-checklist.md`.
+  A subagent checks every item on every run, the helper writes the record; result block `## Checklist result` with
+  `Waiting for`; after the gate the record is only shown; the templates are the only source of the items (DOD-10 new,
+  DOR-10 extended); `shade-kit-done` steps 1–2 adjusted.
 - **Goal:** check a DoR or DoD copy item by item and leave the record in the feature folder.
-- **Scope:** the copy on the first check as fixed in spec `checklist-copy` (step 1 of the skill is written); fill
-  the table `ID | Criterion | Result | Evidence` with `pass`, `fail`, or `n/a` with reason; append one line per check
-  run; report pass/fail and the open items to the caller. DoD item DOD-09 (manual checks) is only read, never
-  ticked by the agent.
-- **Decisions:** what counts as evidence (file and section, command output, test name); how a rerun treats items
-  that passed before; what a direct call does with an existing copy in phase `done` and with a template changed
-  after the copy (spec `checklist-copy` §7). Item lists: concept §5 lists DOR-01…07 and DOD-01…10, the templates
-  have DOR-01…10 and DOD-01…09 (the bugfix regression test of concept DOD-10 is missing in the DoD template, and the
-  bugfix-only DoR item is DOR-10) – align concept and templates here (decided in A3 to leave the items alone).
+- **Scope:** the copy on the first check as fixed in spec `checklist-copy`; fill the table
+  `ID | Criterion | Result | Evidence` with `pass`, `fail`, or `n/a` with reason; append one line per check run; report
+  pass/fail and the open items to the caller. DoD item DOD-09 (manual checks) is only read, never ticked by the agent.
+- **Decisions (resolved in the spec):** what counts as evidence; a rerun checks every item; after the gate the record
+  is only shown; a template changed after the copy is ignored; item lists aligned, templates lead.
 - **Concept:** §4.3, §5, §6.1 (`checks/`).
-- **Done when:** the skill works for both gates and both profiles (bugfix-only items after the alignment above).
+- **Done when:** the skill works for both gates and both profiles.
 - **Depends on:** A1, A3.
 
 #### A5 – Helper `shade-kit-review` and template `review.md`
@@ -200,7 +199,7 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   `step done create-spec`.
 - **Decisions (open TODOs):** where Refine stores decisions (candidates: `spec.md` "Decisions" or `research.md`);
   whether the spec skill self-checks the DoR.
-- **Concept:** §4.2, §6.2, DOR-01…DOR-06.
+- **Concept:** §4.2, §6.2, DOR-01…DOR-09.
 - **Depends on:** A2, B2 (feature profile); the bugfix part also on B4.
 
 #### B4 – `shade-kit-diagnose-bug` and template `diagnosis.md`
@@ -211,16 +210,17 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   causes ruled out; fix options; finish the `diagnosis.md` template; `step done diagnose-bug`.
 - **Decisions (open TODOs):** whether a failed reproduction attempt is written into `diagnosis.md`; whether the
   reproduction becomes a test here or only in Implement (task 1 of the plan is the regression test).
-- **Concept:** §4.2 Spec – bugfix, DOR-07.
+- **Concept:** §4.2 Spec – bugfix, DOR-10.
 - **Depends on:** A1.
 
 #### B5 – `shade-kit-plan`
 
 - **Goal:** gate into Implement, the dev plan, and the plan approval.
-- **Scope:** DoR check via A4; on "yes" from the human `phase enter implement` (the call is the approval record,
-  FR-44); code-base analysis (architecture, affected code, existing libraries, security at code level); write
-  `plan.md` per §6.3 including quality commands and the coverage matrix AC → test; `step done create-dev-plan`;
-  ask for plan approval and on "yes" call `plan approve`. `bugfix`: short plan, task 1 is the regression test.
+- **Scope:** DoR check via A4 (result block `## Checklist result`; every `fail` ends the gate); on "yes" from the
+  human `phase enter implement` (the call is the approval record, FR-44); code-base analysis (architecture, affected
+  code, existing libraries, security at code level); write `plan.md` per §6.3 including quality commands and the
+  coverage matrix AC → test; `step done create-dev-plan`; ask for plan approval and on "yes" call `plan approve`.
+  `bugfix`: short plan, task 1 is the regression test.
 - **Notes:** a rerun after approval triggers the reset (`plan-approval-reset` warning, §4.4); the skill must
   explain it to the human. Remove the approval TODO (answered by FR-44).
 - **Decisions:** how the quality commands are proposed (detected from the repository or asked); whether the DoR
@@ -245,9 +245,10 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 #### B7 – `shade-kit-done` and template `report.md`
 
 - **Goal:** close the feature.
-- **Scope:** DoD check via A4; the human works through the manual check items in `verification.md` (the agent
-  never ticks them); approval; optional `report.md` controlled by `report` in `config.json` (`ask`, `always`,
-  `never`); `phase enter done` (approval record, FR-44); finish the `report.md` template.
+- **Scope:** DoD check via A4 (steps 1–2 of the skill follow `Waiting for` since A4); the human works through the
+  manual check items in `verification.md` (the agent never ticks them); approval; optional `report.md` controlled by
+  `report` in `config.json` (`ask`, `always`, `never`); `phase enter done` (approval record, FR-44); finish the
+  `report.md` template.
 - **Decisions:** how the skill reads `config.json` (directly, read-only, or through a new CLI call such as
   `config show --json`); report content from `history` (approvals with `by` `null` need a visible note).
 - **Concept:** §4.2 Done, §4.3, §6.4, DOD-08, DOD-09.

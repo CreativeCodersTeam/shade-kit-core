@@ -6,7 +6,7 @@ Entry gate of Done. The agent copies this template into the feature folder as ch
 - "n/a" only when an item refers to a phase or artifact that the feature's profile does not have (for example a section that only one profile writes). The reason goes into Evidence. "n/a" does not fail the gate.
 - Evidence: what was checked, with IDs, paths, or command results. For "fail": what is missing.
 - The agent never checks off the manual check items in verification.md itself. DOD-09 only confirms that a human did.
-- On every run, recheck every item, overwrite Result and Evidence, and add a line to "Check runs", so earlier results stay visible.
+- On every run, recheck every item, overwrite Result and Evidence, and add a line to "Check runs", so earlier results stay visible. Once the feature has entered Done, the agent no longer changes this file.
 - Teams may add, change, or remove items in .shadekit/templates/checks/. Keep the IDs of existing items stable.
 -->
 
@@ -23,6 +23,7 @@ Feature: `{{feature-id}}`
 | DOD-07 | Every deviation from the plan is recorded in `plan.md` with a reason, and every migration or rollout step is done or handed over. | pending | |
 | DOD-08 | The documentation matches the change (for example README, changelog, API docs), or Evidence states why no update is needed. | pending | |
 | DOD-09 | Every manual check item in `verification.md` is checked off by a human. | pending | |
+| DOD-10 | `bugfix`: the regression test exists, was seen failing for the diagnosed reason before the fix (recorded in `review.md`), and passes now. | pending | |
 
 ## Check runs
 

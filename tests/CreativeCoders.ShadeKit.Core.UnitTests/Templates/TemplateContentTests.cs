@@ -6,6 +6,8 @@ namespace CreativeCoders.ShadeKit.Core.UnitTests.Templates;
 
 public class TemplateContentTests
 {
+    private const string BugfixMarker = "`bugfix`: ";
+
     public static TheoryData<string> ChecklistTemplatePaths =>
         new TheoryData<string>("checks/definition-of-ready.md", "checks/definition-of-done.md");
 
@@ -90,6 +92,62 @@ public class TemplateContentTests
         // Assert
         firstLine.Should().EndWith(": {{feature-id}}",
             "the copy gets the feature ID only where the template has the placeholder");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-checklist:FR-23")]
+    [InlineData("checks/definition-of-ready.md", "DOR")]
+    [InlineData("checks/definition-of-done.md", "DOD")]
+    public void ChecklistTemplates_ItemIds_AreUniqueAndConsecutive(string relativePath, string prefix)
+    {
+        // Act
+        var ids = ReadItems(relativePath).Select(item => item.Id).ToList();
+
+        // Assert
+        ids.Should().NotBeEmpty();
+        ids.Should().Equal(Enumerable.Range(1, ids.Count).Select(number => $"{prefix}-{number:00}"),
+            "the IDs are stable, so a new item gets the next number at the end of the table");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-checklist:FR-23")]
+    public void DefinitionOfDone_RegressionTestItem_IsBugfixOnly()
+    {
+        // Act
+        var bugfixItem = ReadItems("checks/definition-of-done.md")
+            .Single(item => item.Criterion.StartsWith(BugfixMarker, StringComparison.Ordinal));
+
+        // Assert
+        bugfixItem.Id.Should().Be("DOD-10");
+        bugfixItem.Criterion.Should().Contain("regression test exists")
+            .And.Contain("seen failing for the diagnosed reason")
+            .And.Contain("`review.md`")
+            .And.Contain("passes now");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-checklist:FR-23")]
+    public void DefinitionOfReady_BugfixItem_RequiresReproductionRootCauseAndAffectedCode()
+    {
+        // Act
+        var bugfixItem = ReadItems("checks/definition-of-ready.md")
+            .Single(item => item.Criterion.StartsWith(BugfixMarker, StringComparison.Ordinal));
+
+        // Assert
+        bugfixItem.Id.Should().Be("DOR-10");
+        bugfixItem.Criterion.Should().Contain("`diagnosis.md`")
+            .And.Contain("reproduction")
+            .And.Contain("root cause with file and line evidence")
+            .And.Contain("affected code");
+    }
+
+    private static List<(string Id, string Criterion)> ReadItems(string relativePath)
+    {
+        return ReadContent(relativePath).Split('\n')
+            .Where(line => line.StartsWith("| DO", StringComparison.Ordinal))
+            .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
+            .Select(cells => (cells[1], cells[2]))
+            .ToList();
     }
 
     private static string ReadContent(string relativePath)
