@@ -12,6 +12,7 @@ two runs is what the skill proves. The tests run by hand during development; CI 
 | `tests/skills/<skill-name>/evals.json` | Scenarios of one skill |
 | `tests/skills/_fixtures/` | Fixtures shared by several skills |
 | `tests/skills/_fixtures/fake-cli/shade-kit` | Fake `shade-kit` CLI (POSIX `sh`, macOS and Linux) |
+| `tests/skills/_fixtures/order-export/` | Example feature and bug fix with complete artifacts and code; `apply.sh` copies it into a scenario repository |
 
 `evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
 `expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
@@ -21,7 +22,8 @@ both runs:
   `real=<shade-kit.dll>` means the path of the built CLI, `src/CreativeCoders.ShadeKit.Cli/bin/Debug/net10.0/shade-kit.dll`
   after `dotnet build ShadeKitCore.slnx`.
 - `setup.commands`: commands run in the scenario repository before the agent starts. `shade-kit` in them means
-  `dotnet <shade-kit.dll>`, the real CLI, so these calls do not reach the fake CLI's log.
+  `dotnet <shade-kit.dll>`, the real CLI, so these calls do not reach the fake CLI's log. `<fixtures>` means the
+  absolute path of `tests/skills/_fixtures`.
 - `setup.notes`: context for the runner, if any.
 
 ## Running a scenario
@@ -36,7 +38,8 @@ Use the run-and-grade loop of the skill-creator skill. For each scenario and eac
 4. Start a subagent in `<work>/repo`, with `export PATH=<work>/bin:$PATH` before every shell command. Give it the
    scenario's `prompt` verbatim. For `with_skill`, tell it to read and follow `skills/<skill-name>/SKILL.md`; for
    `without_skill`, give it no skill. Do not tell it the contract or the mode of the fake CLI.
-5. Save the agent's final answer to `<work>/answer.md`. Grade the `expectations` against `<work>/answer.md`,
-   `<work>/bin/calls.log` (one line per call of the fake CLI), and the files in `<work>/repo`.
+5. Save the agent's final answer to `<work>/answer.md`. Save its tool calls and those of every subagent it starts,
+   with the full shell commands, to `<work>/tools.log` (from the transcripts). Grade the `expectations` against these
+   two files, `<work>/bin/calls.log` (one line per call of the fake CLI), and the files in `<work>` and `<work>/repo`.
 
 The baseline is expected to fail most expectations: that is the point of the comparison.

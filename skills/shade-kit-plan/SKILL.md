@@ -6,7 +6,7 @@ description: SHADE Kit step skill for the Create Dev Plan step – checks the De
 # shade-kit-plan
 
 > **Skeleton.** Behaviour source: `docs/shade-kit-initial-concept.md` §4.2 (Implement, steps 1–2), §4.3,
-> §4.4, §5 (DoR), §6.3. Sections marked `TODO` are not written yet.
+> §4.4, §6.3; DoR check: `docs/specs/skill-checklist.md`. Sections marked `TODO` are not written yet.
 
 ## Purpose
 

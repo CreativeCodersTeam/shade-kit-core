@@ -5,7 +5,7 @@ Entry gate of Implement. The agent copies this template into the feature folder 
 - Result: pending | pass | fail | n/a.
 - "n/a" only when an item refers to a phase or artifact that the feature's profile does not have (for example a section that only one profile writes). The reason goes into Evidence. "n/a" does not fail the gate.
 - Evidence: what was checked, with IDs or paths. For "fail": what is missing.
-- On every run, recheck every item, overwrite Result and Evidence, and add a line to "Check runs", so earlier results stay visible.
+- On every run, recheck every item, overwrite Result and Evidence, and add a line to "Check runs", so earlier results stay visible. Once the feature has entered Implement, the agent no longer changes this file.
 - Teams may add, change, or remove items in .shadekit/templates/checks/. Keep the IDs of existing items stable.
 -->
 
@@ -22,7 +22,7 @@ Feature: `{{feature-id}}` · Spec: [spec.md](../spec.md)
 | DOR-07 | Every assumption is confirmed by a human or marked as a risk. | pending | |
 | DOR-08 | Every edge case has an acceptance criterion or is listed in "Out of scope". | pending | |
 | DOR-09 | "Security considerations" lists the findings, or says "None identified." with a reason. | pending | |
-| DOR-10 | `bugfix`: the affected areas are known: `diagnosis.md` lists the affected code. | pending | |
+| DOR-10 | `bugfix`: `diagnosis.md` has a reproduction, a root cause with file and line evidence, and the affected code. | pending | |
 
 ## Check runs
 

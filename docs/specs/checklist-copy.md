@@ -72,7 +72,8 @@ it.
   `shade-kit init`, which never overwrites existing files; something else at that path (for example a directory) is
   left alone by `init` (FACT, verified 2026-12-09: `init` reports it as `skipped`), so the human removes it first.
 - **FR-7** In phase `done`, the helper makes no copy. When the copy is missing there, it stops and reports that the
-  feature is done and that no new gate record is created.
+  feature is done and that no new gate record is created. *Extended (2026-12-11, spec `skill-checklist` FR-3):* the same
+  holds for every passed gate, so also for `dor` in phase `implement`.
 - **FR-8** The output to the caller adds, besides the overall result and the failed items, the path of the copy
   (`.shadekit/features/<id>/checks/<name>`) and whether this run created it. After a stop by FR-2, FR-6, or FR-7 the
   output is the reason of the stop instead.
@@ -92,12 +93,12 @@ Order in step 1 of `shade-kit-checklist`:
 
 1. `shade-kit feature current --json` → `id`, `phase` (FR-2).
 2. Copy exists → use it, `created` is `false` (FR-3).
-3. Phase is `done` → stop (FR-7).
+3. Phase is `done` → stop (FR-7; since spec `skill-checklist`: the gate has passed).
 4. Template missing or not a regular file → stop (FR-6).
 5. Shell copy (FR-4), then replace `{{feature-id}}` (FR-5), `created` is `true`.
 
-The existing copy is checked before the phase, so a feature in phase `done` that already has its record keeps the
-current behaviour of the later steps (A4).
+The existing copy is checked before the phase, so a feature in phase `done` that already has its record does not stop:
+its record is shown (spec `skill-checklist` FR-2).
 
 ## 6. Acceptance Criteria
 
@@ -129,10 +130,10 @@ without a current feature, FR-2) cover the edge cases. All scenarios run by hand
 - **Accepted risk (D-7):** the agent fills the copy itself, so nothing stops it from rewording a criterion or dropping
   an item. A CLI copy would not prevent this either, because the agent edits the same file afterwards. The weak point
   is accepted, like P3.
-- What a direct call does with an existing copy in phase `done` (recheck, or show the record read-only) belongs to
-  A4.
-- A template the team changed after the copy was made does not reach that copy (FR-3); whether the helper should
-  point out such a difference is left to A4.
+- ~~What a direct call does with an existing copy in phase `done` (recheck, or show the record read-only).~~ Resolved
+  on 2026-12-11 by the spec `skill-checklist` (FR-2): once the gate has passed, the record is only shown.
+- ~~Whether the helper points out that the team changed the template after the copy was made (FR-3).~~ Resolved on
+  2026-12-11 by the spec `skill-checklist` (FR-4): it does not.
 - A step skill that asks the human for the feature (`shade-kit-plan`, `shade-kit-done`: "if none, ask the human")
   must make it the current feature with `shade-kit feature set <id> --json` before it loads this helper, because the
   loaded helper resolves the feature itself (FR-2) and stops without one. To be written in B5 and B7.
