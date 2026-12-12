@@ -23,7 +23,8 @@ public class ShadeKitStructureWriterTests
                                                 },
                                                 "report": "ask",
                                                 "coverageThreshold": null,
-                                                "initializedWith": "1.2.0"
+                                                "initializedWith": "1.2.0",
+                                                "reviewSkill": null
                                               }
 
                                               """;

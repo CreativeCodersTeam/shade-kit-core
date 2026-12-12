@@ -8,8 +8,8 @@
 > [!WARNING]
 > SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
 > [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
-> agent skills are still skeletons, except the helpers `shade-kit-interview` and `shade-kit-checklist`, and the other
-> commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
+> agent skills are still skeletons, except the helpers `shade-kit-interview`, `shade-kit-checklist`, and
+> `shade-kit-review`, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
 
 ## Overview
 
@@ -48,8 +48,8 @@ A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI (
 OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with `shade-kit version --json` that the CLI
 implements the contract the skill expects, and stops with a message that says whether to update the CLI or the skills.
 
-The steps write their artifacts (`spec.md`, `plan.md`, `review.md`, `verification.md`, …) into the feature folder
-under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
+The steps write their artifacts (`spec.md`, `plan.md`, `reviews/review-<n>.md`, `verification.md`, …) into the
+feature folder under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
 
 ## Getting started
 
@@ -385,7 +385,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview` and `shade-kit-checklist`) |
+| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, and `shade-kit-review`) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |

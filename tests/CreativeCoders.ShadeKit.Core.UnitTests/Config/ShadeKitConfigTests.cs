@@ -26,7 +26,8 @@ public class ShadeKitConfigTests
             "  },\n" +
             "  \"report\": \"ask\",\n" +
             "  \"coverageThreshold\": null,\n" +
-            "  \"initializedWith\": \"1.2.0\"\n" +
+            "  \"initializedWith\": \"1.2.0\",\n" +
+            "  \"reviewSkill\": null\n" +
             "}\n");
     }
 
@@ -49,6 +50,7 @@ public class ShadeKitConfigTests
         config.Report.Should().Be("ask");
         config.CoverageThreshold.Should().BeNull();
         config.InitializedWith.Should().Be(cliVersion);
+        config.ReviewSkill.Should().BeNull();
     }
 
     [Fact]
@@ -62,6 +64,19 @@ public class ShadeKitConfigTests
 
         // Assert
         json.Should().Contain("\n  \"coverageThreshold\": 80.5,\n");
+    }
+
+    [Fact]
+    public void Serialize_ReviewSkillSet_WritesString()
+    {
+        // Arrange
+        var config = ShadeKitConfig.CreateDefault("1.2.0") with { ReviewSkill = "code-review" };
+
+        // Act
+        var json = ShadeKitJson.Serialize(config);
+
+        // Assert — reviewSkill is the last field
+        json.Should().EndWith("\"initializedWith\": \"1.2.0\",\n  \"reviewSkill\": \"code-review\"\n}\n");
     }
 
     [Fact]

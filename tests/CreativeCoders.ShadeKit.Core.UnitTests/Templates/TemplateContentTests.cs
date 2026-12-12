@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 using CreativeCoders.ShadeKit.Core.Templates;
 
@@ -8,8 +9,19 @@ public class TemplateContentTests
 {
     private const string BugfixMarker = "`bugfix`: ";
 
+    private const string ReviewTemplatePath = "review.md";
+
     public static TheoryData<string> ChecklistTemplatePaths =>
         new TheoryData<string>("checks/definition-of-ready.md", "checks/definition-of-done.md");
+
+    public static TheoryData<string, string> ReviewSeverityPrefixes => new TheoryData<string, string>
+    {
+        { "Critical", "C" },
+        { "Major", "MA" },
+        { "Minor", "MI" },
+        { "Suggestion", "S" },
+        { "Nitpick", "N" }
+    };
 
     [Theory]
     [Trait("Requirement", "AC-17")]
@@ -121,7 +133,7 @@ public class TemplateContentTests
         bugfixItem.Id.Should().Be("DOD-10");
         bugfixItem.Criterion.Should().Contain("regression test exists")
             .And.Contain("seen failing for the diagnosed reason")
-            .And.Contain("`review.md`")
+            .And.Contain("`verification.md`")
             .And.Contain("passes now");
     }
 
@@ -139,6 +151,74 @@ public class TemplateContentTests
             .And.Contain("reproduction")
             .And.Contain("root cause with file and line evidence")
             .And.Contain("affected code");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-review:FR-22")]
+    public void ReviewTemplate_TopComment_HasNoSkeletonBanner()
+    {
+        // Act
+        var topComment = ReadTopComment(ReviewTemplatePath);
+
+        // Assert
+        topComment.Should().NotContainEquivalentOf("Skeleton template",
+            "the review template is final and carries the guidance for the reviewer and the team");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-review:FR-23")]
+    public void ReviewTemplate_Finding_HasHeadingSeverityAndStatusLines()
+    {
+        // Act
+        var reportLines = ReadReportBody(ReviewTemplatePath).Split('\n');
+        var findingHeadingIndex = Array.FindIndex(reportLines,
+            line => line.StartsWith("### {{ID}} – ", StringComparison.Ordinal));
+        var severityLineIndex = Array.FindIndex(reportLines,
+            line => line.StartsWith("- Severity: ", StringComparison.Ordinal));
+        var statusLineIndex = Array.FindIndex(reportLines,
+            line => line.StartsWith("- Status: ", StringComparison.Ordinal));
+
+        // Assert
+        findingHeadingIndex.Should().BeGreaterThanOrEqualTo(0, "every finding has a heading \"### <ID> – <title>\"");
+        severityLineIndex.Should().BeGreaterThan(findingHeadingIndex, "the finding has a Severity line");
+        statusLineIndex.Should().BeGreaterThan(findingHeadingIndex, "the finding has a Status line");
+        reportLines[statusLineIndex].Should().Contain("open").And.Contain("not an issue: ");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-review:FR-23")]
+    [MemberData(nameof(ReviewSeverityPrefixes))]
+    public void ReviewTemplate_Severity_HasPrefixAndOverviewRow(string severity, string prefix)
+    {
+        // Act
+        var content = ReadContent(ReviewTemplatePath);
+        var overviewLines = ReadSectionLines(ReadReportBody(ReviewTemplatePath).Split('\n'), "## Overview");
+
+        // Assert
+        content.Should().Contain($"`{prefix}` {severity}",
+            $"the template names the ID prefix {prefix} of the severity {severity}");
+        overviewLines.Should().ContainSingle(line => line.StartsWith($"| {severity} |", StringComparison.Ordinal),
+            $"the Overview table has one row for {severity}");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-review:FR-24")]
+    [InlineData("Critical")]
+    [InlineData("Major")]
+    [InlineData("Minor")]
+    [InlineData("Suggestion")]
+    [InlineData("Nitpick")]
+    public void ReviewTemplate_Rubric_DefinesEverySeverity(string severity)
+    {
+        // Act
+        var topComment = ReadTopComment(ReviewTemplatePath);
+        var rubricStart = topComment.IndexOf("Severity rubric:", StringComparison.Ordinal);
+        var definition = Regex.Match(topComment, $@"^- {severity}: \S.{{19,}}$", RegexOptions.Multiline);
+
+        // Assert
+        rubricStart.Should().BeGreaterThanOrEqualTo(0, "the guidance comment has a severity rubric");
+        definition.Success.Should().BeTrue($"the rubric has a line \"- {severity}: <meaning>\"");
+        definition.Index.Should().BeGreaterThan(rubricStart, "the definition stands in the rubric");
     }
 
     private static List<(string Id, string Criterion)> ReadItems(string relativePath)
@@ -168,5 +248,23 @@ public class TemplateContentTests
         end.Should().BeGreaterThan(start, $"the first comment of {relativePath} is closed");
 
         return content[start..end];
+    }
+
+    private static string ReadReportBody(string relativePath)
+    {
+        var content = ReadContent(relativePath);
+        var end = content.IndexOf("-->", StringComparison.Ordinal);
+        end.Should().BeGreaterThanOrEqualTo(0, $"{relativePath} starts with a closed guidance comment");
+
+        return content[(end + "-->".Length)..];
+    }
+
+    private static List<string> ReadSectionLines(string[] lines, string heading)
+    {
+        return lines
+            .SkipWhile(line => line != heading)
+            .Skip(1)
+            .TakeWhile(line => !line.StartsWith("## ", StringComparison.Ordinal))
+            .ToList();
     }
 }

@@ -12,13 +12,21 @@ namespace CreativeCoders.ShadeKit.Core.Config;
 /// <param name="Report">The report setting, for example <c>ask</c>.</param>
 /// <param name="CoverageThreshold">The required test coverage, or <see langword="null" /> if none is required.</param>
 /// <param name="InitializedWith">The SemVer version, without build metadata, of the CLI that created the file.</param>
+/// <param name="ReviewSkill">
+/// The name of the review skill that the helper skill <c>shade-kit-review</c> gives its subagent, or
+/// <see langword="null" /> if none is set. If none is set, the helper uses the agent's own review skill where a
+/// subagent can use it, or else the severity rubric of the review template. A skill named for a single call of the
+/// helper takes precedence over this value. The CLI writes <see langword="null" /> when it creates the file, checks
+/// only the type of the value when it reads the file, and does not interpret the value.
+/// </param>
 public sealed record ShadeKitConfig(
     int SchemaVersion,
     string DefaultProfile,
     IReadOnlyDictionary<string, string> Trackers,
     string Report,
     decimal? CoverageThreshold,
-    string InitializedWith)
+    string InitializedWith,
+    string? ReviewSkill)
 {
     /// <summary>
     /// Creates the configuration that <c>init</c> writes into a newly created <c>config.json</c>.
@@ -27,7 +35,8 @@ public sealed record ShadeKitConfig(
     /// The SemVer version of the CLI without build metadata, for example <c>1.2.0</c>.
     /// </param>
     /// <returns>
-    /// The default configuration, with <see cref="InitializedWith" /> set to <paramref name="cliVersion" />.
+    /// The default configuration, with <see cref="InitializedWith" /> set to <paramref name="cliVersion" /> and
+    /// <see cref="ReviewSkill" /> set to <see langword="null" />.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="cliVersion" /> is <see langword="null" />.
@@ -42,6 +51,7 @@ public sealed record ShadeKitConfig(
             Trackers: new Dictionary<string, string> { ["github.com"] = "gh" },
             Report: "ask",
             CoverageThreshold: null,
-            InitializedWith: cliVersion);
+            InitializedWith: cliVersion,
+            ReviewSkill: null);
     }
 }

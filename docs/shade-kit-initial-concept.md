@@ -77,7 +77,7 @@ Helper skills, loaded by other skills or called by the human by name (names **De
 | Helper | Purpose |
 |---|---|
 | `shade-kit-interview` | Asks the human one topic at a time, with the agent's own proposal and alternatives, using the agent's structured question tool where one exists. Records only the human's answers as decisions. Two modes: `focused` (a fixed list of topics from the caller) and `open` (brainstorming on a subject). Approvals are not interview topics; the step skills ask for them themselves. |
-| `shade-kit-review` | Independent code review in a separate context (subagent where available) with finding severities. |
+| `shade-kit-review` | Independent code review in a subagent, for a chosen scope (`branch`, `uncommitted`, `branch-and-uncommitted`, `manual`; the first three leave out `.shadekit/`). The review skill is the one named for the call, else `reviewSkill` from `config.json`, else the agent's own review skill where a subagent can use it, else the rubric of the `review.md` template. Writes one report per run from the `review.md` template, with findings `Critical`, `Major`, `Minor`, `Suggestion`, `Nitpick` (IDs `C1`, `MA1`, `MI1`, `S1`, `N1`, …), and returns a `## Review result` block. **Decided** (spec `skill-review`). |
 | `shade-kit-checklist` | Checks a DoR or DoD copy item by item against the artifacts and writes result and evidence. |
 
 ## 4. Workflow
@@ -122,7 +122,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 2. **Plan approval** – the human confirms the plan, including the quality commands, in the conversation; `plan approve` records it. Not a phase transition. **Decided.**
 3. **Implement Dev Plan** – **Decided**:
    - Task by task: code and proving tests, build and tests green, tasks checked off in `plan.md`. In `bugfix` the regression test is written first and must be seen failing for the diagnosed reason.
-   - Loop: implement → simplify → independent review (`review.md`) until there is no open blocker. After three rounds with blockers, the skill asks the human how to go on. **Proposed** (kept from v1).
+   - Loop: implement → simplify → independent review (`reviews/review-<n>.md`, scope `branch-and-uncommitted`) until the newest review report has no open `Critical` finding. A report the review helper cannot read blocks too. The human can mark a finding `not an issue` with a reason; such a finding does not block, and later review runs do not report it again unless the code changed so that the reason no longer holds. After three rounds in which the review blocks (an open `Critical` finding or an unreadable report), the skill asks the human how to go on. The rounds and the commands that ran are recorded in `verification.md`. Loop **Proposed** (kept from v1); review and blocking rule **Decided** (spec `skill-review`).
    - Verification at the end: runs the quality commands from `plan.md` and records AC → test → result, the command results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically become manual check items in `verification.md`.
    - A spec change found during implementation is written into `spec.md` and recorded as a deviation in `plan.md`. There is no way back to Spec (P4).
 
@@ -205,8 +205,8 @@ The items are in the shipped templates `checks/definition-of-ready.md` and `chec
             ├── diagnosis.md                # bugfix: Diagnose Bug
             ├── spec.md                     # Create Spec
             ├── plan.md                     # Create Dev Plan (incl. tasks, coverage matrix, deviations)
-            ├── review.md                   # Implement Dev Plan: review rounds and findings
-            ├── verification.md             # Implement Dev Plan: results + manual check items
+            ├── reviews/review-<n>.md       # shade-kit-review: one report per review run
+            ├── verification.md             # Implement Dev Plan: rounds, results, manual check items
             ├── checks/definition-of-ready.md   # DoR record
             ├── checks/definition-of-done.md    # DoD record
             └── report.md                   # optional, Done
@@ -239,9 +239,12 @@ Optional `report.md` at Done: requirements → tests → results, check results,
   "trackers": { "github.com": "gh" },
   "report": "ask",
   "coverageThreshold": null,
-  "initializedWith": "1.2.0"
+  "initializedWith": "1.2.0",
+  "reviewSkill": null
 }
 ```
+
+`init` writes `reviewSkill` as the last field. It names the review skill that `shade-kit-review` gives its subagent, unless the caller or the human names one for a single call; `null` (and for the helper also a missing, empty, or blank value) means the agent's own review skill where a subagent can use it, otherwise the rubric of the `review.md` template. It is a string or `null`; the CLI checks only the type and does not interpret it, and a missing field means `null`. The helper reads it and never writes it (P2). **Decided** (specs `cli-init-command` FR-9 and `skill-review` FR-9, FR-10).
 
 `init` writes these fields and default values when it creates the file, indented with 2 spaces and ending with a newline. `initializedWith` is the CLI version as SemVer without build metadata (`"1.2.0"`, not `"1.2.0+abc123"`); it is written once and never changed. `init` never reads, validates, or changes an existing `config.json`. **Decided** (spec `cli-init-command`). The meaning of the other fields stays **Proposed**.
 
@@ -349,6 +352,7 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 
 Resolved:
 
+- ~~The default code review skill of each agent for `shade-kit-review`, and whether a subagent can call it (work package A5).~~ Resolved on 2026-12-12 by the spec `skill-review` (decision D-2): the review skill chain is the skill named for the call, `reviewSkill` from `config.json`, the agent's own review skill where a subagent can use it (Claude Code `code-review` through the `Skill` tool, proven in a scenario run; that the path-target form reviews exactly the change set is still open, spec `skill-review` §7; Copilot CLI agent type `code-review` through `task`; Codex CLI `$review-agent`), and otherwise the rubric of the `review.md` template, see sections 3.2 and 6.5.
 - ~~Whether the checklist copy is made by the CLI (as in v1) or by the checklist skill.~~ Resolved on 2026-12-09 by the spec `checklist-copy`: the checklist skill makes the copy, see section 5.
 - ~~Exact skill names.~~ Resolved on 2026-12-06 by the spec `skill-start-check`: the names in section 3.2 are decided, and a skill is called by its name on every agent.
 - ~~Whether `init` writes a short managed section into `CLAUDE.md` / `AGENTS.md` so agents know the kit is in use.~~ Resolved by the spec `cli-init-command`: yes, see section 6.1.

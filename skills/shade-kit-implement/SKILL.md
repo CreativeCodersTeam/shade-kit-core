@@ -19,7 +19,8 @@ Turn the approved `plan.md` into working code with proving tests, reviewed and v
 ## Inputs
 
 - `spec.md`, `plan.md` (tasks, quality commands, coverage matrix), the code base.
-- Templates `.shadekit/templates/review.md`, `.shadekit/templates/verification.md`.
+- Template `.shadekit/templates/verification.md` (the review report template `review.md` is used by
+  `shade-kit-review`).
 
 ## Start checks
 
@@ -52,9 +53,14 @@ Then:
 ## Steps
 
 1. **Task by task:** code and proving tests, build and tests green, check the task off in `plan.md`.
-   TODO `bugfix`: write the regression test first and see it fail for the diagnosed reason.
-2. **Loop:** implement → simplify → independent review (helper `shade-kit-review`, round written to
-   `review.md`) until no blocker is open. After three rounds with blockers, ask the human how to go on.
+   TODO `bugfix`: write the regression test first and see it fail for the diagnosed reason; record the failing
+   run in `verification.md`.
+2. **Loop:** implement → simplify → independent review. For the review, load the helper `shade-kit-review` once per
+   round and pass it the scope `branch-and-uncommitted` and the feature (ID and title); it writes one report per round
+   in `reviews/review-<n>.md` and returns a `## Review result` block. Decide from its `Blocking` line: `yes (…)` (an
+   open `Critical` finding, or a report it could not read) means the loop goes on; `no` ends it. A finding the human
+   marked `not an issue` does not block. After three rounds with `Blocking: yes`, ask the human how to go on. Record
+   each round and the commands that ran in `verification.md`.
 3. **Verification:** run the quality commands from `plan.md`; record AC → test → result, the command
    results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically
    become manual check items.
@@ -74,7 +80,7 @@ Then:
 
 - Code and tests in the repository.
 - `.shadekit/features/<id>/plan.md` (checked tasks, deviations)
-- `.shadekit/features/<id>/review.md`
+- `.shadekit/features/<id>/reviews/review-<n>.md` (written by `shade-kit-review`, one per round)
 - `.shadekit/features/<id>/verification.md`
 - `.shadekit/features/<id>/spec.md` (only on a spec change)
 
@@ -87,7 +93,8 @@ Then:
 
 ## Agent-specific notes (P8)
 
-- **Claude Code:** review in a subagent; questions via `AskUserQuestion`; call form `/shade-kit-implement`.
+- **Claude Code:** call form `/shade-kit-implement`; the review runs in the subagent that `shade-kit-review` starts;
+  questions via `AskUserQuestion`.
 - **GitHub Copilot CLI:** call form `/shade-kit-implement`; TODO subagent support and question tool.
 - **OpenAI Codex CLI:** call form `$shade-kit-implement`; TODO subagent support and question tool.
 

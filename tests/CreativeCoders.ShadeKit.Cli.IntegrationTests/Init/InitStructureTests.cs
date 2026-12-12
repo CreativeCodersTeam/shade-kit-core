@@ -152,7 +152,8 @@ public class InitStructureTests
                    },
                    "report": "ask",
                    "coverageThreshold": null,
-                   "initializedWith": "{{version}}"
+                   "initializedWith": "{{version}}",
+                   "reviewSkill": null
                  }
 
                  """;

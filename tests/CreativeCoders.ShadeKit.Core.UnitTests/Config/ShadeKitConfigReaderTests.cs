@@ -19,7 +19,8 @@ public class ShadeKitConfigReaderTests
           "trackers": { "github.com": "gh", "gitlab.com": "glab" },
           "report": "always",
           "coverageThreshold": 80.5,
-          "initializedWith": "1.2.0"
+          "initializedWith": "1.2.0",
+          "reviewSkill": "code-review"
         }
         """;
 
@@ -56,7 +57,7 @@ public class ShadeKitConfigReaderTests
             FullConfig,
             new ShadeKitConfig(1, "bugfix",
                 new Dictionary<string, string> { ["github.com"] = "gh", ["gitlab.com"] = "glab" }, "always", 80.5m,
-                "1.2.0")
+                "1.2.0", "code-review")
         },
         // Valid: missing fields take the init defaults; defaultProfile values are not checked here (task #9)
         { """{ "schemaVersion": 1 }""", Defaults(initializedWith: "") },
@@ -88,6 +89,23 @@ public class ShadeKitConfigReaderTests
         }
     };
 
+    public static TheoryData<string, ShadeKitConfig?> ReviewSkillContents => new TheoryData<string, ShadeKitConfig?>
+    {
+        // Invalid: neither a string nor null
+        { """{ "schemaVersion": 1, "reviewSkill": 5 }""", null },
+        { """{ "schemaVersion": 1, "reviewSkill": true }""", null },
+        { """{ "schemaVersion": 1, "reviewSkill": {} }""", null },
+        { """{ "schemaVersion": 1, "reviewSkill": [] }""", null },
+        // Valid: any string is kept unchanged, including an empty one; null means that none is set
+        {
+            """{ "schemaVersion": 1, "reviewSkill": "code-review" }""",
+            Defaults(initializedWith: "") with { ReviewSkill = "code-review" }
+        },
+        { """{ "schemaVersion": 1, "reviewSkill": "" }""", Defaults(initializedWith: "") with { ReviewSkill = "" } },
+        { """{ "schemaVersion": 1, "reviewSkill": "  " }""", Defaults(initializedWith: "") with { ReviewSkill = "  " } },
+        { """{ "schemaVersion": 1, "reviewSkill": null }""", Defaults(initializedWith: "") }
+    };
+
     [Theory]
     [Trait("Requirement", "cli-feature-commands:FR-20")]
     [MemberData(nameof(ConfigContents))]
@@ -101,18 +119,22 @@ public class ShadeKitConfigReaderTests
         var result = ShadeKitConfigReader.Read(files);
 
         // Assert
-        if (expectedConfig is null)
-        {
-            result.Config.Should().BeNull();
-            result.Error.Should().NotBeNull();
-            result.Error.Code.Should().Be(ShadeKitCodes.ConfigInvalid);
-            result.Error.Message.Should().Contain(ConfigPath);
-        }
-        else
-        {
-            result.Error.Should().BeNull();
-            result.Config.Should().BeEquivalentTo(expectedConfig);
-        }
+        AssertConfigOrConfigInvalid(result, expectedConfig);
+    }
+
+    [Theory]
+    [Trait("Requirement", "FR-9")]
+    [MemberData(nameof(ReviewSkillContents))]
+    public void Read_ReviewSkillField_ReturnsValueOrConfigInvalid(string content, ShadeKitConfig? expectedConfig)
+    {
+        // Arrange
+        var files = CreateFiles(Encoding.UTF8.GetBytes(content));
+
+        // Act
+        var result = ShadeKitConfigReader.Read(files);
+
+        // Assert
+        AssertConfigOrConfigInvalid(result, expectedConfig);
     }
 
     [Theory]
@@ -131,11 +153,25 @@ public class ShadeKitConfigReaderTests
         // Act
         var result = ShadeKitConfigReader.Read(files);
 
-        // Assert — with several wrong fields, the first field in schema order is named
-        result.Error.Should().NotBeNull();
-        result.Error.Code.Should().Be(ShadeKitCodes.ConfigInvalid);
-        result.Error.Message.Should().Contain(expectedReason);
-        result.Error.Message.Should().NotContain("'report'");
+        // Assert
+        AssertConfigInvalidNamingReason(result, expectedReason);
+    }
+
+    [Theory]
+    [Trait("Requirement", "FR-9")]
+    [InlineData("""{ "schemaVersion": 1, "reviewSkill": 5 }""", "'reviewSkill' must be a string or null")]
+    [InlineData("""{ "schemaVersion": 1, "reviewSkill": 5, "initializedWith": 1 }""", "'initializedWith'")]
+    public void Read_ReviewSkillWrongType_ErrorMessageNamesFirstWrongFieldInWriteOrder(string content,
+        string expectedReason)
+    {
+        // Arrange
+        var files = CreateFiles(Encoding.UTF8.GetBytes(content));
+
+        // Act
+        var result = ShadeKitConfigReader.Read(files);
+
+        // Assert
+        AssertConfigInvalidNamingReason(result, expectedReason);
     }
 
     [Theory]
@@ -186,6 +222,31 @@ public class ShadeKitConfigReaderTests
 
         // Assert
         act.Should().Throw<ArgumentNullException>();
+    }
+
+    private static void AssertConfigOrConfigInvalid(ConfigReadResult result, ShadeKitConfig? expectedConfig)
+    {
+        if (expectedConfig is null)
+        {
+            result.Config.Should().BeNull();
+            result.Error.Should().NotBeNull();
+            result.Error.Code.Should().Be(ShadeKitCodes.ConfigInvalid);
+            result.Error.Message.Should().Contain(ConfigPath);
+        }
+        else
+        {
+            result.Error.Should().BeNull();
+            result.Config.Should().BeEquivalentTo(expectedConfig);
+        }
+    }
+
+    private static void AssertConfigInvalidNamingReason(ConfigReadResult result, string expectedReason)
+    {
+        // With several wrong fields, the first field in schema order is named
+        result.Error.Should().NotBeNull();
+        result.Error.Code.Should().Be(ShadeKitCodes.ConfigInvalid);
+        result.Error.Message.Should().Contain(expectedReason);
+        result.Error.Message.Should().NotContain("'report'");
     }
 
     private static ShadeKitConfig Defaults(string initializedWith)

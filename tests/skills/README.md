@@ -13,6 +13,7 @@ two runs is what the skill proves. The tests run by hand during development; CI 
 | `tests/skills/_fixtures/` | Fixtures shared by several skills |
 | `tests/skills/_fixtures/fake-cli/shade-kit` | Fake `shade-kit` CLI (POSIX `sh`, macOS and Linux) |
 | `tests/skills/_fixtures/order-export/` | Example feature and bug fix with complete artifacts and code; `apply.sh` copies it into a scenario repository |
+| `tests/skills/_fixtures/order-export/review/` | Review fixtures used by `tests/skills/shade-kit-review/evals.json`: `planted/src/order_export.py` with a planted `Critical` bug (line 8 drops the last line) and an earlier report `reviews/review-3.md` with a finding marked `not an issue`; the scenario setup copies them in |
 
 `evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
 `expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
@@ -43,3 +44,9 @@ Use the run-and-grade loop of the skill-creator skill. For each scenario and eac
    two files, `<work>/bin/calls.log` (one line per call of the fake CLI), and the files in `<work>` and `<work>/repo`.
 
 The baseline is expected to fail most expectations: that is the point of the comparison.
+
+A scenario agent that runs as a subagent has no question tool such as `AskUserQuestion`. A plain-text question at the
+end of its final answer then counts as the question (the scenario's `notes` say so), but such a run proves only that
+fallback, not the question tool; a scenario that must prove the question tool runs in a top-level session. Where you
+can, have someone other than the author of the skill grade the runs, so the grading does not read the author's intent
+into the answers.

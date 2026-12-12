@@ -6,6 +6,12 @@ Feature: `FEATURE-ID`
 
 2026-12-01
 
+## Review rounds
+
+- Round 1 – 2026-12-01: implemented the export and its tests; review `reviews/review-1.md`, no open Critical finding
+  (MI1 Minor: missing docstring).
+- Round 2 – 2026-12-01: added the docstring of `export_csv`; review `reviews/review-2.md`, no findings.
+
 ## Commands
 
 | Check | Command | Result |

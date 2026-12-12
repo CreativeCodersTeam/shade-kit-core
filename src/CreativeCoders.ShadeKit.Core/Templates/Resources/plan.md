@@ -77,7 +77,7 @@ Example:
 ## Test strategy
 
 <!--
-How the requirements are proven. The human approves the quality commands together with the plan; Implement Dev Plan runs them and records what actually ran in review.md and verification.md.
+How the requirements are proven. The human approves the quality commands together with the plan; Implement Dev Plan runs them and records what actually ran in verification.md.
 Coverage is always measured. If config.json sets coverageThreshold, the value must reach it.
 Criteria marked "(manual)" in spec.md become manual check items in verification.md.
 -->

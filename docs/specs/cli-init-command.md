@@ -105,7 +105,11 @@ the git abstraction, and the cleanup of the shipped templates that `init` distri
   `schemaVersion` = `1`, `defaultProfile` = `"feature"`, `trackers` = `{ "github.com": "gh" }`,
   `report` = `"ask"`, `coverageThreshold` = `null`, `initializedWith` = the CLI version as SemVer
   without build metadata (for example `"1.2.0"`, not `"1.2.0+abc123"`), taken from the CLI
-  assembly's informational version.
+  assembly's informational version, `reviewSkill` = `null`. The fields are written in this order,
+  so `reviewSkill` is the last one. `reviewSkill` names the review skill that the helper
+  `shade-kit-review` gives its subagent; `null` means the agent's own review skill (spec
+  `skill-review`). It is a string or `null`; the CLI does not interpret it, and a missing field
+  means `null`, so a `config.json` written before the field existed stays valid.
 
 ### 4.3 Re-running `init`
 
@@ -251,7 +255,8 @@ shade-kit init [--json]
   "trackers": { "github.com": "gh" },
   "report": "ask",
   "coverageThreshold": null,
-  "initializedWith": "1.2.0"
+  "initializedWith": "1.2.0",
+  "reviewSkill": null
 }
 ```
 
@@ -344,8 +349,8 @@ directory. The first implementation uses the `git` CLI. Later commands extend th
 - **AC-1** (FR-1, FR-7, FR-8, FR-9, NFR-4) Given a fresh git repository without `.shadekit/`, when
   `shade-kit init` runs in the repository root, then every path in FR-7 exists, each template is
   byte-identical to its embedded resource, `config.json` contains exactly the fields of §6.3 with
-  `initializedWith` equal to the CLI version without build metadata, all created files are UTF-8
-  without BOM with LF, and the exit code is 0.
+  `initializedWith` equal to the CLI version without build metadata and `reviewSkill` equal to
+  `null`, all created files are UTF-8 without BOM with LF, and the exit code is 0.
 - **AC-2** (FR-1) Given a fresh git repository, when `init` runs in a subdirectory, then `.shadekit/`,
   `AGENTS.md`, and `CLAUDE.md` are created at the repository root and not in the subdirectory.
 - **AC-3** (FR-2) Given a directory that is not inside a git repository, when `init` runs, then it
