@@ -25,6 +25,12 @@ for folder in .shadekit/features/*/; do
                 ;;
         esac
     done
+    if [ "$gate" = "dod" ] && [ -d "$fixture/$profile/reviews" ]; then
+        mkdir -p "${folder}reviews"
+        for report in "$fixture/$profile"/reviews/*.md; do
+            sed "s/FEATURE-ID/$id/g" "$report" > "${folder}reviews/$(basename "$report")"
+        done
+    fi
 done
 
 if [ "$gate" = "dod" ] || [ "$profile" = "bugfix" ]; then

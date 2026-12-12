@@ -18,7 +18,8 @@ Close the feature after the DoD check, the manual verification by the human, and
 
 ## Inputs
 
-- `spec.md`, `plan.md`, `review.md`, `verification.md`, `config.json` (`report`, `coverageThreshold`).
+- `spec.md`, `plan.md`, the newest review report `reviews/review-<n>.md`, `verification.md`, `config.json`
+  (`report`, `coverageThreshold`).
 - Templates `.shadekit/templates/checks/definition-of-done.md`, `.shadekit/templates/report.md`.
 
 ## Start checks

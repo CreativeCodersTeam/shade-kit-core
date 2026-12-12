@@ -19,7 +19,8 @@ Turn the approved `plan.md` into working code with proving tests, reviewed and v
 ## Inputs
 
 - `spec.md`, `plan.md` (tasks, quality commands, coverage matrix), the code base.
-- Templates `.shadekit/templates/review.md`, `.shadekit/templates/verification.md`.
+- Template `.shadekit/templates/verification.md` (the review report template `review.md` is used by
+  `shade-kit-review`).
 
 ## Start checks
 
@@ -52,9 +53,13 @@ Then:
 ## Steps
 
 1. **Task by task:** code and proving tests, build and tests green, check the task off in `plan.md`.
-   TODO `bugfix`: write the regression test first and see it fail for the diagnosed reason.
-2. **Loop:** implement → simplify → independent review (helper `shade-kit-review`, round written to
-   `review.md`) until no blocker is open. After three rounds with blockers, ask the human how to go on.
+   TODO `bugfix`: write the regression test first and see it fail for the diagnosed reason; record the failing
+   run in `verification.md`.
+2. **Loop:** implement → simplify → independent review (helper `shade-kit-review`, scope
+   `branch-and-uncommitted`, one report per round in `reviews/review-<n>.md`) until the newest report has no open
+   `Critical` finding. A finding the human marked `not an issue` does not block. After three rounds with open
+   `Critical` findings, ask the human how to go on. Record each round and the commands that ran in
+   `verification.md`.
 3. **Verification:** run the quality commands from `plan.md`; record AC → test → result, the command
    results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically
    become manual check items.
@@ -74,7 +79,7 @@ Then:
 
 - Code and tests in the repository.
 - `.shadekit/features/<id>/plan.md` (checked tasks, deviations)
-- `.shadekit/features/<id>/review.md`
+- `.shadekit/features/<id>/reviews/review-<n>.md` (written by `shade-kit-review`, one per round)
 - `.shadekit/features/<id>/verification.md`
 - `.shadekit/features/<id>/spec.md` (only on a spec change)
 

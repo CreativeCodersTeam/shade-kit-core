@@ -1,29 +1,36 @@
 ---
 name: shade-kit-review
-description: SHADE Kit helper skill – runs an independent code review of the change in a separate context (subagent where available) and returns findings with severities for review.md. Use only when shade-kit-implement loads it or the user calls it by name (/shade-kit-review). Never start it on your own.
+description: SHADE Kit helper skill – runs an independent code review in a subagent with the team's or the agent's review skill, for a chosen scope, and writes one review report with findings from Critical to Nitpick. Use only when shade-kit-implement loads it or the user calls it by name (/shade-kit-review). Never start it on your own.
 ---
 
 # shade-kit-review
 
 > **Skeleton.** Behaviour source: `docs/shade-kit-initial-concept.md` §3.2 (helper skills), §4.2
-> (Implement Dev Plan, loop). Sections marked `TODO` are not written yet.
+> (Implement Dev Plan, loop), §6.1, §6.5; decisions in `docs/work-packages.md` A5. Sections marked `TODO` are not
+> written yet.
 
 ## Purpose
 
-Give an independent review whose judgement is not anchored on the implementing agent's reasoning.
+Give an independent review whose judgement is not anchored on the implementing agent's reasoning, written as one
+review report per run.
 
 ## Used by
 
-- `shade-kit-implement` – once per loop round.
+- `shade-kit-implement` – once per loop round, scope `branch-and-uncommitted`.
 - The human – called by name (`/shade-kit-review`) for a review outside the loop.
 
 ## Input from the caller
 
-- The change to review (changed files or diff).
-- `spec.md` and `plan.md` of the current feature.
-- The review round number.
-- Called by the human: if the change is not named, ask for it. TODO: default change (for example the
-  uncommitted changes). Use `spec.md` and `plan.md` of the current feature if there is one; no round number.
+- The scope, one of:
+  - `branch` – the committed changes of the current branch against the default branch.
+  - `uncommitted` – staged, unstaged, and untracked changes.
+  - `branch-and-uncommitted` – both.
+  - `manual` – files, folders, or a commit range named by the caller.
+- Optional: the review skill to use for this call. Otherwise `reviewSkill` in `.shadekit/config.json`; `null` or
+  missing means the agent's own code review skill.
+- `spec.md` and `plan.md` of the current feature, when there is one.
+- Called by the human: if no scope is named, ask for it with the structured question tool (the four kinds above).
+  Use the current feature if there is one.
 
 ## Start checks
 
@@ -53,27 +60,48 @@ cause is fixed.
 
 ## Steps
 
-1. Start a separate context (subagent where available); hand over only the inputs, not the
-   implementer's conclusions.
-2. Review against the spec, the plan, and the quality bar (DOD-06).
-3. Classify every finding by severity. TODO: severity scale (at least `blocker` and non-blocking levels).
-4. Return the findings; do not fix code.
+1. Resolve the scope to a change set. TODO: how the default branch is found for `branch` and what happens without
+   one.
+2. Pick the review skill: the one the caller named, else `reviewSkill` from `config.json`, else the agent's own.
+   TODO: the default review skill of each agent and whether a subagent can call it; if there is none, the subagent
+   reviews on its own along the report template.
+3. Pick the report path: `.shadekit/features/<id>/reviews/review-<n>.md` with the next free `n` (from 1, never
+   reused). Without a current feature, ask the human for the path.
+4. Start a subagent and give it only: the review skill, the scope and its change set, the report structure from
+   `.shadekit/templates/review.md` (P6; the team may have changed it), the report path, the branch name, and the
+   date; `spec.md` and `plan.md` when there is a feature. Do not give it the implementer's conclusions.
+5. The subagent reviews against the spec, the plan, and the quality bar (DOD-06), and writes the report:
+   - Scope, branch name, and date; a short written summary; a table with the count per severity.
+   - Findings sorted from `Critical` to `Nitpick`. Severities: `Critical`, `Major`, `Minor`, `Suggestion`,
+     `Nitpick`. ID: severity prefix (`C`, `MA`, `MI`, `S`, `N`) plus a number from 1 to n within each severity
+     (`C1`, `MA1`, `MA2`, …).
+   - Per finding: ID, location (file and line numbers), code excerpt, severity, whether it should be fixed,
+     impact, concrete proposals for a fix, and status `open`.
+6. Read the report back and check that it follows the template. Do not fix code.
 
 ## Output to the caller
 
-- Findings with severity, file, line, and reason.
-- Whether a blocker is open.
-- TODO: who writes the round into `review.md` – the caller or this helper.
-- Called by the human: show the findings in the conversation. TODO: whether a direct call writes a round
-  into `review.md`.
+- The report path and the count per severity.
+- Whether an open `Critical` finding blocks: a `Critical` finding with status `open`. A finding the human marked
+  `not an issue` does not block.
+- Called by the human: show the summary and the findings table in the conversation.
+- TODO: whether the next run gets the findings the human marked `not an issue`, so that it does not report them
+  again.
 
 ## Rules
 
-- The reviewer never changes code.
-- Findings name file and line as evidence.
+- The reviewer never changes code; it writes only the report.
+- Findings name file and line numbers as evidence.
+- Only the human marks a finding `not an issue`, with a reason; record the status only after the human said so
+  (P3).
+- The report starts from `.shadekit/templates/review.md` (P6). TODO: which parts of the template a team must keep
+  so that the loop and DOD-05 can still read the report.
+- A direct call never moves the phase. No commit, push, branch, or pull request (P7).
 
 ## Agent-specific notes (P8)
 
-- **Claude Code:** subagent via the Agent tool; call form `/shade-kit-review`.
-- **GitHub Copilot CLI:** call form `/shade-kit-review`; TODO subagent support, else a separate review pass.
-- **OpenAI Codex CLI:** call form `$shade-kit-review`; TODO subagent support, else a separate review pass.
+- **Claude Code:** call form `/shade-kit-review`; subagent via the Agent tool; scope question via `AskUserQuestion`.
+  TODO: default review skill.
+- **GitHub Copilot CLI:** call form `/shade-kit-review`; subagent via the `task` tool. TODO: default review skill.
+- **OpenAI Codex CLI:** call form `$shade-kit-review`; subagent by asking Codex to delegate in this skill's text.
+  TODO: default review skill.

@@ -6,6 +6,15 @@ Feature: `FEATURE-ID`
 
 2026-12-01
 
+## Review rounds
+
+- Round 1 – 2026-12-01: fixed the export of the last order; review `reviews/review-1.md`, no findings.
+
+## Regression test
+
+Before the first production code change – 2026-12-01: `test_export_keeps_last_order` failed as diagnosed, the line
+`2,250` was missing.
+
 ## Commands
 
 | Check | Command | Result |

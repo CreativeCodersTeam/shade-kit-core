@@ -121,7 +121,7 @@ public class TemplateContentTests
         bugfixItem.Id.Should().Be("DOD-10");
         bugfixItem.Criterion.Should().Contain("regression test exists")
             .And.Contain("seen failing for the diagnosed reason")
-            .And.Contain("`review.md`")
+            .And.Contain("`verification.md`")
             .And.Contain("passes now");
     }
 

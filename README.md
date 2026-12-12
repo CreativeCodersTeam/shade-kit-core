@@ -48,8 +48,8 @@ A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI (
 OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with `shade-kit version --json` that the CLI
 implements the contract the skill expects, and stops with a message that says whether to update the CLI or the skills.
 
-The steps write their artifacts (`spec.md`, `plan.md`, `review.md`, `verification.md`, …) into the feature folder
-under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
+The steps write their artifacts (`spec.md`, `plan.md`, `reviews/review-<n>.md`, `verification.md`, …) into the
+feature folder under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
 
 ## Getting started
 

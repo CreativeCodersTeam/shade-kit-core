@@ -77,7 +77,7 @@ Helper skills, loaded by other skills or called by the human by name (names **De
 | Helper | Purpose |
 |---|---|
 | `shade-kit-interview` | Asks the human one topic at a time, with the agent's own proposal and alternatives, using the agent's structured question tool where one exists. Records only the human's answers as decisions. Two modes: `focused` (a fixed list of topics from the caller) and `open` (brainstorming on a subject). Approvals are not interview topics; the step skills ask for them themselves. |
-| `shade-kit-review` | Independent code review in a separate context (subagent where available) with finding severities. |
+| `shade-kit-review` | Independent code review in a subagent with the team's or the agent's review skill, for a chosen scope (`branch`, `uncommitted`, `branch-and-uncommitted`, `manual`). Writes one report per run from the `review.md` template, with findings `Critical`, `Major`, `Minor`, `Suggestion`, `Nitpick` (IDs `C1`, `MA1`, `MI1`, `S1`, `N1`, …). **Decided** (work package A5, 2026-12-12). |
 | `shade-kit-checklist` | Checks a DoR or DoD copy item by item against the artifacts and writes result and evidence. |
 
 ## 4. Workflow
@@ -122,7 +122,7 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 2. **Plan approval** – the human confirms the plan, including the quality commands, in the conversation; `plan approve` records it. Not a phase transition. **Decided.**
 3. **Implement Dev Plan** – **Decided**:
    - Task by task: code and proving tests, build and tests green, tasks checked off in `plan.md`. In `bugfix` the regression test is written first and must be seen failing for the diagnosed reason.
-   - Loop: implement → simplify → independent review (`review.md`) until there is no open blocker. After three rounds with blockers, the skill asks the human how to go on. **Proposed** (kept from v1).
+   - Loop: implement → simplify → independent review (`reviews/review-<n>.md`, scope `branch-and-uncommitted`) until the newest review report has no open `Critical` finding. The human can mark a finding `not an issue` with a reason; such a finding does not block. After three rounds with open `Critical` findings, the skill asks the human how to go on. The rounds and the commands that ran are recorded in `verification.md`. Loop **Proposed** (kept from v1); blocking rule **Decided** (work package A5, 2026-12-12).
    - Verification at the end: runs the quality commands from `plan.md` and records AC → test → result, the command results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically become manual check items in `verification.md`.
    - A spec change found during implementation is written into `spec.md` and recorded as a deviation in `plan.md`. There is no way back to Spec (P4).
 
@@ -205,8 +205,8 @@ The items are in the shipped templates `checks/definition-of-ready.md` and `chec
             ├── diagnosis.md                # bugfix: Diagnose Bug
             ├── spec.md                     # Create Spec
             ├── plan.md                     # Create Dev Plan (incl. tasks, coverage matrix, deviations)
-            ├── review.md                   # Implement Dev Plan: review rounds and findings
-            ├── verification.md             # Implement Dev Plan: results + manual check items
+            ├── reviews/review-<n>.md       # shade-kit-review: one report per review run
+            ├── verification.md             # Implement Dev Plan: rounds, results, manual check items
             ├── checks/definition-of-ready.md   # DoR record
             ├── checks/definition-of-done.md    # DoD record
             └── report.md                   # optional, Done
@@ -242,6 +242,8 @@ Optional `report.md` at Done: requirements → tests → results, check results,
   "initializedWith": "1.2.0"
 }
 ```
+
+Planned (work package A5, **Decided** 2026-12-12): `"reviewSkill": null` – the code review skill that `shade-kit-review` gives its subagent; `null` means the agent's own review skill. `init` does not write it yet.
 
 `init` writes these fields and default values when it creates the file, indented with 2 spaces and ending with a newline. `initializedWith` is the CLI version as SemVer without build metadata (`"1.2.0"`, not `"1.2.0+abc123"`); it is written once and never changed. `init` never reads, validates, or changes an existing `config.json`. **Decided** (spec `cli-init-command`). The meaning of the other fields stays **Proposed**.
 
@@ -346,6 +348,7 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
 - Exact command and field names (marked **Proposed** above).
 - How `install` installs the skills: through each agent's plugin/marketplace commands (**Proposed**, section 8) or another way.
+- The default code review skill of each agent for `shade-kit-review`, and whether a subagent can call it (work package A5).
 
 Resolved:
 
