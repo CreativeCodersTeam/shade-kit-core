@@ -8,8 +8,9 @@
 > [!WARNING]
 > SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
 > [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
-> agent skills are still skeletons, except the helpers `shade-kit-interview`, `shade-kit-checklist`, and
-> `shade-kit-review`, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
+> agent skills are still skeletons, except `shade-kit-new`, `shade-kit-status`, and the helpers `shade-kit-interview`,
+> `shade-kit-checklist`, and `shade-kit-review`, and the other commands are planned (see [Roadmap](#roadmap)). Names
+> and formats may change.
 
 ## Overview
 
@@ -21,7 +22,8 @@ three supported agents (Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI) u
 - **Two approvals:** a human approves the spec before implementation starts and the result before it is done.
 - **Traceable:** every requirement links to the test that proves it, and the evidence stays in the repository.
 - **State through the CLI only:** skills change workflow state with `shade-kit … --json` and never edit state files directly.
-- **No git side effects:** the kit never commits, pushes, creates branches, or opens pull requests.
+- **Few git side effects:** the kit never commits, pushes, or opens pull requests. It creates no branch, except that
+  `/shade-kit-new` offers to create the feature branch from the freshly pulled default branch.
 
 ## Workflow
 
@@ -43,6 +45,9 @@ Each feature has one of two profiles. The steps and the skills that run them:
 | Spec      | `/shade-kit-research` → `/shade-kit-refine` → `/shade-kit-spec` | `/shade-kit-diagnose-bug` → `/shade-kit-spec`               |
 | Implement | `/shade-kit-plan` (plan approval) → `/shade-kit-implement` | same; the regression test comes first                            |
 | Done      | `/shade-kit-done`                                         | `/shade-kit-done`                                                 |
+
+`/shade-kit-status` shows at any time where the current feature stands (phase, steps, plan approval) and which skill
+to call next. It only reads and never moves the phase.
 
 A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI (the form in the table), `$<name>` in
 OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with `shade-kit version --json` that the CLI
@@ -385,7 +390,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, and `shade-kit-review`) |
+| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, and `shade-kit-status`) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |

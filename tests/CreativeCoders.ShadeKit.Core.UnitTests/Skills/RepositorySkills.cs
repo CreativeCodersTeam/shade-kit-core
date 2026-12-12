@@ -1,3 +1,5 @@
+using System.Text.RegularExpressions;
+
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Skills;
 
 /// <summary>
@@ -8,7 +10,7 @@ namespace CreativeCoders.ShadeKit.Core.UnitTests.Skills;
 /// checkout. The repository root is the first directory above the test assembly that contains
 /// <see cref="SolutionFileName" />.
 /// </remarks>
-internal static class RepositorySkills
+internal static partial class RepositorySkills
 {
     /// <summary>
     /// The name of the solution file that marks the repository root.
@@ -105,6 +107,58 @@ internal static class RepositorySkills
     }
 
     /// <summary>
+    /// Reads a file of the repository checkout.
+    /// </summary>
+    /// <param name="pathParts">The path relative to the repository root, one part per folder level.</param>
+    /// <returns>The content of the file.</returns>
+    public static string ReadRepositoryFile(params string[] pathParts)
+    {
+        return File.ReadAllText(Path.Combine([LazyRepositoryRoot.Value, .. pathParts]));
+    }
+
+    /// <summary>
+    /// Returns the CLI calls a skill lists in its <c>## CLI calls</c> table (CLAUDE.md, section Skills): every code
+    /// span in the first column of the table, in the order of the rows.
+    /// </summary>
+    /// <param name="content">The content of the <c>SKILL.md</c>.</param>
+    /// <returns>The calls, with <c>\|</c> unescaped; empty when the skill has no such section or table.</returns>
+    public static IReadOnlyList<string> ExtractCliCalls(string content)
+    {
+        var section = ExtractSection(content, "CLI calls");
+
+        if (section is null)
+        {
+            return [];
+        }
+
+        return section.Split('\n')
+            .Where(line => line.StartsWith('|'))
+            .Select(FirstTableCell)
+            .SelectMany(cell => CodeSpanRegex().Matches(cell).Select(match => match.Groups["code"].Value))
+            .Select(code => code.Replace("\\|", "|", StringComparison.Ordinal))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Returns the command words of a CLI call: the words after <c>shade-kit</c> up to the first option, placeholder,
+    /// optional part, or ellipsis (<c>shade-kit feature list --active --json</c> gives <c>feature list</c>).
+    /// </summary>
+    /// <param name="call">The call, with or without the leading <c>shade-kit</c>.</param>
+    /// <returns>The command words, separated by one space.</returns>
+    public static string GetCliCommand(string call)
+    {
+        var words = call.Split(' ', StringSplitOptions.RemoveEmptyEntries).AsEnumerable();
+
+        if (words.FirstOrDefault() == "shade-kit")
+        {
+            words = words.Skip(1);
+        }
+
+        return string.Join(' ', words.TakeWhile(word => !word.StartsWith('-') && !word.StartsWith('<')
+                                                        && !word.StartsWith('[') && !word.StartsWith('…')));
+    }
+
+    /// <summary>
     /// Returns the text between the begin marker and the end marker, without the markers.
     /// </summary>
     /// <param name="content">The file content.</param>
@@ -167,6 +221,23 @@ internal static class RepositorySkills
 
         return count;
     }
+
+    // The first cell of a table row: the text between the leading `|` and the next `|` that is not escaped as `\|`.
+    private static string FirstTableCell(string row)
+    {
+        for (var index = 1; index < row.Length; index++)
+        {
+            if (row[index] == '|' && row[index - 1] != '\\')
+            {
+                return row[1..index];
+            }
+        }
+
+        return row[1..];
+    }
+
+    [GeneratedRegex("`(?<code>[^`]+)`", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex CodeSpanRegex();
 
     private static string FindRepositoryRoot()
     {

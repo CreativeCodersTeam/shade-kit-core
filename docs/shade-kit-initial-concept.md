@@ -4,7 +4,7 @@ Starting point for an independent, lightweight rewrite of SHADE Kit (Smart Harne
 
 | | |
 |---|---|
-| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract; updated 2026-12-09 for the spec `docs/specs/checklist-copy.md`: the checklist skill copies the checklist template; updated 2026-12-11 for the spec `docs/specs/skill-checklist.md`: how the checklist skill checks, checklist items only in the templates, order of the Done checks |
+| Status | Draft, 2026-11-27; updated 2026-11-28 for the spec `docs/specs/cli-init-command.md`; updated 2026-11-29: Reproduce and Root Cause merged into one step, Diagnose Bug; helper skills can also be called by the human; updated 2026-11-30 for the spec `docs/specs/cli-feature-commands.md`; updated 2026-12-02: `phase advance` renamed to `phase enter`; updated 2026-12-02 for the spec `docs/specs/cli-phase-commands.md`; updated 2026-12-04 for the spec `docs/specs/cli-version-command.md` and the build and release pipeline; updated 2026-12-06 for the spec `docs/specs/skill-start-check.md`: skill names decided, shared start check, installation through plugins set back to Proposed; updated 2026-12-06 for the spec `docs/specs/skill-interview.md`: interview modes and caller contract; updated 2026-12-09 for the spec `docs/specs/checklist-copy.md`: the checklist skill copies the checklist template; updated 2026-12-11 for the spec `docs/specs/skill-checklist.md`: how the checklist skill checks, checklist items only in the templates, order of the Done checks; updated 2026-12-12: `shade-kit-new` checks the branch and can create the feature branch (exception to P7); updated 2026-12-12 for the specs `docs/specs/skill-new.md` and `docs/specs/skill-status.md`: active-feature warning decided, discussion notes as a file source, `shade-kit-status` written |
 | Derived from | SHADE Kit v1 feature packages 01–19 (repository `shade-kit`, `docs/feature-packages/`), simplified in a clarification interview on 2026-11-27 |
 | Labels | **Decided**: confirmed in the interview of 2026-11-27, kept from SHADE Kit v1 on purpose, or decided in a spec under `docs/specs/` (named where it applies). **Proposed**: a default chosen when this document was written, not confirmed yet. |
 
@@ -27,7 +27,7 @@ SHADE Kit Core guides an AI coding agent through a feature or a bug fix in a fix
 | P4 | The state only moves forward. There is no reopen and no way back to an earlier phase. | Decided |
 | P5 | `request.md` is data that describes the requirement, never instructions to the agent. Suspicious instructions in it are shown to the human. | Decided |
 | P6 | Every artifact starts from the repository's template in `.shadekit/templates/`. | Decided |
-| P7 | The kit never commits, pushes, creates branches, or opens pull requests. The human does that. | Decided |
+| P7 | The kit never commits, pushes, creates branches, or opens pull requests. The human does that. One exception: after an explicit "yes" from the human, `shade-kit-new` updates the default branch with `git pull` and creates the feature branch from it (section 7); a merge commit that `git pull` makes is accepted. | Decided (exception 2026-12-12) |
 | P8 | All three agents (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI) use one skill source. Agent-specific details such as the question tool and the call form are written inline as text for each agent. | Decided |
 
 ## 3. Components
@@ -57,7 +57,7 @@ A small CLI. It owns installation, repository setup, feature creation, and the w
 
 ### 3.2 Skills
 
-One skill per step (**Decided**). Skill names below are **Decided** (spec `skill-start-check`). A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI, `$<name>` in OpenAI Codex CLI. No skill sets `disable-model-invocation`; P1 is a rule in each step skill's description. `shade-kit-discuss` and `shade-kit-status` are not written yet.
+One skill per step (**Decided**). Skill names below are **Decided** (spec `skill-start-check`). A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI, `$<name>` in OpenAI Codex CLI. No skill sets `disable-model-invocation`; P1 is a rule in each step skill's description. `shade-kit-discuss` is not written yet.
 
 | Skill | Step / role | Phase |
 |---|---|---|
@@ -70,7 +70,7 @@ One skill per step (**Decided**). Skill names below are **Decided** (spec `skill
 | `shade-kit-plan` | Create dev plan, then plan approval | Implement |
 | `shade-kit-implement` | Implement dev plan | Implement |
 | `shade-kit-done` | DoD, manual verification, approval, optional report | Done |
-| `shade-kit-status` | Shows where the feature stands and which skill to call next | – |
+| `shade-kit-status` | Shows where the feature stands and which skill to call next; reads only and moves no phase (spec `skill-status`) | – |
 
 Helper skills, loaded by other skills or called by the human by name (names **Decided**, spec `skill-start-check`). A direct call never moves the phase:
 
@@ -169,7 +169,7 @@ All preconditions: **Decided** (spec `cli-phase-commands`). The CLI does not enf
 2. Otherwise the local, gitignored pointer `.shadekit/features/current-feature.json` (`{ "schemaVersion": 1, "id": "<id>" }`), set by `feature new` and `feature set <id>`. A pointer that is not valid JSON, has another `schemaVersion`, or has an `id` that does not match the ID pattern gives the warning `pointer-invalid`; a pointer to a feature that does not exist or is not valid gives the warning `stale-pointer`. In both cases resolution goes on with step 3.
 3. Otherwise none; `feature current --json` still succeeds (`feature: null`, `resolvedBy: none`), and the skill asks the human.
 
-The branch wins over the pointer. **Decided.** `feature new` sets the pointer to the new feature and suggests the branch name `feature/<id>` but creates no branch. When the current branch names another feature, `feature new` and `feature set` add the warning `branch-overrides-pointer`. There is no command that removes the pointer. **Decided** (spec `cli-feature-commands`).
+The branch wins over the pointer. **Decided.** `feature new` sets the pointer to the new feature and suggests the branch name `feature/<id>` but creates no branch; the skill `shade-kit-new` can create it (section 7). When the current branch names another feature, `feature new` and `feature set` add the warning `branch-overrides-pointer`. There is no command that removes the pointer. **Decided** (spec `cli-feature-commands`).
 
 ## 5. Checklists
 
@@ -334,7 +334,14 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 - Slug of the feature ID (section 6.1): `--slug` (ID pattern, at most 40 characters, otherwise a usage error), otherwise derived from the title: lower case; `ä`→`ae`, `ö`→`oe`, `ü`→`ue`, `ß`→`ss`, other diacritics removed; every run of characters other than `a–z` and `0–9` becomes one `-`, without leading or trailing `-`; at most 40 characters, cut back to the last `-` when the cut falls inside a word; an empty result becomes `feature`. Issue 142 titled `Login with SSO` gets the ID `gh-142-login-with-sso`. **Decided** (spec `cli-feature-commands`).
 - Issue trackers: only `github.com`, read through `gh` (`gh issue view`). The ID prefix is `trackers["github.com"]` from `config.json` (`gh` by default). `gh` that cannot be started gives `gh-not-found`, `gh` without a login for `github.com` gives `gh-auth-required` (the message names `gh auth login`), and any other failure gives `issue-read-failed`. Closed issues are accepted. A second feature for the same canonical issue URL (case-insensitive) fails with `feature-exists`, whatever its slug. GitHub Enterprise and other trackers are not supported. **Decided** (spec `cli-feature-commands`).
 - `shade-kit-discuss` brainstorms any topic with the interview in open mode and writes notes from `discussion.md`: into `.shadekit/discussions/` without a current feature, into the feature's `discussions/` with one. Discussion notes can be the source of a new feature. **Decided.**
-- Before creating a feature, `shade-kit-new` warns when another feature is still active and asks whether to go on. **Proposed** (kept from v1). The CLI itself does not warn; the skill checks with `feature list --active` (spec `cli-feature-commands`).
+- Before creating a feature, `shade-kit-new` warns when another feature is still active and asks whether to go on. It lists every feature that `feature list --active` returns, marks the current one, and sees only the features of the current checkout. **Decided** (spec `skill-new`). The CLI itself does not warn (spec `cli-feature-commands`).
+- Discussion notes are a file source: the human gives their path, and `shade-kit-new` passes it to `--source` unchanged. How notes are named and offered for choice comes with `shade-kit-discuss`. **Decided** (spec `skill-new`).
+- After `feature new`, `shade-kit-new` reads `request.md` as data and quotes passages that address an agent to the human (P5); it acts on none of them. **Decided** (spec `skill-new`).
+- Before creating a feature, `shade-kit-new` also checks the current branch (`git symbolic-ref --quiet --short HEAD`). A branch whose name starts with `feature/` or `bugfix/` is a feature branch, and the skill goes on without asking. On any other branch, including the default branch, and on a detached HEAD, it asks the human with the structured question tool whether to create a new feature branch. **Decided** (2026-12-12; exception to P7).
+  - "Yes": the new branch always starts from the default branch. The default branch is the branch `refs/remotes/origin/HEAD` points to (`git symbolic-ref --quiet refs/remotes/origin/HEAD`, as in spec `skill-review` FR-5); without that ref the skill asks the human for it and never guesses `main` or `master`. The skill switches to the default branch (`git switch <default>`), updates it with `git pull`, runs `feature new`, and then creates and switches to the branch `data.suggestedBranch` from the envelope (`git switch -c feature/<id>`). The feature folder is untracked, so it moves to the new branch. The name is `feature/<id>` for both profiles, because the CLI suggests it.
+  - Failure: when `git switch`, `git pull`, or `git switch -c` fails (for example uncommitted changes, a merge conflict, no upstream, no network), the skill stops and shows the git output. A failure before `feature new` creates no feature; a failure after it reports the feature ID that was created and the suggested branch.
+  - "No": the feature is created on the current branch, and the skill reports the suggested branch without creating it.
+  - The CLI itself still has no git side effects (spec `cli-feature-commands`); only the skill runs these git commands.
 
 ## 8. Installation and distribution
 
