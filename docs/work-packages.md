@@ -220,8 +220,11 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 - **Goal:** the entry into the workflow and the "where am I" view, both thin wrappers around existing commands.
 - **Scope `new`:** warn when another feature is active (`feature list --active --json`) and ask whether to go on;
-  call `feature new --source … --json`; report the ID and the suggested branch `feature/<id>` without creating
-  it (P7); P5 handling of suspicious content in the source.
+  check the branch: on a branch named `feature/…` or `bugfix/…` go on; otherwise ask whether to create a new
+  feature branch; on "yes" switch to the default branch (`origin/HEAD`, else ask), `git pull`, then
+  `feature new --source … --json`, then `git switch -c <suggested branch>` (the only exception to P7, concept §7);
+  stop with the git output on a git failure; on "no" create the feature on the current branch and report the
+  suggested branch `feature/<id>` without creating it; P5 handling of suspicious content in the source.
 - **Scope `status`:** call `status --json` and render phase, steps, plan approval, and the recommended next
   skill (rule from `cli-phase-commands` FR-52). Helper-like, never moves the phase.
 - **Decisions:** discussion notes as source (pass the notes file path as `--source`, which `feature new` treats as

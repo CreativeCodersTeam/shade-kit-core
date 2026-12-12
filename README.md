@@ -21,7 +21,8 @@ three supported agents (Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI) u
 - **Two approvals:** a human approves the spec before implementation starts and the result before it is done.
 - **Traceable:** every requirement links to the test that proves it, and the evidence stays in the repository.
 - **State through the CLI only:** skills change workflow state with `shade-kit … --json` and never edit state files directly.
-- **No git side effects:** the kit never commits, pushes, creates branches, or opens pull requests.
+- **Few git side effects:** the kit never commits, pushes, or opens pull requests. It creates no branch, except that
+  `/shade-kit-new` offers to create the feature branch from the freshly pulled default branch.
 
 ## Workflow
 
