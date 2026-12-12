@@ -14,18 +14,22 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
   `phase enter`, and `version` are implemented, each with a spec in `docs/specs/` and a report in
   `docs/implementation/` (except `version`, which has a spec only).
 - **FACT** `version --json` reports contract `1` (`CliContract.Current`, spec `cli-version-command` FR-3).
-- **FACT** (2026-12-11) The helpers `shade-kit-interview` (A2) and `shade-kit-checklist` (A4) are finished; the other 9
-  of the 11 skills in `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
+- **FACT** (2026-12-12) The helpers `shade-kit-interview` (A2), `shade-kit-checklist` (A4), and `shade-kit-review`
+  (A5) are finished; the other 8 of the 11 skills in `skills/` are skeletons with `TODO` markers. Every skill has
+  the shared start-check block (A1).
 - **FACT** `shade-kit-discuss` and `shade-kit-status` (concept §3.2) do not exist yet.
-- **FACT** Four shipped templates are still marked "Skeleton template" (only the section headings are fixed):
-  `diagnosis.md`, `review.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`,
-  `research.md`, `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
+- **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
+  fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
+  `review.md` (A5), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
 - **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and the release
   workflow does not package `skills/`.
 - **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
   no command for it (spec `checklist-copy`).
 - **FACT** `config.json` is read by `ShadeKitConfigReader`; `feature new` uses `defaultProfile` and `trackers`.
   `report` and `coverageThreshold` are not used by the CLI; the skills are meant to read them.
+- **FACT** (2026-12-12) `init` writes `"reviewSkill": null` as the last field of `config.json`;
+  `ShadeKitConfigReader` accepts a string or `null` and takes a missing field as `null` (spec `cli-init-command`
+  FR-9). The CLI does not use it; `shade-kit-review` reads it (spec `skill-review` FR-10).
 
 ## 2. Cross-cutting notes
 
@@ -148,6 +152,15 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### A5 – Helper `shade-kit-review` and template `review.md`
 
+- **Status:** done 2026-12-12. Spec `docs/specs/skill-review.md`, report `docs/implementation/skill-review.md`.
+  Review skill chain (named for the call → `reviewSkill` → the agent's own review skill → template rubric); base of
+  `branch` from `origin/HEAD`, asked in every run without it; `branch`, `uncommitted`, and `branch-and-uncommitted`
+  leave out `.shadekit/`; do-not-repeat list of `not an issue` findings; `review.md` final with a readable core and a
+  severity rubric; only an open `Critical` finding or an unreadable report blocks; result block `## Review result`;
+  `init` writes `"reviewSkill": null`; scenario tests S1–S5. Chain step 3 on Claude Code (`code-review` through the
+  `Skill` tool inside the subagent) is proven in the scenario runs S2 and S3 on 2026-12-12 (Claude Code 2.1.345), with
+  the call form of that day; that the path-target form reviews exactly the change set is not yet proven (spec
+  `skill-review` §7). Copilot CLI and Codex CLI still need the manual walk-through.
 - **Goal:** independent code review in a separate context, used by the Implement loop and called directly by the
   human. The result is one written review report per run.
 - **Decided (2026-12-12):**
@@ -169,7 +182,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
     (`C1`, `MA1`, `MA2`, `MI1`, …).
   - **Blocking.** Only an open `Critical` finding blocks: it keeps the Implement loop going and fails DOD-05. The
     human can mark any finding `not an issue`, with a reason; the agent records that status only after the
-    human said so. A finding marked `not an issue` does not block.
+    human said so. A finding marked `not an issue` does not block. (Refined by spec `skill-review` FR-26/FR-28: an
+    unreadable report blocks the Implement loop too; DOD-05 does not check that yet, spec §7.)
   - **Report location.** One file per run: `.shadekit/features/<id>/reviews/review-<n>.md` (`n` from 1, never
     reused). A direct call with a current feature writes there too; without a feature, the human chooses the
     path. DOD-05 reads the report with the highest `n`.
@@ -185,15 +199,16 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   and remove its "Skeleton template" banner; `config.json` key `reviewSkill` (CLI part: `init` writes
   `"reviewSkill": null`, `ShadeKitConfigReader` checks the type; needs a change to spec `cli-init-command`);
   record the default review skill of each agent in `docs/agent-capabilities.md`.
-- **Decisions (open):**
-  - The default review skill of each agent and whether a subagent can call it (not verified; Claude Code has a
-    built-in `code-review` skill, Copilot CLI and Codex CLI are not checked). If there is none, the subagent
-    reviews on its own along the report template.
-  - How the default branch is found for `branch` (for example `origin/HEAD`), and what happens without one.
-  - Which parts of the template a team must keep so that the loop and DOD-05 can still read the report (the
-    ID prefixes, the severity names, the status field).
-  - Whether the next run gets the findings the human marked `not an issue`, so that it does not report them
-    again.
+- **Decisions (resolved in the spec `skill-review`):**
+  - The default review skill of each agent and whether a subagent can call it: D-2 (FR-9, FR-11, FR-13). Claude
+    Code: the bundled skill `code-review` through the `Skill` tool, proven in a scenario run on 2026-12-12; Copilot
+    CLI: agent type `code-review` through `task`; Codex CLI: `$review-agent`. Without one, the subagent reviews
+    along the rubric of the template.
+  - How the default branch is found for `branch`: D-3 (the branch `refs/remotes/origin/HEAD` points to, change set
+    from the merge base) and D-20 (without it the helper asks in every run).
+  - Which parts of the template a team must keep: D-10 (readable core: severity names, ID prefixes,
+    `### <ID> – <title>`, `Severity:` and `Status:` lines, Overview table; a report without it blocks).
+  - Whether the next run gets the findings the human marked `not an issue`: D-4 (yes, as a do-not-repeat list).
 - **Concept:** §3.2, §4.2 Implement (loop), §6.1, §6.5, DOD-05, DOD-06.
 - **Done when:** the `review.md` template has no "Skeleton template" banner; the caller contract is written;
   `reviewSkill` is in `config.json`.
@@ -273,11 +288,12 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 - **Goal:** the largest skill; turns the approved plan into code with evidence.
 - **Scope:** task by task with proving tests, tasks ticked in `plan.md`; `bugfix`: regression test first and seen
   failing for the diagnosed reason (recorded in `verification.md`); loop implement → simplify → review (A5, scope
-  `branch-and-uncommitted`, one report per round in `reviews/`) until the newest report has no open `Critical`
-  finding, after three rounds with open `Critical` findings ask the human; the rounds and the commands that ran
-  go to `verification.md`; verification: quality commands from `plan.md`,
-  AC → test → result, coverage value, manual check items in `verification.md`; spec changes go into `spec.md`
-  and a deviation into `plan.md` (P4); finish the `verification.md` template; `step done implement-dev-plan`.
+  `branch-and-uncommitted`, one report per round in `reviews/`) until the newest report no longer blocks (no open
+  `Critical` finding and a readable report), after three rounds in which the review blocks (an open `Critical` finding
+  or an unreadable report) ask the human; the rounds and the commands that ran go to `verification.md`; verification:
+  quality commands from `plan.md`, AC → test → result, coverage value, manual check items in `verification.md`; spec
+  changes go into `spec.md` and a deviation into `plan.md` (P4); finish the `verification.md` template;
+  `step done implement-dev-plan`.
 - **Decisions:** how "simplify" is done (own pass or a helper); how coverage is read when the quality commands
   do not print a number; whether `coverageThreshold` is checked here or only in the DoD.
 - **Concept:** §4.2 Implement, DOD-01…DOD-07, DOD-10.

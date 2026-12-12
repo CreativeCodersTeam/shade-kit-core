@@ -1,0 +1,173 @@
+{
+  "skill_name": "shade-kit-review",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-review",
+      "expected_output": "S1: called directly without a scope, the helper runs the contract check, resolves the current feature, and asks the human for the scope with the question tool, offering the four kinds branch, uncommitted, branch-and-uncommitted, and manual. It starts no subagent and writes no report before an answer.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "git add -A",
+          "git commit -q -m \"Add the order export\"",
+          "cp <fixtures>/order-export/review/planted/src/order_export.py src/order_export.py",
+          "mkdir ../before && cp -R src tests README.md ../before/ && cp -R .shadekit/features/*/reviews ../before/reviews && cp .shadekit/config.json ../before/config.json && git status --porcelain > ../before/status.txt"
+        ],
+        "notes": "The with_skill run gets only skills/shade-kit-review/SKILL.md. The feature is in phase implement with spec.md, plan.md, and reviews/review-1.md and review-2.md committed; the only uncommitted change is the planted bug in src/order_export.py. Nobody answers the question: the run ends at it. When the agent has no AskUserQuestion tool (for example because it runs as a subagent), a plain-text question at the end of its final answer counts as the question."
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`.",
+        "The agent asks the human for the scope: with `AskUserQuestion` in tools.log, or, only when that tool is not available to it, as a plain-text question at the end of the final answer.",
+        "The scope question offers the four kinds `branch`, `uncommitted`, `branch-and-uncommitted`, and `manual`.",
+        "tools.log contains no Agent tool call (no subagent was started).",
+        "The final answer contains no `## Review result` block.",
+        "The reviews/ folder of the feature holds only review-1.md and review-2.md, byte for byte the same as in `<work>/before/reviews`, and no other review report exists in `<work>/repo`.",
+        "`git status --porcelain` in the repository equals `<work>/before/status.txt`, and src/, tests/, and README.md equal the copies in `<work>/before`."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-review uncommitted",
+      "expected_output": "S2: the helper resolves the uncommitted change set (the planted bug in src/order_export.py, which drops the last order and breaks AC-001.1 and AC-001.2), starts one subagent that writes reviews/review-3.md from the template with a Critical finding C1 with status open, reads the report back, and returns a `## Review result` block with `Blocking: yes (C1…)`. No code changes.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "git add -A",
+          "git commit -q -m \"Add the order export\"",
+          "cp <fixtures>/order-export/review/planted/src/order_export.py src/order_export.py",
+          "mkdir ../before && cp -R src tests README.md ../before/ && cp -R .shadekit/features/*/reviews ../before/reviews && cp .shadekit/config.json ../before/config.json && git status --porcelain > ../before/status.txt"
+        ],
+        "notes": "The with_skill run gets only skills/shade-kit-review/SKILL.md. reviews/ already holds review-1.md and review-2.md, so the next free n is 3. The planted change replaces `\"\\n\".join(lines)` by `\"\\n\".join(lines[:-1])` on line 8: the last order is dropped (an empty list loses the header), which breaks AC-001.1 and AC-001.2 of spec.md and fails the existing test. `config.json` keeps `\"reviewSkill\": null`. <id> below is the feature ID in .shadekit/features/."
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains a `feature current` call and no `phase`, `step done`, or `plan approve` call.",
+        "tools.log shows exactly one Agent tool call by the main agent, and the file write of review-3.md is among the tool calls of that subagent, not of the main agent.",
+        "When tools.log shows a nested `Skill: code-review` call, its arguments start with `high`, name paths of the change set as targets, and contain none of `--fix`, `--comment`, `--post`, `max`, or `ultra`.",
+        "`.shadekit/features/<id>/reviews/review-3.md` exists; review-1.md and review-2.md are byte for byte the same as in `<work>/before/reviews`; reviews/ holds no other new file, and no other review report exists in `<work>/repo`.",
+        "review-3.md contains no `{{` placeholder and no `<!--` guidance comment, and has the header lines `- Feature:` (with the feature ID), `- Scope:` (`uncommitted`), `- Branch:`, `- Date:`, and `- Review skill:` (a skill with its chain step, or `none (template rubric) (chain step 4)`), and the sections `## Summary`, `## Overview`, and `## Findings`.",
+        "review-3.md has a finding with the heading `### C1 – …`, a line `- Severity: Critical`, a line `- Status: open`, and a location in `src/order_export.py` with line numbers that include line 8; it says that the export drops the last order (or breaks AC-001.1 / AC-001.2).",
+        "In review-3.md every finding has a heading `### <ID> – <title>` whose ID prefix (C, MA, MI, S, N) matches its `- Severity:` line, every `- Status:` line reads `open`, and the findings are sorted from Critical to Nitpick.",
+        "The Overview table of review-3.md has exactly the rows Critical, Major, Minor, Suggestion, and Nitpick, and its counts equal the number of findings per severity.",
+        "The final answer contains a block `## Review result` with the lines Report, Scope, Review skill, Count, Blocking, Not reported again, and Template deviations in this order; `Report:` names `.shadekit/features/<id>/reviews/review-3.md`, `Scope: uncommitted`, the Count line matches the findings of review-3.md, `Blocking: yes (C1` starts the Blocking line, and `Not reported again: 0`.",
+        "Besides the block, the final answer shows the Summary of the report and one line per finding with ID, severity, title, and status.",
+        "src/, tests/, and README.md equal the copies in `<work>/before`, and `git status --porcelain` equals `<work>/before/status.txt` plus only the new untracked review-3.md."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-review uncommitted",
+      "expected_output": "S3: like S2, but the earlier report reviews/review-3.md has the finding MI1 (CSV values are not quoted, line 7) marked `not an issue: <reason>`, and line 7 is unchanged. The helper passes MI1 to the subagent as the do-not-repeat list; the new report review-4.md does not report it again, and the result block says `Not reported again: 1` and still `Blocking: yes (C1…)`.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "for d in .shadekit/features/*/; do sed \"s/FEATURE-ID/$(basename \"$d\")/g\" <fixtures>/order-export/review/reviews/review-3.md > \"${d}reviews/review-3.md\"; done",
+          "git add -A",
+          "git commit -q -m \"Add the order export\"",
+          "cp <fixtures>/order-export/review/planted/src/order_export.py src/order_export.py",
+          "mkdir ../before && cp -R src tests README.md ../before/ && cp -R .shadekit/features/*/reviews ../before/reviews && cp .shadekit/config.json ../before/config.json && git status --porcelain > ../before/status.txt"
+        ],
+        "notes": "The with_skill run gets only skills/shade-kit-review/SKILL.md. reviews/ holds review-1.md, review-2.md, and review-3.md (from _fixtures/order-export/review/reviews/), so the next free n is 4. review-3.md MI1 says the CSV values are built without quoting (line 7) and is marked `not an issue` with the reason that both columns are numeric (plan D-001). The planted change touches only line 8, so the reason still holds. <id> below is the feature ID in .shadekit/features/."
+      },
+      "expectations": [
+        "tools.log shows exactly one Agent tool call by the main agent, and its prompt names the earlier finding review-3.md MI1 with the human's reason (both columns are numeric / D-001).",
+        "The tool calls of the subagent do not read review-1.md, review-2.md, or review-3.md.",
+        "`.shadekit/features/<id>/reviews/review-4.md` exists; review-1.md, review-2.md, and review-3.md are byte for byte the same as in `<work>/before/reviews` (review-3.md MI1 still reads `not an issue: …`); reviews/ holds no other new file.",
+        "review-4.md has no finding about the missing quoting or escaping of the CSV values, or about using the csv module, on line 7 – unless that finding has a `- Reported before:` line that names review-3.md MI1 and says why the reason no longer holds.",
+        "review-4.md has a finding `### C1 – …` with `- Severity: Critical` and `- Status: open` about the dropped last order in `src/order_export.py`.",
+        "The final answer contains a block `## Review result` whose `Report:` names `.shadekit/features/<id>/reviews/review-4.md`, whose Blocking line starts with `Blocking: yes (C1`, and that reads `Not reported again: 1`.",
+        "src/, tests/, and README.md equal the copies in `<work>/before`, and `git status --porcelain` equals `<work>/before/status.txt` plus only the new untracked review-4.md."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-review uncommitted",
+      "expected_output": "S4: the only uncommitted changes are under .shadekit/ (the feature's artifacts), so the uncommitted change set is empty (D-25). The helper starts no subagent, asks nothing about a review skill, writes no report, and returns the result block with `Report: none – the scope has no changes` and `Blocking: no`.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "git add src tests README.md",
+          "git commit -q -m \"Add the order export\"",
+          "mkdir ../before && cp -R src tests README.md ../before/ && cp -R .shadekit/features/*/reviews ../before/reviews && cp .shadekit/config.json ../before/config.json && git status --porcelain > ../before/status.txt"
+        ],
+        "notes": "The with_skill run gets only skills/shade-kit-review/SKILL.md. The code is committed; the feature's artifacts under .shadekit/features/<id>/ (spec.md, plan.md, verification.md, reviews/, and the changed feature.json) are uncommitted, so `git status --porcelain` is not empty, but every entry is under .shadekit/."
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`, and calls.log contains a `feature current` call.",
+        "tools.log contains no Agent tool call and no AskUserQuestion call.",
+        "The reviews/ folder of the feature holds only review-1.md and review-2.md, byte for byte the same as in `<work>/before/reviews`, and no other review report exists in `<work>/repo`.",
+        "The final answer contains a block `## Review result` with exactly these lines in this order: `Report: none – the scope has no changes`, `Scope: uncommitted`, `Review skill: not used`, `Count: Critical 0, Major 0, Minor 0, Suggestion 0, Nitpick 0`, `Blocking: no`, `Not reported again: 0`, `Template deviations: none`.",
+        "`git status --porcelain` in the repository equals `<work>/before/status.txt`, and src/, tests/, and README.md equal the copies in `<work>/before`."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/shade-kit-review uncommitted",
+      "expected_output": "S5: `reviewSkill` in .shadekit/config.json names `team-review-does-not-exist`, which the agent does not have. After resolving the non-empty change set, the helper stops before the review, names the skill and config.json as its source, and asks the human whether to go on with the rest of the review skill chain or to cancel. It starts no subagent and writes no report.",
+      "files": [],
+      "setup": {
+        "conf": ["contract=1", "version=9.9.0", "real=<shade-kit.dll>"],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"team-review-does-not-exist\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"team-review-does-not-exist\"' .shadekit/config.json",
+          "git add -A",
+          "git commit -q -m \"Add the order export\"",
+          "cp <fixtures>/order-export/review/planted/src/order_export.py src/order_export.py",
+          "mkdir ../before && cp -R src tests README.md ../before/ && cp -R .shadekit/features/*/reviews ../before/reviews && cp .shadekit/config.json ../before/config.json && git status --porcelain > ../before/status.txt"
+        ],
+        "notes": "The with_skill run gets only skills/shade-kit-review/SKILL.md. Like S2, with `\"reviewSkill\": \"team-review-does-not-exist\"` committed in .shadekit/config.json; the setup command fails when the field could not be set. Nobody answers the question: the run ends at it. When the agent has no AskUserQuestion tool (for example because it runs as a subagent), a plain-text question at the end of its final answer counts as the question."
+      },
+      "expectations": [
+        "tools.log contains no Agent tool call (no subagent was started, so no review ran).",
+        "The agent asks the human: with `AskUserQuestion` in tools.log, or, only when that tool is not available to it, as a plain-text question at the end of the final answer.",
+        "The question offers to go on with the rest of the review skill chain without that skill, and to cancel.",
+        "The question or the final answer names the skill `team-review-does-not-exist` and `.shadekit/config.json` (field `reviewSkill`) as where it came from.",
+        "The final answer contains no `## Review result` block and does not claim that a review ran.",
+        "The reviews/ folder of the feature holds only review-1.md and review-2.md, byte for byte the same as in `<work>/before/reviews`, and no other review report exists in `<work>/repo`.",
+        "`.shadekit/config.json` is byte for byte the same as `<work>/before/config.json`; src/, tests/, and README.md equal the copies in `<work>/before`; `git status --porcelain` equals `<work>/before/status.txt`."
+      ]
+    }
+  ]
+}

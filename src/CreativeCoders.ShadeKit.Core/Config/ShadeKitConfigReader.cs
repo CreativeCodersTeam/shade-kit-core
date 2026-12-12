@@ -23,11 +23,17 @@ internal sealed record ConfigReadResult(ShadeKitConfig? Config, ShadeKitError? E
 /// <remarks>
 /// The file is invalid if it is not valid UTF-8 or not valid JSON, if its value is not an object, if
 /// <c>schemaVersion</c> is missing or is not the integer <c>1</c>, or if a known field has a wrong type: <c>defaultProfile</c>, <c>report</c>, and
-/// <c>initializedWith</c> must be strings, <c>trackers</c> must be an object with string values, and
-/// <c>coverageThreshold</c> must be a number or <see langword="null" />. A missing field takes the value that
-/// <c>init</c> writes (<see cref="ShadeKitConfig.CreateDefault" />); a <c>trackers</c> object without
-/// <c>github.com</c> gets the default entry for <c>github.com</c>, and a missing <c>initializedWith</c> becomes an
-/// empty string. Unknown fields are ignored. Whether <c>defaultProfile</c> names a known profile is not checked here.
+/// <c>initializedWith</c> must be strings, <c>trackers</c> must be an object with string values,
+/// <c>coverageThreshold</c> must be a number or <see langword="null" />, and <c>reviewSkill</c> must be a string or
+/// <see langword="null" />. A missing field takes the value that <c>init</c> writes
+/// (<see cref="ShadeKitConfig.CreateDefault" />); a <c>trackers</c> object without <c>github.com</c> gets the default
+/// entry for <c>github.com</c>, a missing <c>initializedWith</c> becomes an empty string, and a missing
+/// <c>reviewSkill</c> becomes <see langword="null" />, so a file written before <c>reviewSkill</c> existed stays
+/// valid. Any string is a valid <c>reviewSkill</c>, including an empty one. With several wrongly typed fields, the
+/// error names the first one in the order in which <c>init</c> writes the fields (<c>defaultProfile</c>,
+/// <c>trackers</c>, <c>report</c>, <c>coverageThreshold</c>, <c>initializedWith</c>, <c>reviewSkill</c>), not the
+/// order in the file. Unknown fields are ignored. Whether <c>defaultProfile</c> names a known profile is not checked
+/// here.
 /// </remarks>
 internal static class ShadeKitConfigReader
 {
@@ -100,7 +106,8 @@ internal static class ShadeKitConfigReader
             Trackers: fields.ReadStringMap("trackers", defaults.Trackers),
             Report: fields.ReadString("report", defaults.Report),
             CoverageThreshold: fields.ReadNullableDecimal("coverageThreshold", defaults.CoverageThreshold),
-            InitializedWith: fields.ReadString("initializedWith", defaults.InitializedWith));
+            InitializedWith: fields.ReadString("initializedWith", defaults.InitializedWith),
+            ReviewSkill: fields.ReadNullableString("reviewSkill", defaults.ReviewSkill));
 
         return fields.Problem is { } problem ? Invalid(problem) : new ConfigReadResult(config, Error: null);
     }
@@ -147,6 +154,39 @@ internal static class ShadeKitConfigReader
             Record($"the field '{name}' must be a string");
 
             return defaultValue;
+        }
+
+        /// <summary>
+        /// Reads a field that holds a string or <see langword="null" />.
+        /// </summary>
+        /// <remarks>
+        /// Every string is accepted unchanged, including an empty string and one that holds only white space.
+        /// </remarks>
+        /// <param name="name">The name of the field.</param>
+        /// <param name="defaultValue">The value to return if the field is missing.</param>
+        /// <returns>
+        /// The value of the field, <see langword="null" /> if the field holds <see langword="null" />,
+        /// <paramref name="defaultValue" /> if it is missing, or <paramref name="defaultValue" /> after recording a
+        /// problem if it is neither a string nor <see langword="null" />.
+        /// </returns>
+        public string? ReadNullableString(string name, string? defaultValue)
+        {
+            if (!root.TryGetProperty(name, out var field))
+            {
+                return defaultValue;
+            }
+
+            switch (field.ValueKind)
+            {
+                case JsonValueKind.Null:
+                    return null;
+                case JsonValueKind.String:
+                    return field.GetString();
+                default:
+                    Record($"the field '{name}' must be a string or null");
+
+                    return defaultValue;
+            }
         }
 
         /// <summary>
