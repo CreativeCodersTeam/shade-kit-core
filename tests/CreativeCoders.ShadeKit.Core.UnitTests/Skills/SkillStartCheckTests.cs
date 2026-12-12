@@ -33,11 +33,12 @@ public partial class SkillStartCheckTests
         "shade-kit-done",
         "shade-kit-interview",
         "shade-kit-review",
-        "shade-kit-checklist"
+        "shade-kit-checklist",
+        "shade-kit-status"
     ];
 
     private static readonly string[] DecidedSkillNames =
-        [.. ExistingSkillNames, "shade-kit-discuss", "shade-kit-status"];
+        [.. ExistingSkillNames, "shade-kit-discuss"];
 
     private static readonly string[] StartCheckTodoMarkers =
     [

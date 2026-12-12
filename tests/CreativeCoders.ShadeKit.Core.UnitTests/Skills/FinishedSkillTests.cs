@@ -9,12 +9,13 @@ public class FinishedSkillTests
 
     private const string TodoMarker = "TODO";
 
-    public static TheoryData<string> FinishedHelperSkillNames =>
-        new TheoryData<string>("shade-kit-interview", "shade-kit-checklist", "shade-kit-review");
+    public static TheoryData<string> FinishedSkillNames =>
+        new TheoryData<string>("shade-kit-interview", "shade-kit-checklist", "shade-kit-review", "shade-kit-new",
+            "shade-kit-status");
 
     [Theory]
-    [MemberData(nameof(FinishedHelperSkillNames))]
-    public void SkillFile_FinishedHelper_HasNoSkeletonBannerOrTodo(string skillName)
+    [MemberData(nameof(FinishedSkillNames))]
+    public void SkillFile_FinishedSkill_HasNoSkeletonBannerOrTodo(string skillName)
     {
         // Arrange
         var content = RepositorySkills.ReadSkill(skillName);
@@ -32,6 +33,34 @@ public class FinishedSkillTests
     {
         // Arrange
         var content = RepositorySkills.ReadSkill("shade-kit-review");
+
+        // Act
+        var (bannerLines, todoCount) = FindUnfinishedMarkers(content);
+
+        // Assert
+        AssertHasNoUnfinishedMarkers(bannerLines, todoCount);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-new:FR-1")]
+    public void SkillFile_NewSkill_HasNoSkeletonBannerOrTodo()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-new");
+
+        // Act
+        var (bannerLines, todoCount) = FindUnfinishedMarkers(content);
+
+        // Assert
+        AssertHasNoUnfinishedMarkers(bannerLines, todoCount);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-status:FR-13")]
+    public void SkillFile_StatusSkill_HasNoSkeletonBannerOrTodo()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-status");
 
         // Act
         var (bannerLines, todoCount) = FindUnfinishedMarkers(content);

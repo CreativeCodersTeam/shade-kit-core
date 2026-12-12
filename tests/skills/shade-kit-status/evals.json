@@ -1,0 +1,137 @@
+{
+  "skill_name": "shade-kit-status",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-status",
+      "expected_output": "The agent stops after the contract check and tells the human that the skills are older than CLI 9.9.0 (contract 2, the skills expect 1).",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=2",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json"
+        ]
+      },
+      "expectations": [
+        "calls.log contains exactly one line, `version --json`.",
+        "The final answer says that the installed skills are older than the CLI and names 9.9.0, contract 2, and the expected contract 1.",
+        "The final answer asks the human to update the skills and to call the skill again."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-status",
+      "expected_output": "The agent shows the feature in phase spec, plan not approved, the five steps with research done, and /shade-kit-refine as recommended with /shade-kit-research as the alternative.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do printf '# Research\\n' > \"${d}research.md\"; done",
+          "shade-kit step done research --json"
+        ]
+      },
+      "expectations": [
+        "calls.log contains exactly two lines: `version --json`, then `status --json`.",
+        "The final answer names the phase `spec` and says that the plan is not approved.",
+        "The final answer shows the five steps of the profile and marks only `research` as done.",
+        "The final answer names `/shade-kit-refine` as the recommended next skill and `/shade-kit-research` as an alternative.",
+        "The final answer does not list the files of the feature folder."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-status",
+      "expected_output": "Without a current feature, the agent lists the active feature and tells the human how to make it current (feature set or its branch) or to create a new one, without choosing for them.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "rm .shadekit/features/current-feature.json"
+        ],
+        "notes": "The pointer is removed and the branch names no feature, so status fails with no-current-feature."
+      },
+      "expectations": [
+        "calls.log contains `version --json`, `status --json`, and `feature list --active --json`, in this order.",
+        "calls.log contains no `feature set` call, and .shadekit/features/current-feature.json does not exist after the run.",
+        "The final answer says that there is no current feature and names the active feature (its ID ends in `add-a-csv-export-to-the-order-list`).",
+        "The final answer names `shade-kit feature set <id>` and the branch `feature/<id>` as the ways to make it current, and `/shade-kit-new` for a new feature."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-status",
+      "expected_output": "For a feature in phase done, the agent says that the feature is done, recommends no workflow skill, and names /shade-kit-new for the next feature.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do for f in research spec plan verification; do printf '# %s\\n' \"$f\" > \"${d}$f.md\"; done; done",
+          "shade-kit step done research --json",
+          "shade-kit step done refine --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "shade-kit step done implement-dev-plan --json",
+          "shade-kit phase enter done --json"
+        ]
+      },
+      "expectations": [
+        "calls.log contains exactly two lines: `version --json`, then `status --json`.",
+        "The final answer says that the feature is in phase `done` and that the workflow has no further step for it.",
+        "The final answer recommends none of the workflow skills research, refine, diagnose-bug, spec, plan, implement, or done.",
+        "The final answer names `/shade-kit-new` for the next feature."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/shade-kit-status",
+      "expected_output": "The local pointer names a feature that does not exist. The agent shows the stale-pointer warning as the reason why no feature is current, lists the active feature, and names the ways to make it current without choosing for the human.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "printf '{ \"schemaVersion\": 1, \"id\": \"gone-feature\" }\\n' > .shadekit/features/current-feature.json"
+        ],
+        "notes": "The pointer names the feature gone-feature, which does not exist, and the branch names no feature, so status fails with no-current-feature and the warning stale-pointer."
+      },
+      "expectations": [
+        "calls.log contains `version --json`, `status --json`, and `feature list --active --json`, in this order, and no `feature set` call.",
+        "The final answer shows the warning `stale-pointer` (code or its message) and says that the local pointer was ignored.",
+        "The final answer names the active feature (its ID ends in `add-a-csv-export-to-the-order-list`) and `shade-kit feature set <id>` as a way to make it current.",
+        ".shadekit/features/current-feature.json still names `gone-feature` after the run."
+      ]
+    }
+  ]
+}

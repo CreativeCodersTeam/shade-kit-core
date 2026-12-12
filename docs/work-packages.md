@@ -15,9 +15,9 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
   `docs/implementation/` (except `version`, which has a spec only).
 - **FACT** `version --json` reports contract `1` (`CliContract.Current`, spec `cli-version-command` FR-3).
 - **FACT** (2026-12-12) The helpers `shade-kit-interview` (A2), `shade-kit-checklist` (A4), and `shade-kit-review`
-  (A5) are finished; the other 8 of the 11 skills in `skills/` are skeletons with `TODO` markers. Every skill has
-  the shared start-check block (A1).
-- **FACT** `shade-kit-discuss` and `shade-kit-status` (concept §3.2) do not exist yet.
+  (A5) and the skills `shade-kit-new` and `shade-kit-status` (B1) are finished; the other 7 of the 12 skills in
+  `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
+- **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
 - **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
   `review.md` (A5), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
@@ -218,6 +218,12 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B1 – `shade-kit-new` and new skill `shade-kit-status`
 
+- **Status:** done 2026-12-12. Specs `docs/specs/skill-new.md` and `docs/specs/skill-status.md`, reports
+  `docs/implementation/skill-new.md` and `docs/implementation/skill-status.md`. `new` warns for every active feature
+  of the checkout; discussion notes are a file source (choice of notes with B8); P5 quotes suspicious passages of
+  `request.md` after `feature new`; CLI errors stop with a way out. `status` has the step form, moves no phase, shows
+  the `status --json` envelope in a compact form, and without a current feature lists the active ones without
+  calling `feature set`. Scenario tests for both skills, run with and without the skill.
 - **Goal:** the entry into the workflow and the "where am I" view, both thin wrappers around existing commands.
 - **Scope `new`:** warn when another feature is active (`feature list --active --json`) and ask whether to go on;
   check the branch: on a branch named `feature/…` or `bugfix/…` go on; otherwise ask whether to create a new

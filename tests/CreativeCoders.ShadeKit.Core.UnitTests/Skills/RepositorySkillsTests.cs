@@ -132,4 +132,62 @@ public class RepositorySkillsTests
         // Assert
         act.Should().Throw<ArgumentException>();
     }
+
+    [Fact]
+    public void ExtractCliCalls_Table_ReturnsCodeSpansOfFirstColumnInOrder()
+    {
+        // Arrange
+        const string Content = "# Title\n\n## CLI calls\n\n| Call | When |\n|---|---|\n"
+                               + "| `shade-kit version --json` | Start, `status` later |\n"
+                               + "| `shade-kit feature current --json` / `feature list --json` | Step 1 |\n"
+                               + "\n## Artifacts\n\n| `shade-kit step done x --json` | not a call |\n";
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(Content);
+
+        // Assert
+        calls.Should().Equal("shade-kit version --json", "shade-kit feature current --json", "feature list --json");
+    }
+
+    [Fact]
+    public void ExtractCliCalls_EscapedPipeInCall_KeepsWholeCall()
+    {
+        // Arrange
+        const string Content = "# Title\n\n## CLI calls\n\n| Call | When |\n|---|---|\n"
+                               + "| `shade-kit phase enter <implement\\|done> --json` | Gate |\n";
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(Content);
+
+        // Assert
+        calls.Should().Equal("shade-kit phase enter <implement|done> --json");
+    }
+
+    [Theory]
+    [InlineData("# Title\n\n## Steps\n\n1. `shade-kit status --json`\n")]
+    [InlineData("# Title\n\n## CLI calls\n\nNone.\n")]
+    public void ExtractCliCalls_NoCallsTable_ReturnsEmpty(string content)
+    {
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData("shade-kit version --json", "version")]
+    [InlineData("shade-kit feature list --active --json", "feature list")]
+    [InlineData("shade-kit feature new --source <text|file|issue-url> [--title <t>] --json", "feature new")]
+    [InlineData("shade-kit phase enter <implement|done> --json", "phase enter")]
+    [InlineData("feature list --json", "feature list")]
+    [InlineData("shade-kit status … --json", "status")]
+    public void GetCliCommand_Call_ReturnsCommandWords(string call, string expected)
+    {
+        // Act
+        var command = RepositorySkills.GetCliCommand(call);
+
+        // Assert
+        command.Should().Be(expected);
+    }
 }
