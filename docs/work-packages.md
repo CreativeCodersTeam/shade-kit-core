@@ -114,7 +114,7 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   conversation, or a section the caller writes); how a decision is identified (for example `D-nnn` in
   `spec.md`); P8 notes per agent from A0.
 - **Concept:** §3.2 helper table, §4.2 Refine.
-- **Done when:** the caller contract (input, output) is written so that B3, B5, and B8 can use it without changes.
+- **Done when:** the caller contract (input, output) is written so that B3.1, B5, and B8 can use it without changes.
 - **Depends on:** A1, A0 for the Copilot/Codex notes.
 
 #### A3 – Decision: who copies the checklist (concept §9)
@@ -259,19 +259,28 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 - **Concept:** §4.2 Spec, §4.3, P5.
 - **Depends on:** A1.
 
-#### B3 – `shade-kit-refine` and `shade-kit-spec`
+#### B3.1 – `shade-kit-refine`
 
-- **Goal:** from findings to an approved-ready `spec.md`. One PR because both work on the same artifact.
-- **Scope `refine`:** interview (A2) over the research findings; decisions recorded; `step done refine` (no
-  artifact check, §4.4).
-- **Scope `spec`:** write or update `spec.md` per §6.2 (`REQ-nnn`, `AC-nnn.m` Given/When/Then, assumptions,
-  open questions, decisions; IDs never renumbered); `bugfix`: requirements from `diagnosis.md`, at least one AC
-  per requirement saying the reproduction no longer shows the bug; optional self-check against the DoR;
-  `step done create-spec`.
-- **Decisions (open TODOs):** where Refine stores decisions (candidates: `spec.md` "Decisions" or `research.md`);
-  whether the spec skill self-checks the DoR.
+- **Goal:** second Spec step of the `feature` profile: turn the research findings into decisions.
+- **Scope:** interview (A2) over the findings in `research.md`, one topic at a time, each with the agent's proposal;
+  answers become decisions; unconfirmed assumptions are put to the human; record the decisions; `step done refine`
+  (no artifact check, §4.4). A rerun is allowed (another Refine round, also after `spec.md` exists).
+- **Decisions (open TODO):** where Refine stores the decisions (candidates: `spec.md` "Decisions" or
+  `research.md`). Refine runs before Create Spec (§4.2), so `spec.md` may not exist yet; the shipped `spec.md`
+  template already names Refine in its "Decisions" comment. The answer binds B3.2, so decide it here.
+- **Concept:** §4.2 Spec – Refine, P3.
+- **Depends on:** A2, B2.
+
+#### B3.2 – `shade-kit-spec`
+
+- **Goal:** last Spec step of both profiles: a `spec.md` that is ready for the DoR gate in `shade-kit-plan`.
+- **Scope:** write or update `spec.md` per §6.2 (`REQ-nnn`, `AC-nnn.m` Given/When/Then, assumptions, open
+  questions, decisions; IDs never renumbered); take over the decisions recorded by Refine (B3.1); `bugfix`:
+  requirements from `diagnosis.md`, at least one AC per requirement saying the reproduction no longer shows the bug;
+  optional self-check against the DoR; `step done create-spec`.
+- **Decisions (open TODO):** whether the spec skill self-checks the DoR (the gate itself runs in `shade-kit-plan`).
 - **Concept:** §4.2, §6.2, DOR-01…DOR-09.
-- **Depends on:** A2, B2 (feature profile); the bugfix part also on B4.
+- **Depends on:** B2, B3.1 (feature profile); the bugfix part also on B4.
 
 #### B4 – `shade-kit-diagnose-bug` and template `diagnosis.md`
 
@@ -395,7 +404,7 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 ## 4. Suggested order
 
-1. A1, then B1 → B2 → A2 → B3: first end-to-end feature path up to `spec.md`.
+1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
 3. B4, B8, and C1 fit into any gap. A0 is done (2026-12-06).
 4. C2 → C3 → C4, once the step skills are usable.
@@ -407,9 +416,10 @@ flowchart LR
     A0 --> C2
     A1 --> A2 & A4 & A5 & B1 & B2 & B4 & C2
     A3 --> A4
-    A2 --> B3 & B5 & B8
-    B2 --> B3
-    B4 --> B3
+    A2 --> B31["B3.1"] & B5 & B8
+    B2 --> B31 & B32["B3.2"]
+    B31 --> B32
+    B4 --> B32
     A4 --> B5 & B7
     A5 --> B6
     B5 --> B6 --> B7
