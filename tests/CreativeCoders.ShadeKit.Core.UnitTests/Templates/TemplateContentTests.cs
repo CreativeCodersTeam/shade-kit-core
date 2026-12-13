@@ -13,6 +13,8 @@ public class TemplateContentTests
 
     private const string ResearchTemplatePath = "research.md";
 
+    private const string SpecTemplatePath = "spec.md";
+
     public static TheoryData<string> ChecklistTemplatePaths =>
         new TheoryData<string>("checks/definition-of-ready.md", "checks/definition-of-done.md");
 
@@ -263,6 +265,77 @@ public class TemplateContentTests
             "every section of a skipped focus stays, so its Last ID line is never lost");
         topComment.Should().Contain("replaces an earlier Skipped line",
             "a section keeps only the latest skip, as it keeps only the latest run");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-23")]
+    public void ResearchTemplate_Guidance_NamesRefineDecisionsSectionAndRqPrefix()
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("\"refine / decisions\"", "the guidance names the section the refine step owns");
+        topComment.Should().Contain("prefix `RQ`", "the guidance names the ID prefix of topics raised in the interview");
+        topComment.Should().Contain("(origin: proposal | alternative | own; <git user>, <date>)",
+            "the guidance names the line shape of a decision, so that Create Spec can read it");
+        topComment.Should().MatchRegex(@"(?m)^## refine / decisions$", "the guidance shows the refine section");
+        topComment.Should().MatchRegex(@"(?m)^Last ID: RQ-\d+$", "the refine example ends with its Last ID line");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-23")]
+    public void ResearchTemplate_Guidance_NamesDecidedAndDismissedNotesAndCarriesBoth()
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("\"Decided: see refine / decisions.\"",
+            "the guidance names the note of a decided finding");
+        topComment.Should().Contain("\"Dismissed: <reason>.\"", "the guidance names the note of a dismissed finding");
+        topComment.Should().Contain("carries a finding with either note",
+            "a later research run keeps decided and dismissed findings with their notes");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-24")]
+    public void SpecTemplate_DecisionsComment_NamesRefineSectionOfResearch()
+    {
+        // Act
+        var lines = ReadContent(SpecTemplatePath).Split('\n');
+        var decisionsSection = string.Join('\n', ReadSectionLines(lines, "## Decisions"));
+
+        // Assert
+        decisionsSection.Should().Contain("research.md, section \"refine / decisions\"",
+            "the comment names where Refine records its decisions");
+        decisionsSection.Should().Contain("Create Spec takes them over",
+            "the comment says that Create Spec carries the decisions into spec.md");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-8")]
+    public void SpecTemplate_OpenQuestionsComment_NamesFromMarkOfARefineTopic()
+    {
+        // Act
+        var lines = ReadContent(SpecTemplatePath).Split('\n');
+        var openQuestionsSection = string.Join('\n', ReadSectionLines(lines, "## Open questions"));
+
+        // Assert
+        openQuestionsSection.Should().Contain("(from <ID>)",
+            "a question taken over from an open refine topic names its source, so that Refine asks it only once");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-8")]
+    public void ResearchTemplate_Guidance_NamesFromMarkOfAQuestionInSpec()
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("(from <ID>)",
+            "the guidance says that a question of spec.md with a from mark and its source are one topic");
     }
 
     private static List<(string Id, string Criterion)> ReadItems(string relativePath)

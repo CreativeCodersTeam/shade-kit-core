@@ -84,6 +84,44 @@ public class FinishedSkillTests
         specIndex.Should().BeGreaterThan(refineIndex, "End names /shade-kit-spec after the recommended /shade-kit-refine");
     }
 
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-22")]
+    public void EndSection_RefineSkill_NamesSpecAsRecommendedThenRefine()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-refine");
+
+        // Act
+        var end = RepositorySkills.ExtractSection(content, "End") ?? string.Empty;
+        var specLine = end.Split('\n').FirstOrDefault(line => line.Contains("`/shade-kit-spec`", StringComparison.Ordinal));
+        var specIndex = end.IndexOf("`/shade-kit-spec`", StringComparison.Ordinal);
+        var refineIndex = end.IndexOf("`/shade-kit-refine`", StringComparison.Ordinal);
+
+        // Assert
+        specLine.Should().NotBeNull("End names /shade-kit-spec as the next step");
+        specLine.Should().Contain("(recommended)", "/shade-kit-spec is the recommended next skill");
+        refineIndex.Should().BeGreaterThan(specIndex, "End names /shade-kit-refine for another round after /shade-kit-spec");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-25")]
+    public void StepsSection_ResearchSkill_CarriesDecidedFindingsLikeDismissed()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-research");
+
+        // Act
+        var steps = RepositorySkills.ExtractSection(content, "Steps") ?? string.Empty;
+
+        // Assert
+        RepositorySkills.CountOccurrences(steps, "a `Dismissed:` or `Decided:` note").Should().BeGreaterThanOrEqualTo(2,
+            "the subagent rule and the carry rule both cover decided findings (spec skill-refine FR-25)");
+        steps.Should().Contain("says the same as a dismissed or decided one",
+            "a returned finding that repeats a decided one is dropped like one that repeats a dismissed one");
+        steps.Should().NotContain("has a `Dismissed:` note stays",
+            "the carry rule covers decided findings too, not only dismissed ones");
+    }
+
     private static (List<string> BannerLines, int TodoCount) FindUnfinishedMarkers(string content)
     {
         var bannerLines = content.Split('\n')

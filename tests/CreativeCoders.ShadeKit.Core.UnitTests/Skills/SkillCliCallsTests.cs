@@ -16,6 +16,11 @@ public partial class SkillCliCallsTests
     private static readonly string[] ResearchCommands =
         ["version", "status", "feature list", "phase enter spec", "step done research"];
 
+    private const string RefineSkillName = "shade-kit-refine";
+
+    // The reading commands plus the one writing call of the Refine step (spec skill-refine FR-3).
+    private static readonly string[] RefineCommands = ["version", "status", "feature list", "step done refine"];
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-3")]
     public void CliCalls_StatusSkill_CallOnlyReadingCommands()
@@ -94,12 +99,15 @@ public partial class SkillCliCallsTests
             "status --json resolves the current feature itself (spec skill-research FR-3)");
     }
 
-    [Fact]
+    [Theory]
     [Trait("Requirement", "skill-research:FR-3")]
-    public void CliCalls_ResearchSkill_TextAndTableNameTheSameCommands()
+    [Trait("Requirement", "skill-refine:FR-3")]
+    [InlineData(ResearchSkillName)]
+    [InlineData(RefineSkillName)]
+    public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
-        var content = RepositorySkills.ReadSkill(ResearchSkillName);
+        var content = RepositorySkills.ReadSkill(skillName);
         var table = RepositorySkills.ExtractSection(content, "CLI calls");
         table.Should().NotBeNullOrEmpty("the skill has a CLI calls section");
         var text = content.Replace(table, string.Empty, StringComparison.Ordinal);
@@ -114,6 +122,40 @@ public partial class SkillCliCallsTests
         // Assert
         textCommands.Should().BeEquivalentTo(tableCommands,
             "every --json call the steps make is in the CLI calls table, and every call in the table is made in the steps");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-3")]
+    public void CliCalls_RefineSkill_CallOnlyStatusFeatureListAndStepDoneRefine()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(RefineSkillName);
+
+        // Act
+        var commands = RepositorySkills.ExtractCliCalls(content).Select(RepositorySkills.GetCliCommand).ToList();
+
+        // Assert
+        commands.Should().NotBeEmpty("the CLI calls table must list the calls of the skill");
+        commands.Should().OnlyContain(command => RefineCommands.Contains(command),
+            "shade-kit-refine changes the workflow state only by recording the refine step");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-refine:FR-3")]
+    public void CliCalls_RefineSkill_NameStepDoneRefineAndNoPhaseCall()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(RefineSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().Contain("shade-kit step done refine --json");
+        calls.Should().NotContain(call => call.StartsWith("shade-kit phase enter", StringComparison.Ordinal),
+            "Refine runs in phase spec only and never moves the phase (spec skill-refine FR-5)");
+        calls.Should().NotContain("shade-kit feature current --json",
+            "status --json resolves the current feature itself (spec skill-refine FR-3)");
     }
 
     // A code span with a shade-kit call that the agent makes itself: it carries --json.

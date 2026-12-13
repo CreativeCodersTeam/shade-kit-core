@@ -106,6 +106,7 @@ Example:
 
 <!--
 Every unresolved question, with the requirements it affects. Must be empty before plan starts (Definition of Ready).
+In feature, a question taken over from an open topic of research.md, section "refine / decisions", ends with "(from <ID>)", for example "(from G-2)", so that the next Refine round asks it once and not twice.
 When a question is answered, move it to "Decisions" and remove its inline (open: Q-nnn) marker. Write "None." when empty.
 Example:
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release?
@@ -117,6 +118,7 @@ Example:
 
 <!--
 Questions answered before the spec was finished (Refine in feature, Diagnose Bug in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
+In feature, Refine records its decisions in research.md, section "refine / decisions", under the IDs of the findings (G-n, SEC-n), of raised topics (RQ-n), and of this spec (Q-nnn, A-nnn); Create Spec takes them over here, into the requirements, and into the status of the assumptions.
 Example:
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release? → Entra ID only; Okta is out of scope. (product owner, 2026-10-17)
 -->

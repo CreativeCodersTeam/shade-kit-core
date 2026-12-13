@@ -252,7 +252,7 @@ How the callers map the result block (for B3, B5, B8; not changed in this packag
 
 | Caller | Decisions go to | Open topics go to |
 |---|---|---|
-| `shade-kit-refine` | `spec.md` Decisions (Q-ID kept) or `research.md` notes; decided in B3 | `spec.md` Open questions |
+| `shade-kit-refine` | `research.md`, section `refine / decisions` (decided in B3.1, spec `skill-refine` FR-13) | the same section, `### Open topics`; Create Spec turns them into `spec.md` Open questions |
 | `shade-kit-plan` | `plan.md` (Design decisions or Deviations); decided in B5 | asked again or left in `plan.md` |
 | `shade-kit-discuss` | `discussion.md` Conclusions; Context and Options 1:1 | `discussion.md` Open questions |
 
