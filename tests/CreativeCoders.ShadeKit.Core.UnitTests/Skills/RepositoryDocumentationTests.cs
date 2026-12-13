@@ -1,9 +1,14 @@
+using System.Text.RegularExpressions;
 using AwesomeAssertions;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Skills;
 
-public class RepositoryDocumentationTests
+public partial class RepositoryDocumentationTests
 {
+    private const string ClaudeMdOverviewHeading = "What this is";
+
+    public static TheoryData<string> FinishedSkillNames => new TheoryData<string>(RepositorySkills.FinishedSkillNames);
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-12")]
     public void Readme_WorkflowSection_NamesStatusSkill()
@@ -17,4 +22,42 @@ public class RepositoryDocumentationTests
         // Assert
         workflowSection.Should().Contain("`/shade-kit-status`");
     }
+
+    [Theory]
+    [Trait("Requirement", "skill-research:FR-22")]
+    [MemberData(nameof(FinishedSkillNames))]
+    public void ClaudeMd_WhatThisIsSection_NamesFinishedSkill(string skillName)
+    {
+        // Arrange
+        var claudeMd = RepositorySkills.ReadRepositoryFile("CLAUDE.md");
+
+        // Act
+        var overview = RepositorySkills.ExtractSection(claudeMd, ClaudeMdOverviewHeading) ?? string.Empty;
+
+        // Assert
+        overview.Should().Contain($"`{skillName}`",
+            "the overview of CLAUDE.md names every finished skill as an exception to the skeletons");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-research:FR-22")]
+    public void ClaudeMd_WhatThisIsSection_NamesOnlyFinishedSkills()
+    {
+        // Arrange
+        var claudeMd = RepositorySkills.ReadRepositoryFile("CLAUDE.md");
+        var finishedSkillNames = RepositorySkills.FinishedSkillNames;
+
+        // Act
+        var overview = RepositorySkills.ExtractSection(claudeMd, ClaudeMdOverviewHeading) ?? string.Empty;
+        var namedSkills = SkillNameRegex().Matches(overview).Select(match => match.Groups["name"].Value).Distinct()
+            .ToList();
+
+        // Assert
+        overview.Should().NotBeEmpty("CLAUDE.md has the section \"## What this is\"");
+        namedSkills.Should().OnlyContain(name => finishedSkillNames.Contains(name),
+            "the overview names a skill only as finished; a skeleton skill named there would be stale");
+    }
+
+    [GeneratedRegex("`(?<name>shade-kit-[a-z]+(?:-[a-z]+)*)`")]
+    private static partial Regex SkillNameRegex();
 }
