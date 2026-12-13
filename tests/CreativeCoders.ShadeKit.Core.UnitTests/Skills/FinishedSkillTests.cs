@@ -9,9 +9,7 @@ public class FinishedSkillTests
 
     private const string TodoMarker = "TODO";
 
-    public static TheoryData<string> FinishedSkillNames =>
-        new TheoryData<string>("shade-kit-interview", "shade-kit-checklist", "shade-kit-review", "shade-kit-new",
-            "shade-kit-status");
+    public static TheoryData<string> FinishedSkillNames => new TheoryData<string>(RepositorySkills.FinishedSkillNames);
 
     [Theory]
     [MemberData(nameof(FinishedSkillNames))]
@@ -67,6 +65,23 @@ public class FinishedSkillTests
 
         // Assert
         AssertHasNoUnfinishedMarkers(bannerLines, todoCount);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-research:FR-20")]
+    public void EndSection_ResearchSkill_NamesRefineBeforeSpec()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-research");
+
+        // Act
+        var end = RepositorySkills.ExtractSection(content, "End") ?? string.Empty;
+        var refineIndex = end.IndexOf("`/shade-kit-refine`", StringComparison.Ordinal);
+        var specIndex = end.IndexOf("`/shade-kit-spec`", StringComparison.Ordinal);
+
+        // Assert
+        refineIndex.Should().BeGreaterThanOrEqualTo(0, "End names /shade-kit-refine");
+        specIndex.Should().BeGreaterThan(refineIndex, "End names /shade-kit-spec after the recommended /shade-kit-refine");
     }
 
     private static (List<string> BannerLines, int TodoCount) FindUnfinishedMarkers(string content)

@@ -17,6 +17,7 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-12) The helpers `shade-kit-interview` (A2), `shade-kit-checklist` (A4), and `shade-kit-review`
   (A5) and the skills `shade-kit-new` and `shade-kit-status` (B1) are finished; the other 7 of the 12 skills in
   `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
+- **FACT** (2026-12-13) `shade-kit-research` (B2) is finished; 6 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
 - **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
@@ -242,6 +243,12 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B2 – `shade-kit-research`
 
+- **Status:** done 2026-12-13. Spec `docs/specs/skill-research.md`, report `docs/implementation/skill-research.md`.
+  `phase enter spec` in phase `new`; one subagent per focus (`gaps`, `security`), only the main agent writes
+  `research.md`; IDs `G-n` and `SEC-n` kept on a rerun, new ones after the `Last ID:` line of the section, so no ID
+  goes to another finding; a rerun replaces only its own sections; a focus is skipped only on the human's request (a
+  focus with findings keeps them and gets a `Skipped` line); no questions, also not at the end of the answer; the
+  shipped template names the prefixes and the `Last ID:` line. Scenario tests (7) run with and without the skill.
 - **Goal:** first Spec step of the `feature` profile.
 - **Scope:** `phase enter spec` when the phase is `new` (no approval, §4.3); parallel research on the requirement
   only, no code base: `gaps` and `security`; every finding names its source or is marked as an assumption;

@@ -18,6 +18,15 @@ internal static partial class RepositorySkills
     public const string SolutionFileName = "ShadeKitCore.slnx";
 
     /// <summary>
+    /// The skills that are finished: no skeleton banner and no unwritten part (CLAUDE.md, section Skills).
+    /// </summary>
+    public static readonly IReadOnlyList<string> FinishedSkillNames =
+    [
+        "shade-kit-interview", "shade-kit-checklist", "shade-kit-review", "shade-kit-new", "shade-kit-status",
+        "shade-kit-research"
+    ];
+
+    /// <summary>
     /// The marker comment that opens the start-check block.
     /// </summary>
     public const string BeginMarker = "<!-- shade-kit:start-check:begin -->";

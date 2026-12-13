@@ -11,6 +11,8 @@ public class TemplateContentTests
 
     private const string ReviewTemplatePath = "review.md";
 
+    private const string ResearchTemplatePath = "research.md";
+
     public static TheoryData<string> ChecklistTemplatePaths =>
         new TheoryData<string>("checks/definition-of-ready.md", "checks/definition-of-done.md");
 
@@ -219,6 +221,48 @@ public class TemplateContentTests
         rubricStart.Should().BeGreaterThanOrEqualTo(0, "the guidance comment has a severity rubric");
         definition.Success.Should().BeTrue($"the rubric has a line \"- {severity}: <meaning>\"");
         definition.Index.Should().BeGreaterThan(rubricStart, "the definition stands in the rubric");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-research:FR-21")]
+    [InlineData("gaps", "G")]
+    [InlineData("security", "SEC")]
+    public void ResearchTemplate_Guidance_NamesPrefixOfEveryFocus(string focus, string prefix)
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain($"`{prefix}` for `{focus}`",
+            $"the guidance names the ID prefix {prefix} of the research focus {focus}");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-research:FR-21")]
+    public void ResearchTemplate_Guidance_NamesLastIdLineAndShowsItInTheExample()
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("`Last ID: <ID>`", "the guidance names the line that keeps the highest ID of a section");
+        topComment.Should().MatchRegex(@"(?m)^Last ID: G-\d+$", "the example section ends with its Last ID line");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-research:FR-21")]
+    public void ResearchTemplate_Guidance_NamesSkippedLineOfAFocusWithASection()
+    {
+        // Act
+        var topComment = ReadTopComment(ResearchTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("\"Skipped <date>: <reason>. By: <git user>.\"",
+            "the guidance names the line a skipped focus with a section gets");
+        topComment.Should().Contain("with or without findings",
+            "every section of a skipped focus stays, so its Last ID line is never lost");
+        topComment.Should().Contain("replaces an earlier Skipped line",
+            "a section keeps only the latest skip, as it keeps only the latest run");
     }
 
     private static List<(string Id, string Criterion)> ReadItems(string relativePath)
