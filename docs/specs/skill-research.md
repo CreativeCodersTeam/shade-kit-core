@@ -136,11 +136,12 @@ as an assumption. It writes `research.md` from the repository template and recor
     its `Skipped` line, and only a focus without a section gets a skipped section (R-3).
   - The run changes no other section and no text outside its sections.
 - **FR-16** Notes: a carried finding keeps the notes other skills added (for example `Dismissed: <reason>`). A
-  dismissed finding is not reported as new again. Without new evidence it is carried with its ID and note; with new
-  evidence the subagent says so, and the finding keeps its ID and note and gets the new evidence on the same line.
-  Every finding with a `Dismissed:` note in the existing section stays in the new section, also when a subagent did
-  not return it. A returned finding without `carried:` that repeats a dismissed one is dropped and named in the report
-  (review rounds 2 and 3).
+  finding with a `Dismissed:` or `Decided:` note (written by `shade-kit-refine`, spec `skill-refine` FR-14) is not
+  reported as new again. Without new evidence it is carried with its ID and note; with new evidence the subagent says
+  so, and the finding keeps its ID and note and gets the new evidence on the same line. Every finding with a
+  `Dismissed:` or `Decided:` note in the existing section stays in the new section, also when a subagent did not
+  return it. A returned finding without `carried:` that repeats a dismissed or decided one is dropped and named in the
+  report (review rounds 2 and 3; `Decided:` added by spec `skill-refine` FR-25).
 
 **Errors and end**
 
@@ -160,16 +161,17 @@ as an assumption. It writes `research.md` from the repository template and recor
 - **FR-18** Every warning of the envelopes is shown with `code` and `message`; the run goes on. For
   `git-user-missing` the skill adds that the history records no user and that `user.name` and `user.email` should be
   set in git.
-- **FR-19** The report names the phase change (if any), the path of `research.md`, per focus the new, carried, and
-  dismissed finding IDs or the skip, the passages of FR-7 (or that there were none), the warnings, and a failed focus
-  of FR-11.
+- **FR-19** The report names the phase change (if any), the path of `research.md`, per focus the new, carried,
+  dismissed, and decided finding IDs or the skip, the passages of FR-7 (or that there were none), the warnings, and a
+  failed focus of FR-11.
 - **FR-20** The skill ends by naming `/shade-kit-refine` (recommended) and `/shade-kit-spec`, in the call form of the
   agent (D-16). It never starts a skill (P1).
 
 **Template, documentation, and tests**
 
 - **FR-21** The guidance comment of the shipped template `research.md` names the prefixes `G` (`gaps`) and `SEC`
-  (`security`) (D-15), the `Last ID:` line, and the `Skipped` line of a focus that already has a section (R-2).
+  (`security`) (D-15), the `Last ID:` line, and the `Skipped` line of a focus that already has a section (R-2). The
+  section `refine / decisions` and the notes of decided findings are named there too (spec `skill-refine` FR-23).
 - **FR-22** CLAUDE.md and work package B2 name `shade-kit-research` as finished.
 - **FR-23** Unit tests check that the skill is finished, that its CLI calls table names only the calls of FR-3, that
   the template names the prefixes, and that CLAUDE.md names every finished skill. Scenario tests are in

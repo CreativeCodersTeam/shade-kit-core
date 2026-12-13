@@ -22,7 +22,8 @@ later runs.
 
 ## Inputs
 
-- `request.md`, `research.md`, the decisions from Refine, an existing `spec.md`.
+- `request.md`, `research.md` (with the decisions from Refine in its section `refine / decisions`, spec
+  `skill-refine` FR-13), an existing `spec.md`.
 - Template `.shadekit/templates/spec.md`.
 
 ## Start checks

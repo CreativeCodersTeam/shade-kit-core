@@ -18,6 +18,7 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
   (A5) and the skills `shade-kit-new` and `shade-kit-status` (B1) are finished; the other 7 of the 12 skills in
   `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
 - **FACT** (2026-12-13) `shade-kit-research` (B2) is finished; 6 of the 12 skills in `skills/` are still skeletons.
+- **FACT** (2026-12-13) `shade-kit-refine` (B3.1) is finished; 5 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
 - **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
@@ -261,13 +262,19 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B3.1 – `shade-kit-refine`
 
+- **Status:** done 2026-12-13. Spec `docs/specs/skill-refine.md`, report `docs/implementation/skill-refine.md`.
+  Decisions go into the section `refine / decisions` of `research.md` (line shape of the interview result block plus
+  git user and date; raised topics `RQ-n` with a `Last ID:` line); every decided finding gets `Decided:` or
+  `Dismissed:`, which `shade-kit-research` now carries on a rerun; a round asks only open topics and merges into the
+  section; with no open topic the step is recorded only while it is not done yet; an open topic that Create Spec
+  takes over is marked `(from <ID>)` and asked once; proposals may rest on the code base, read only. The templates
+  `research.md` and `spec.md` name the section and the hand-over. Scenario tests (11) run with and without the skill.
 - **Goal:** second Spec step of the `feature` profile: turn the research findings into decisions.
 - **Scope:** interview (A2) over the findings in `research.md`, one topic at a time, each with the agent's proposal;
   answers become decisions; unconfirmed assumptions are put to the human; record the decisions; `step done refine`
   (no artifact check, §4.4). A rerun is allowed (another Refine round, also after `spec.md` exists).
-- **Decisions (open TODO):** where Refine stores the decisions (candidates: `spec.md` "Decisions" or
-  `research.md`). Refine runs before Create Spec (§4.2), so `spec.md` may not exist yet; the shipped `spec.md`
-  template already names Refine in its "Decisions" comment. The answer binds B3.2, so decide it here.
+- **Decisions (resolved in the spec `skill-refine`):** where Refine stores the decisions: `research.md`, section
+  `refine / decisions` (D-9); this binds B3.2.
 - **Concept:** §4.2 Spec – Refine, P3.
 - **Depends on:** A2, B2.
 
@@ -275,7 +282,11 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 - **Goal:** last Spec step of both profiles: a `spec.md` that is ready for the DoR gate in `shade-kit-plan`.
 - **Scope:** write or update `spec.md` per §6.2 (`REQ-nnn`, `AC-nnn.m` Given/When/Then, assumptions, open
-  questions, decisions; IDs never renumbered); take over the decisions recorded by Refine (B3.1); `bugfix`:
+  questions, decisions; IDs never renumbered); take over the decisions recorded by Refine (B3.1) in `research.md`,
+  section `refine / decisions` (spec `skill-refine` FR-13): decisions on findings and `RQ-n` topics into the
+  requirements and "Decisions", decisions on `A-nnn` into the status of the assumption, decisions on `Q-nnn` from
+  "Open questions" into "Decisions"; open topics of that section become open questions that end with `(from <ID>)`
+  (spec `skill-refine` FR-8), so that Refine asks them once; `bugfix`:
   requirements from `diagnosis.md`, at least one AC per requirement saying the reproduction no longer shows the bug;
   optional self-check against the DoR; `step done create-spec`.
 - **Decisions (open TODO):** whether the spec skill self-checks the DoR (the gate itself runs in `shade-kit-plan`).
