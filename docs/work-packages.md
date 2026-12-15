@@ -19,6 +19,7 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
   `skills/` are skeletons with `TODO` markers. Every skill has the shared start-check block (A1).
 - **FACT** (2026-12-13) `shade-kit-research` (B2) is finished; 6 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-13) `shade-kit-refine` (B3.1) is finished; 5 of the 12 skills in `skills/` are still skeletons.
+- **FACT** (2026-12-15) `shade-kit-spec` (B3.2) is finished; 4 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
 - **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
@@ -280,6 +281,16 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B3.2 – `shade-kit-spec`
 
+- **Status:** done 2026-12-15. Spec `docs/specs/skill-create-spec.md`, report
+  `docs/implementation/skill-create-spec.md`. Create Spec asks nothing: open points become `Q-nnn` or unconfirmed
+  `A-nnn` (also a priority the request does not state); a Refine decision keeps its topic ID in "Decisions", one line
+  per ID; findings without a note and open topics become open questions with `(from <ID>)`, except an open
+  assumption, which stays one; a rerun updates in place, keeps IDs and hand edits, and removes nothing without a
+  decision or a dismissal; a `feature` without `research.md` goes on from
+  `request.md`; a `bugfix` stops without a filled `diagnosis.md` (its fixed headings); the DoR self-check runs read
+  only in a subagent, appears only in the report, and leaves no copy; `step done create-spec` after every write. The
+  template `spec.md` names the decision line and the priority assumption. Scenario tests (10) run with and without the
+  skill.
 - **Goal:** last Spec step of both profiles: a `spec.md` that is ready for the DoR gate in `shade-kit-plan`.
 - **Scope:** write or update `spec.md` per §6.2 (`REQ-nnn`, `AC-nnn.m` Given/When/Then, assumptions, open
   questions, decisions; IDs never renumbered); take over the decisions recorded by Refine (B3.1) in `research.md`,
@@ -289,9 +300,11 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   (spec `skill-refine` FR-8), so that Refine asks them once; `bugfix`:
   requirements from `diagnosis.md`, at least one AC per requirement saying the reproduction no longer shows the bug;
   optional self-check against the DoR; `step done create-spec`.
-- **Decisions (open TODO):** whether the spec skill self-checks the DoR (the gate itself runs in `shade-kit-plan`).
+- **Decisions (resolved in the spec `skill-create-spec`):** the spec skill self-checks the DoR, read only, in a
+  subagent, and reports the result only (D-3, D-8).
 - **Concept:** §4.2, §6.2, DOR-01…DOR-09.
-- **Depends on:** B2, B3.1 (feature profile); the bugfix part also on B4.
+- **Depends on:** B2, B3.1 (feature profile). The bugfix part was written against the fixed headings of the
+  `diagnosis.md` skeleton (D-2), so it does not wait for B4; B4 checks it when it finishes the template.
 
 #### B4 – `shade-kit-diagnose-bug` and template `diagnosis.md`
 
@@ -300,7 +313,12 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   request for more information if it does not reproduce; then root cause with file and line evidence and the
   causes ruled out; fix options; finish the `diagnosis.md` template; `step done diagnose-bug`.
 - **Decisions (open TODOs):** whether a failed reproduction attempt is written into `diagnosis.md`; whether the
-  reproduction becomes a test here or only in Implement (task 1 of the plan is the regression test).
+  reproduction becomes a test here or only in Implement (task 1 of the plan is the regression test); how the open
+  questions and unconfirmed assumptions of a `bugfix` spec get answered, since Refine stops for `bugfix` and
+  `shade-kit-spec` asks nothing (spec `skill-create-spec` D-16, §7).
+- **Notes:** `shade-kit-spec` (B3.2) reads the sections Reproduction, Observed and expected behaviour, Root cause, and
+  Affected code of `diagnosis.md`, and leaves Fix options to the plan; when the template is finished, keep both in
+  step.
 - **Concept:** §4.2 Spec – bugfix, DOR-10.
 - **Depends on:** A1.
 
@@ -430,7 +448,6 @@ flowchart LR
     A2 --> B31["B3.1"] & B5 & B8
     B2 --> B31 & B32["B3.2"]
     B31 --> B32
-    B4 --> B32
     A4 --> B5 & B7
     A5 --> B6
     B5 --> B6 --> B7
