@@ -109,12 +109,12 @@ Two profiles, `feature` and `bugfix`. **Decided.** The profile is fixed when the
 
 1. **Research** – parallel research focuses on the requirement only (no code base): `gaps` (vague terms, missing cases, contradictions, unstated assumptions) and `security` (data to protect, roles, abuse cases). Every finding names its source or is marked as an assumption. Output: `research.md`, one section per focus with the finding IDs `G-n` (`gaps`) and `SEC-n` (`security`), kept across reruns. **Decided** (spec `skill-research`).
 2. **Refine** – interview on the findings, one topic at a time, each with the agent's proposal. Answers become decisions; unconfirmed assumptions are put to the human. A round asks only the open topics: findings without a decision, topics an earlier round left open, and, once `spec.md` exists, its open questions and unconfirmed assumptions. The decisions go into the section `refine / decisions` of `research.md` (with topic ID, origin, git user, and date); every decided finding gets a `Decided:` or `Dismissed:` note; Create Spec takes the decisions over into `spec.md` and marks an open question it takes over from an open topic with `(from <ID>)`, so that Refine asks it once. The agent may read the code base to back a proposal, read only and without an analysis artifact; the code-base analysis stays in Create Dev Plan. **Decided** (spec `skill-refine`).
-3. **Create Spec** – writes `spec.md` (section 6.2). Refine and Create Spec can run again; the spec is updated in place.
+3. **Create Spec** – writes `spec.md` (section 6.2) from the request, the findings, and the decisions of `refine / decisions`: a decision keeps its topic ID in "Decisions"; a decision on an assumption sets its status; a finding without a decision and an open topic become open questions with `(from <ID>)`, except an open assumption, which stays one; a dismissed finding is not taken over, or answers what the spec already took over from it; a priority the request does not state becomes an unconfirmed assumption. It asks the human nothing and writes only `spec.md`. A subagent then checks the spec against the Definition of Ready items, read only and without a checklist copy; the result is only reported, and the gate stays in Create Dev Plan. `step done create-spec` follows every write. Refine and Create Spec can run again; the spec is updated in place, keeps its IDs and hand edits, and removes no requirement without a decision or a dismissal. **Decided** (spec `skill-create-spec`).
 
 **Spec – `bugfix`** (**Decided**)
 
 1. **Diagnose Bug** (step `diagnose-bug`) – one step in two parts. First reproduce: a reliable way to trigger the bug, with steps, environment, and observed vs. expected behaviour. If it cannot be reproduced, the skill stops and asks for more information instead of guessing. Then root cause: from the symptom to the cause in the code, with file and line evidence; causes ruled out are named. Output: `diagnosis.md` (with affected code and fix options). Can run again; `diagnosis.md` is updated in place.
-2. **Create Spec** – the expected behaviour as requirements; at least one acceptance criterion per requirement says that the reproduction no longer shows the bug.
+2. **Create Spec** – the expected behaviour as requirements; at least one acceptance criterion per requirement says that the reproduction no longer shows the bug. It reads `diagnosis.md` and stops when its reproduction, observed and expected behaviour, root cause, or affected code is missing; the fix options stay for Create Dev Plan. **Decided** (spec `skill-create-spec`); how the open questions of a bug fix spec get answered is open (work package B4).
 
 **Implement – both profiles**
 
@@ -356,6 +356,7 @@ That steps are recorded in `feature.json` next to the phase: **Decided**. The sh
 - Template and format upgrades between kit versions: `schemaVersion` is kept in every JSON file; `upgrade` and migrations come later. **Proposed.**
 - Exact command and field names (marked **Proposed** above).
 - How `install` installs the skills: through each agent's plugin/marketplace commands (**Proposed**, section 8) or another way.
+- How the open questions and unconfirmed assumptions of a `bugfix` spec get answered: Refine runs only in `feature`, and Create Spec asks nothing (work package B4, spec `skill-create-spec` D-16).
 
 Resolved:
 

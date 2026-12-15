@@ -327,6 +327,36 @@ public class TemplateContentTests
     }
 
     [Fact]
+    [Trait("Requirement", "skill-create-spec:FR-27")]
+    public void SpecTemplate_DecisionsComment_NamesTopicIdLineShapeOfARefineDecision()
+    {
+        // Act
+        var lines = ReadContent(SpecTemplatePath).Split('\n');
+        var decisionsSection = string.Join('\n', ReadSectionLines(lines, "## Decisions"));
+
+        // Assert
+        decisionsSection.Should().Contain("keeps its topic ID",
+            "a decision taken over from Refine keeps the ID of research.md, so that it leads back to its source");
+        decisionsSection.Should().Contain("- **G-1** (REQ-001)",
+            "the comment shows the line of a decision on a finding, with the requirements it affects");
+        decisionsSection.Should().Contain("one line per ID",
+            "a rerun of Create Spec replaces a decision line instead of adding it again");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-create-spec:FR-27")]
+    public void SpecTemplate_RequirementsComment_NamesAssumptionForAChosenPriority()
+    {
+        // Act
+        var lines = ReadContent(SpecTemplatePath).Split('\n');
+        var requirementsSection = string.Join('\n', ReadSectionLines(lines, "## Requirements"));
+
+        // Assert
+        requirementsSection.Should().Contain("add an assumption (A-nnn, unconfirmed) that names the chosen priority",
+            "a priority the request does not state is a choice that a human confirms before the gate (DOR-07)");
+    }
+
+    [Fact]
     [Trait("Requirement", "skill-refine:FR-8")]
     public void ResearchTemplate_Guidance_NamesFromMarkOfAQuestionInSpec()
     {

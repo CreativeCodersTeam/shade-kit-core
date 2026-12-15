@@ -33,7 +33,7 @@ Example:
 <!--
 One subsection per requirement.
 - ID: REQ-nnn, unique within the feature, starting at REQ-001.
-- Priority: must | should | could. "won't" belongs in "Out of scope".
+- Priority: must | should | could. "won't" belongs in "Out of scope". When the request does not state the priority, choose one and add an assumption (A-nnn, unconfirmed) that names the chosen priority, so that a human confirms it before plan starts.
 - Status: active | removed (with the reason).
 - Acceptance criteria: at least one per requirement, ID AC-<requirement number>.<n>, for example AC-001.1.
   Use Given/When/Then for behaviour. Use one verifiable statement for non-functional criteria (performance, security, compatibility).
@@ -78,12 +78,12 @@ Example:
 ## Security considerations
 
 <!--
-Findings of the security research in research.md: section "research / security" (requirement level: data that needs protection, roles and permissions, abuse cases), or in the bugfix profile the root cause and affected code in diagnosis.md (code level: whether the bug is a vulnerability and what the fix touches). Link each finding to the requirement or criterion that handles it. If there are none, write "None identified." with the reason.
+Findings of the security research in research.md: section "research / security" (requirement level: data that needs protection, roles and permissions, abuse cases), or in the bugfix profile the root cause and affected code in diagnosis.md (code level: whether the bug is a vulnerability and what the fix touches). Link each finding to the requirement or criterion that handles it, or to the open question that keeps it open. If there are none, write "None identified." with the reason.
 Example:
 - Tokens from the identity provider are secrets and must never be logged → REQ-004
 -->
 
-- {{finding}} → {{REQ-nnn | AC-nnn.n}}
+- {{finding}} → {{REQ-nnn | AC-nnn.n | (open: Q-nnn)}}
 
 ## Out of scope
 
@@ -119,7 +119,9 @@ Example:
 <!--
 Questions answered before the spec was finished (Refine in feature, Diagnose Bug in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
 In feature, Refine records its decisions in research.md, section "refine / decisions", under the IDs of the findings (G-n, SEC-n), of raised topics (RQ-n), and of this spec (Q-nnn, A-nnn); Create Spec takes them over here, into the requirements, and into the status of the assumptions.
-Example:
+A decision taken over from Refine keeps its topic ID and takes the git user and the date from its line in research.md; the parenthesis names the requirements it affects, or "none". Keep one line per ID: a later Create Spec run replaces the line when the decision changed. An assumption gets no line here; its decision sets its status.
+Examples:
+- **G-1** (REQ-001) Which order fields does the CSV hold? → Order number, date, total, and status. (Jane Doe, 2026-12-13)
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release? → Entra ID only; Okta is out of scope. (product owner, 2026-10-17)
 -->
 

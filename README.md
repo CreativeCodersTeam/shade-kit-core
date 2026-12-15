@@ -9,9 +9,8 @@
 > SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
 > [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
 > agent skills are still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`,
-> `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and `shade-kit-review`, and the
-> other commands are planned (see
-> [Roadmap](#roadmap)). Names and formats may change.
+> `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and
+> `shade-kit-review`, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
 
 ## Overview
 
@@ -391,7 +390,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, and `shade-kit-status`) |
+| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`, and `shade-kit-status`) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
@@ -478,4 +477,5 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 | `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `version`                                       | Show the CLI version and the contract the skills check (see [`shade-kit version`](#shade-kit-version)) | Available |
 
-The step skills in [`skills/`](skills/) are skeletons until the commands they depend on are in place.
+The skills in [`skills/`](skills/) that are still skeletons are finished one after another (see the note at the top of
+this README for the finished ones).

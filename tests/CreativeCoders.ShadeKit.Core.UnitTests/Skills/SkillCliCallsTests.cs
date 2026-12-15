@@ -21,6 +21,11 @@ public partial class SkillCliCallsTests
     // The reading commands plus the one writing call of the Refine step (spec skill-refine FR-3).
     private static readonly string[] RefineCommands = ["version", "status", "feature list", "step done refine"];
 
+    private const string SpecSkillName = "shade-kit-spec";
+
+    // The reading commands plus the one writing call of the Create Spec step (spec skill-create-spec FR-3).
+    private static readonly string[] SpecCommands = ["version", "status", "feature list", "step done create-spec"];
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-3")]
     public void CliCalls_StatusSkill_CallOnlyReadingCommands()
@@ -102,8 +107,10 @@ public partial class SkillCliCallsTests
     [Theory]
     [Trait("Requirement", "skill-research:FR-3")]
     [Trait("Requirement", "skill-refine:FR-3")]
+    [Trait("Requirement", "skill-create-spec:FR-3")]
     [InlineData(ResearchSkillName)]
     [InlineData(RefineSkillName)]
+    [InlineData(SpecSkillName)]
     public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
@@ -156,6 +163,40 @@ public partial class SkillCliCallsTests
             "Refine runs in phase spec only and never moves the phase (spec skill-refine FR-5)");
         calls.Should().NotContain("shade-kit feature current --json",
             "status --json resolves the current feature itself (spec skill-refine FR-3)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-create-spec:FR-3")]
+    public void CliCalls_SpecSkill_CallOnlyStatusFeatureListAndStepDoneCreateSpec()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(SpecSkillName);
+
+        // Act
+        var commands = RepositorySkills.ExtractCliCalls(content).Select(RepositorySkills.GetCliCommand).ToList();
+
+        // Assert
+        commands.Should().NotBeEmpty("the CLI calls table must list the calls of the skill");
+        commands.Should().OnlyContain(command => SpecCommands.Contains(command),
+            "shade-kit-spec changes the workflow state only by recording the create-spec step");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-create-spec:FR-3")]
+    public void CliCalls_SpecSkill_NameStepDoneCreateSpecAndNoPhaseCall()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(SpecSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().Contain("shade-kit step done create-spec --json");
+        calls.Should().NotContain(call => call.StartsWith("shade-kit phase enter", StringComparison.Ordinal),
+            "Create Spec runs in phase spec only and never moves the phase (spec skill-create-spec FR-5)");
+        calls.Should().NotContain("shade-kit feature current --json",
+            "status --json resolves the current feature itself (spec skill-create-spec FR-3)");
     }
 
     // A code span with a shade-kit call that the agent makes itself: it carries --json.

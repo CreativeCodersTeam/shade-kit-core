@@ -104,6 +104,29 @@ public class FinishedSkillTests
     }
 
     [Fact]
+    [Trait("Requirement", "skill-create-spec:FR-24")]
+    public void EndSection_SpecSkill_NamesPlanAsRecommendedThenRefineDiagnoseBugAndSpec()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-spec");
+
+        // Act
+        var end = RepositorySkills.ExtractSection(content, "End") ?? string.Empty;
+        var planLine = end.Split('\n').FirstOrDefault(line => line.Contains("`/shade-kit-plan`", StringComparison.Ordinal));
+        var planIndex = end.IndexOf("`/shade-kit-plan`", StringComparison.Ordinal);
+
+        // Assert
+        planLine.Should().NotBeNull("End names /shade-kit-plan, which checks the Definition of Ready");
+        planLine.Should().Contain("(recommended", "/shade-kit-plan is the recommended next skill when the self-check passes");
+        end.IndexOf("`/shade-kit-refine`", StringComparison.Ordinal).Should().BeGreaterThan(planIndex,
+            "End names /shade-kit-refine (profile feature) for open questions and unconfirmed assumptions");
+        end.IndexOf("`/shade-kit-diagnose-bug`", StringComparison.Ordinal).Should().BeGreaterThan(planIndex,
+            "End names /shade-kit-diagnose-bug (profile bugfix) for a new diagnosis");
+        end.IndexOf("`/shade-kit-spec`", StringComparison.Ordinal).Should().BeGreaterThan(planIndex,
+            "End names /shade-kit-spec for another run after new decisions");
+    }
+
+    [Fact]
     [Trait("Requirement", "skill-refine:FR-25")]
     public void StepsSection_ResearchSkill_CarriesDecidedFindingsLikeDismissed()
     {
