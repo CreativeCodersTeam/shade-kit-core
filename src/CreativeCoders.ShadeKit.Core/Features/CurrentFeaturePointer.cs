@@ -20,7 +20,8 @@ namespace CreativeCoders.ShadeKit.Core.Features;
 internal sealed record PointerRead(string? Id, ShadeKitWarning? Warning);
 
 /// <summary>
-/// Reads and writes the pointer file <c>.shadekit/features/current-feature.json</c>, which names the current feature.
+/// Reads, writes, and deletes the pointer file <c>.shadekit/features/current-feature.json</c>, which names the
+/// current feature.
 /// </summary>
 /// <remarks>
 /// The pointer file is <c>{ "schemaVersion": 1, "id": "&lt;id&gt;" }</c>. Whether the named feature exists is not
@@ -122,6 +123,19 @@ internal static class CurrentFeaturePointer
 
         var json = ShadeKitJson.Serialize(new PointerDocument(SupportedSchemaVersion, id));
         files.WriteAllBytes(FeaturePaths.PointerFile, Utf8.StrictWithoutBom.GetBytes(json));
+    }
+
+    /// <summary>
+    /// Deletes the pointer file, whatever feature it names.
+    /// </summary>
+    /// <param name="files">The files of the repository.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="files" /> is <see langword="null" />.</exception>
+    /// <exception cref="FileOperationException">The pointer file cannot be deleted.</exception>
+    public static void Delete(RepositoryFiles files)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+
+        files.DeleteFile(FeaturePaths.PointerFile);
     }
 
     private static PointerRead Invalid(string reason)

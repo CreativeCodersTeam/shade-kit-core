@@ -105,6 +105,33 @@ public class FeatureDataJsonTests
 
                                                    """;
 
+    private const string ExpectedDropFeatureJson = """
+                                                   {
+                                                     "id": "gh-142-login-sso",
+                                                     "title": "Login with SSO",
+                                                     "phase": "spec",
+                                                     "path": ".shadekit/features/gh-142-login-sso",
+                                                     "files": [
+                                                       ".shadekit/features/gh-142-login-sso/feature.json",
+                                                       ".shadekit/features/gh-142-login-sso/request.md"
+                                                     ],
+                                                     "pointerRemoved": true
+                                                   }
+
+                                                   """;
+
+    private const string ExpectedDropInvalidFeatureJson = """
+                                                          {
+                                                            "id": "a-1",
+                                                            "title": null,
+                                                            "phase": null,
+                                                            "path": ".shadekit/features/a-1",
+                                                            "files": [],
+                                                            "pointerRemoved": false
+                                                          }
+
+                                                          """;
+
     private const string ExpectedEmptyListJson = """
                                                  {
                                                    "features": []
@@ -206,6 +233,27 @@ public class FeatureDataJsonTests
 
         // Assert
         json.Should().Be(ExpectedShowFeatureJson);
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-drop:FR-13")]
+    public void Serialize_FeatureDropData_MatchesSpecifiedShape()
+    {
+        // Arrange
+        var data = new FeatureDropData("gh-142-login-sso", "Login with SSO", "spec",
+            ".shadekit/features/gh-142-login-sso",
+            [".shadekit/features/gh-142-login-sso/feature.json", ".shadekit/features/gh-142-login-sso/request.md"],
+            PointerRemoved: true);
+        var invalid = new FeatureDropData("a-1", Title: null, Phase: null, ".shadekit/features/a-1", [],
+            PointerRemoved: false);
+
+        // Act
+        var json = ShadeKitJson.Serialize(data);
+        var invalidJson = ShadeKitJson.Serialize(invalid);
+
+        // Assert
+        json.Should().Be(ExpectedDropFeatureJson);
+        invalidJson.Should().Be(ExpectedDropInvalidFeatureJson);
     }
 
     [Theory]

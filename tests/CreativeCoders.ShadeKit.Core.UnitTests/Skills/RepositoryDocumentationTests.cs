@@ -23,6 +23,21 @@ public partial class RepositoryDocumentationTests
         workflowSection.Should().Contain("`/shade-kit-status`");
     }
 
+    [Fact]
+    [Trait("Requirement", "cli-feature-drop:FR-15")]
+    public void Readme_FeatureSection_NamesDropCommand()
+    {
+        // Arrange
+        var readme = RepositorySkills.ReadRepositoryFile("README.md");
+
+        // Act
+        var featureSection = RepositorySkills.ExtractSection(readme, "`shade-kit feature`") ?? string.Empty;
+
+        // Assert
+        featureSection.Should().Contain("shade-kit feature drop <id> [--yes] [--json]")
+            .And.Contain("`confirmation-required`").And.Contain("`current-feature-dropped`");
+    }
+
     [Theory]
     [Trait("Requirement", "skill-research:FR-22")]
     [MemberData(nameof(FinishedSkillNames))]

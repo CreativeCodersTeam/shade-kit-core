@@ -2,7 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using CreativeCoders.Cli.Core;
 
 // Declares `shade-kit feature` as a command group, so the help lists its subcommands under one description.
-[assembly: CliCommandGroup(["feature"], "Creates features and chooses the current one.")]
+[assembly: CliCommandGroup(["feature"], "Creates and deletes features and chooses the current one.")]
 
 [assembly: SuppressMessage("Naming", "CA1716:Identifiers should not match keywords",
     Scope = "namespace", Target = "~N:CreativeCoders.ShadeKit.Cli.Feature.New",

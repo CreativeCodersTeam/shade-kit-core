@@ -10,6 +10,7 @@
 
 What exists, checked against the repository on 2026-12-06 (later entries name their own date):
 
+- **FACT** (2026-12-17) `feature drop` is implemented (C1, spec `cli-feature-drop`).
 - **FACT** CLI commands `init`, `feature new|list|current|show|set`, `status`, `step done`, `plan approve`,
   `phase enter`, and `version` are implemented, each with a spec in `docs/specs/` and a report in
   `docs/implementation/` (except `version`, which has a spec only).
@@ -380,7 +381,9 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### C1 – `feature drop <id>`
 
-- **Goal:** remove an unwanted feature (concept §3.1, still **Proposed**).
+- **Status:** done 2026-12-17. Spec `docs/specs/cli-feature-drop.md`, report
+  `docs/implementation/cli-feature-drop.md`.
+- **Goal:** remove an unwanted feature (concept §3.1).
 - **Scope:** spec and implementation in the usual pattern (`Feature/Drop/`, service in Core returning an
   `Envelope<T>`, `--json`, codes in `ShadeKitCodes`).
 - **Decisions for the spec:** confirmation or `--yes` (an agent calls with `--json`); allowed phases (refuse
@@ -435,7 +438,7 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B4, B8, and C1 fit into any gap. A0 is done (2026-12-06).
+3. B4 and B8 fit into any gap. A0 is done (2026-12-06), C1 is done (2026-12-17).
 4. C2 → C3 → C4, once the step skills are usable.
 
 ```mermaid

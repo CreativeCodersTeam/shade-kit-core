@@ -67,7 +67,7 @@ internal sealed record FeatureLookup(StoredFeature? Feature, FeatureLookupStatus
 internal sealed record FeatureListing(IReadOnlyList<StoredFeature> Features, IReadOnlyList<ShadeKitWarning> Warnings);
 
 /// <summary>
-/// Lists, finds, creates, and replaces the features below <c>.shadekit/features/</c>.
+/// Lists, finds, creates, replaces, and deletes the features below <c>.shadekit/features/</c>.
 /// </summary>
 /// <remarks>
 /// A folder holds a valid feature if its name matches the ID pattern and its <c>feature.json</c> is valid UTF-8 and
@@ -226,6 +226,20 @@ internal sealed class FeatureStore(RepositoryFiles files)
         var featureFile = FeaturePaths.FeatureFile(id);
 
         _files.WriteAllBytes(featureFile, Utf8.StrictWithoutBom.GetBytes(ShadeKitJson.Serialize(content)));
+    }
+
+    /// <summary>
+    /// Deletes the folder of the specified feature with everything in it, whether or not it holds a valid feature.
+    /// </summary>
+    /// <param name="id">The ID of the feature.</param>
+    /// <exception cref="ArgumentException"><paramref name="id" /> does not match the ID pattern.</exception>
+    /// <exception cref="FileOperationException">
+    /// The folder does not exist or cannot be deleted completely, or a link on its way leads outside the repository
+    /// root.
+    /// </exception>
+    public void Delete(string id)
+    {
+        _files.DeleteDirectory(FeaturePaths.FeatureDirectory(id));
     }
 
     private void TryDeleteFolder(string directory)

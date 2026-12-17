@@ -43,12 +43,10 @@ public sealed class FeatureShowService(IGitClient git, IFileSystem fileSystem) :
 
         if (id is not null && !FeatureIds.IsValid(id))
         {
-            return Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.UsageError,
-                $"The feature ID '{id}' is not valid: use lower-case letters a-z and digits 0-9 in words separated " +
-                "by single hyphens."), []);
+            return Envelope<FeatureShowData>.Failure(FeatureFailures.InvalidId(id), []);
         }
 
-        return await RunAsync(repository, async () => id is null
+        return await FeatureFailures.MapAsync(repository, async () => id is null
                 ? await ShowCurrentAsync(repository, cancellationToken).ConfigureAwait(false)
                 : ShowById(repository, id))
             .ConfigureAwait(false);
@@ -64,10 +62,8 @@ public sealed class FeatureShowService(IGitClient git, IFileSystem fileSystem) :
                 Envelope<FeatureShowData>.Success(ToData(repository, feature), []),
             { Status: FeatureLookupStatus.Invalid } =>
                 Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.FeatureInvalid,
-                    $"The feature '{id}' is not a valid feature: {FeaturePaths.FeatureDirectory(id)} does not hold a " +
-                    "valid feature.json."), []),
-            _ => Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.FeatureNotFound,
-                $"The feature '{id}' does not exist in {FeaturePaths.FeatureDirectory(id)}."), [])
+                    FeatureFailures.InvalidFeatureMessage(id)), []),
+            _ => Envelope<FeatureShowData>.Failure(FeatureFailures.NotFound(id), [])
         };
     }
 
@@ -92,24 +88,5 @@ public sealed class FeatureShowService(IGitClient git, IFileSystem fileSystem) :
     {
         return new FeatureShowData(feature.Content,
             repository.Files.ListFiles(FeaturePaths.FeatureDirectory(feature.Id)));
-    }
-
-    private static async Task<Envelope<FeatureShowData>> RunAsync(InitializedRepository repository,
-        Func<Task<Envelope<FeatureShowData>>> command)
-    {
-        try
-        {
-            return await command().ConfigureAwait(false);
-        }
-        catch (FileOperationException exception)
-        {
-            return Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, exception.Message), []);
-        }
-        catch (GitNotFoundException)
-        {
-            return Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.GitNotFound,
-                $"The git executable cannot be found or started, so the current branch of '{repository.Root}' " +
-                "cannot be read."), []);
-        }
     }
 }
