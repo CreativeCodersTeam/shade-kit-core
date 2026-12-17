@@ -6,11 +6,12 @@ namespace CreativeCoders.ShadeKit.Core.Files;
 /// Reads, writes, and lists files and directories below one repository root by their root-relative paths.
 /// </summary>
 /// <remarks>
-/// Every path is resolved with <see cref="RepositoryPath.Resolve" />. Before a file is read, created, or written, or a
-/// directory is listed or deleted, the symbolic links on its way are checked with <see cref="RepositoryLinkGuard" />,
-/// so a link that leads outside the root is never followed; the existence checks do not check links. Every <see cref="IOException" /> or
-/// <see cref="UnauthorizedAccessException" />, including a link that leads outside the root, is rethrown as a
-/// <see cref="FileOperationException" /> that names the relative path.
+/// Every path is resolved with <see cref="RepositoryPath.Resolve" />. Before a file is read, created, written, or
+/// deleted, or a directory is listed or deleted, the symbolic links on its way are checked with
+/// <see cref="RepositoryLinkGuard" />, so a link that leads outside the root is never followed; the existence checks
+/// do not check links. Every <see cref="IOException" /> or <see cref="UnauthorizedAccessException" />, including a
+/// link that leads outside the root, is rethrown as a <see cref="FileOperationException" /> that names the relative
+/// path.
 /// </remarks>
 internal sealed class RepositoryFiles
 {
@@ -123,8 +124,11 @@ internal sealed class RepositoryFiles
     }
 
     /// <summary>
-    /// Deletes the directory at the specified path together with everything below it.
+    /// Deletes the directory at the specified path together with everything below it, including read-only files.
     /// </summary>
+    /// <remarks>
+    /// Symbolic links are deleted themselves; their targets stay as they are.
+    /// </remarks>
     /// <param name="relativePath">The path of the directory relative to the root, with <c>/</c> as separator.</param>
     /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
     /// <exception cref="FileOperationException">
@@ -132,7 +136,32 @@ internal sealed class RepositoryFiles
     /// </exception>
     public void DeleteDirectory(string relativePath)
     {
-        Run(relativePath, fullPath => _fileSystem.Directory.Delete(fullPath, recursive: true));
+        Run(relativePath, fullPath =>
+        {
+            // Only Windows refuses to delete a read-only file; elsewhere the permissions of its directory decide.
+            if (OperatingSystem.IsWindows())
+            {
+                ClearReadOnlyAttributes(_fileSystem.DirectoryInfo.New(fullPath));
+            }
+
+            _fileSystem.Directory.Delete(fullPath, recursive: true);
+        });
+    }
+
+    /// <summary>
+    /// Deletes the file at the specified path.
+    /// </summary>
+    /// <remarks>
+    /// A symbolic link to a file inside the root is deleted itself; its target stays.
+    /// </remarks>
+    /// <param name="relativePath">The path relative to the root, with <c>/</c> as separator.</param>
+    /// <exception cref="InvalidOperationException">The path leaves the root.</exception>
+    /// <exception cref="FileOperationException">
+    /// The file cannot be deleted, or a link on its way leads outside the root.
+    /// </exception>
+    public void DeleteFile(string relativePath)
+    {
+        Run(relativePath, fullPath => _fileSystem.File.Delete(fullPath));
     }
 
     /// <summary>
@@ -227,6 +256,28 @@ internal sealed class RepositoryFiles
         foreach (var subdirectory in subdirectories)
         {
             CollectFiles(subdirectory, files);
+        }
+    }
+
+    // Skips links, so nothing outside the directory changes.
+    private static void ClearReadOnlyAttributes(IFileSystemInfo entry)
+    {
+        if (entry.LinkTarget is not null)
+        {
+            return;
+        }
+
+        if (entry.Attributes.HasFlag(FileAttributes.ReadOnly))
+        {
+            entry.Attributes &= ~FileAttributes.ReadOnly;
+        }
+
+        if (entry is IDirectoryInfo directory)
+        {
+            foreach (var child in directory.EnumerateFileSystemInfos())
+            {
+                ClearReadOnlyAttributes(child);
+            }
         }
     }
 

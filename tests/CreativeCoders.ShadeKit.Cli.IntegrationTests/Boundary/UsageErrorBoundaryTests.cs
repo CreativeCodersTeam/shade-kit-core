@@ -50,6 +50,7 @@ public class UsageErrorBoundaryTests
         { ["feature", "show", JsonOption, "true", "a-1"], ["feature", "show", "true", "a-1", JsonOption] },
         { ["feature", "current", JsonOption, "extra"], ["feature", "current", "extra", JsonOption] },
         { ["init", JsonOption, "extra"], ["init", "extra", JsonOption] },
+        { ["feature", "drop", "--yes", "a-1"], ["feature", "drop", "a-1", "--yes"] },
         {
             ["feature", "list", "--active", JsonOption, "--phase", "new"],
             ["feature", "list", "--phase", "new", "--active", JsonOption]

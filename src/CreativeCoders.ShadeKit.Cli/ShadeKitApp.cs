@@ -88,10 +88,12 @@ internal static class ShadeKitApp
                 .AddSingleton<IFeatureCurrentService, FeatureCurrentService>()
                 .AddSingleton<IFeatureListService, FeatureListService>()
                 .AddSingleton<IFeatureShowService, FeatureShowService>()
+                .AddSingleton<IFeatureDropService, FeatureDropService>()
                 .AddSingleton<IWorkflowService, WorkflowService>()
                 .AddSingleton<IStatusService, StatusService>()
                 .AddSingleton<IVersionService, VersionService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
+                .AddSingleton<IConfirmationPrompt, ConsoleConfirmationPrompt>()
                 .AddSingleton<ICliInfo>(new CliInfo(CliVersion))
                 .AddSingleton(_ => CreateConsole()))
             .Build();
@@ -121,6 +123,13 @@ internal static class ShadeKitApp
             // Spectre.Console turns ANSI on in CI environments such as GitHub Actions even when standard output is
             // redirected. Text output to a pipe or file stays plain text without escape sequences.
             console.Profile.Capabilities.Ansi = false;
+        }
+
+        if (Console.IsInputRedirected || Console.IsOutputRedirected)
+        {
+            // Nobody can answer a question, so no command may ask one. Spectre.Console detects redirected streams
+            // itself; this safeguard keeps the rule independent of its detection.
+            console.Profile.Capabilities.Interactive = false;
         }
 
         return console;

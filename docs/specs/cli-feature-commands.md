@@ -24,7 +24,7 @@ depend on these commands.
 
 **Non-Goals**
 
-- No `feature drop` (decision Q-2).
+- No `feature drop` (decision Q-2; specified later in `cli-feature-drop`).
 - No phase changes, step records, or approvals. A new feature stays in phase `new` (`phase enter` comes later).
 - No git side effects: no branch is created, nothing is committed (P7). `feature new` only suggests `feature/<id>`.
 - No reading of stdin (`--source -`, decision I-5) and no arbitrary HTTP URLs (concept §7).
@@ -85,8 +85,9 @@ depend on these commands.
   existing `UsageErrorBoundary` (exit `2`, `usage-error` envelope with `--json`). Before parsing, the boundary moves
   the bare flags `--json` and `--active` to the end of the arguments, because the CLI framework (CreativeCoders.Cli
   6.10.0) lets a bool option take the next token as its value (decision P-7). The flag list is fixed in the boundary
-  and must grow with every new bool option. Consequences, for every command: `feature show --json true <id>` is a
-  usage error; `feature new --source --json "x"` creates the feature "x"; `init --json extra` exits with 2.
+  and must grow with every new bool option (`--yes` since `cli-feature-drop`). Consequences, for every command:
+  `feature show --json true <id>` is a usage error; `feature new --source --json "x"` creates the feature "x";
+  `init --json extra` exits with 2.
 - **FR-5** Without `--json`, every command prints a human-readable result with Spectre.Console in the style of
   `init` (decision Q-27): `new` prints ID, title, profile, folder, and suggested branch; `list` prints a table with
   the current feature marked with `*` (an empty list prints `No features.`); `current` and `show` print key-value
@@ -269,7 +270,8 @@ The non-functional requirements of `init` apply unchanged (decision Q-21):
 - **NFR-1** Platforms: macOS, Linux, Windows. Paths in output and envelope are relative to the repository root and
   use `/`; only `root` (where present) is absolute.
 - **NFR-2** Network: none, except `feature new` with an issue source, which needs it only through `gh`.
-- **NFR-3** No command asks questions or waits for input.
+- **NFR-3** No command asks questions or waits for input. Exception: `feature drop` at a terminal (spec
+  `cli-feature-drop` FR-5).
 - **NFR-4** Files the commands create are UTF-8 without BOM with LF line endings; JSON is indented with 2 spaces and
   ends with a newline. Exception: `request.md` keeps the source content (FR-11 to FR-13).
 - **NFR-5** Performance: no target, best effort.
@@ -533,14 +535,15 @@ n/a — the only open question (how `gh-auth-required` is detected, R-8) was dec
 
 ## 9. Out of Scope
 
-- `feature drop`: later, with its own delete semantics (Q-2).
+- `feature drop`: specified in `cli-feature-drop`, with its own delete semantics (Q-2).
 - Changes to the skills in `skills/`, including the `/shade-kit-new` start checks and the use of `list --active`:
   with the skills' own spec (I-2).
 - `status`, `step done`, `plan approve`, `phase enter` (spec `cli-phase-commands`); `version`, `install`, `update`.
 - Issue trackers other than `github.com`, including GitHub Enterprise hosts (Q-9).
 - Reading the source from stdin (I-5) and from arbitrary URLs (concept §7).
 - A CLI warning about other active features in `feature new` (I-4): the skill checks with `feature list --active`.
-- Removing the pointer through the CLI (`feature set --clear`, Q-15).
+- Removing the pointer through the CLI (`feature set --clear`, Q-15). `feature drop` removes it only when it names the
+  dropped feature (spec `cli-feature-drop`).
 
 ## 10. Decisions Log
 

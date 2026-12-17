@@ -81,6 +81,22 @@ internal static class InProcessFeature
     }
 
     /// <summary>
+    /// Runs <c>feature drop</c> with the specified request.
+    /// </summary>
+    /// <param name="request">
+    /// The input of <c>feature drop</c>; it must be confirmed, because the confirmation prompt is a strict fake that
+    /// fails the test when it is called.
+    /// </param>
+    /// <returns>A task that represents the asynchronous operation. The task result contains the envelope.</returns>
+    public static Task<Envelope<FeatureDropData>> DropAsync(FeatureDropRequest request)
+    {
+        var service = new FeatureDropService(new GitCliClient(), new FileSystem(),
+            A.Fake<IConfirmationPrompt>(options => options.Strict()));
+
+        return service.DropAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>
     /// Runs <c>feature new</c> with the specified request.
     /// </summary>
     /// <param name="request">The input of <c>feature new</c>.</param>
