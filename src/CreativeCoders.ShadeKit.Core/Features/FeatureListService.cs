@@ -46,8 +46,8 @@ public sealed class FeatureListService(IGitClient git, IFileSystem fileSystem) :
             return Envelope<FeatureListData>.Failure(parse.Error!, []);
         }
 
-        return await RunAsync(repository, () => ListFeaturesAsync(repository, filter, cancellationToken))
-            .ConfigureAwait(false);
+        return await FeatureFailures.MapAsync(repository,
+            () => ListFeaturesAsync(repository, filter, cancellationToken)).ConfigureAwait(false);
     }
 
     private async Task<Envelope<FeatureListData>> ListFeaturesAsync(InitializedRepository repository,
@@ -67,25 +67,6 @@ public sealed class FeatureListService(IGitClient git, IFileSystem fileSystem) :
 
         return Envelope<FeatureListData>.Success(new FeatureListData(features),
             [.. listing.Warnings, .. resolution.Warnings]);
-    }
-
-    private static async Task<Envelope<FeatureListData>> RunAsync(InitializedRepository repository,
-        Func<Task<Envelope<FeatureListData>>> command)
-    {
-        try
-        {
-            return await command().ConfigureAwait(false);
-        }
-        catch (FileOperationException exception)
-        {
-            return Envelope<FeatureListData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, exception.Message), []);
-        }
-        catch (GitNotFoundException)
-        {
-            return Envelope<FeatureListData>.Failure(new ShadeKitError(ShadeKitCodes.GitNotFound,
-                $"The git executable cannot be found or started, so the current branch of '{repository.Root}' " +
-                "cannot be read."), []);
-        }
     }
 
     private static FeatureListItem ToItem(StoredFeature feature, bool isCurrent)

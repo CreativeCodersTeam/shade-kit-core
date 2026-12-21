@@ -111,6 +111,23 @@ internal static class FeatureTextRenderer
         EnvelopeTextRenderer.Render(envelope, console, RenderShow);
     }
 
+    /// <summary>
+    /// Writes the envelope of <c>feature drop</c> to the specified console.
+    /// </summary>
+    /// <remarks>
+    /// The data lines are the ID, the title, and the phase of the dropped feature, whether the pointer file was
+    /// deleted, and the deleted files. The title and the phase are left out if the folder held no valid feature.
+    /// </remarks>
+    /// <param name="envelope">The envelope of <c>feature drop</c>.</param>
+    /// <param name="console">The console to write to.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="envelope" /> or <paramref name="console" /> is <see langword="null" />.
+    /// </exception>
+    public static void Render(Envelope<FeatureDropData> envelope, IAnsiConsole console)
+    {
+        EnvelopeTextRenderer.Render(envelope, console, RenderDrop);
+    }
+
     private static void RenderNew(FeatureNewData data, IAnsiConsole console)
     {
         WriteField(console, "ID", data.Id);
@@ -188,9 +205,31 @@ internal static class FeatureTextRenderer
         WriteOptionalField(console, "Completed steps", DescribeSteps(feature["completedSteps"]));
         WriteOptionalField(console, "Plan approved", DescribeFlag(feature["planApproved"]));
 
-        console.MarkupLine("Files:");
+        WriteFiles(console, "Files", data.Files);
+    }
 
-        foreach (var file in data.Files)
+    private static void RenderDrop(FeatureDropData data, IAnsiConsole console)
+    {
+        WriteField(console, "Dropped feature", data.Id);
+        WriteOptionalField(console, "Title", data.Title);
+        WriteOptionalField(console, "Phase", data.Phase);
+        WriteField(console, "Pointer removed", data.PointerRemoved ? "yes" : "no");
+
+        if (data.Files.Count == 0)
+        {
+            WriteField(console, "Deleted files", "none");
+
+            return;
+        }
+
+        WriteFiles(console, "Deleted files", data.Files);
+    }
+
+    private static void WriteFiles(IAnsiConsole console, string label, IReadOnlyList<string> files)
+    {
+        console.MarkupLine($"{label}:");
+
+        foreach (var file in files)
         {
             console.MarkupLine($"  {Markup.Escape(file)}");
         }

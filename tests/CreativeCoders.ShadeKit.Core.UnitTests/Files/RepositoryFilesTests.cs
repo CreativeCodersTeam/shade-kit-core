@@ -192,6 +192,43 @@ public class RepositoryFilesTests
     }
 
     [Fact]
+    [Trait("Requirement", "cli-feature-drop:FR-9")]
+    public void DeleteFile_ExistingFile_DeletesOnlyThisFile()
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(FullPath("features/current-feature.json"), new MockFileData("x"));
+        fileSystem.AddFile(FullPath("features/b-2/feature.json"), new MockFileData("x"));
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        sut.DeleteFile("features/current-feature.json");
+
+        // Assert
+        fileSystem.File.Exists(FullPath("features/current-feature.json")).Should().BeFalse();
+        fileSystem.File.Exists(FullPath("features/b-2/feature.json")).Should().BeTrue();
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-feature-drop:FR-8")]
+    public void DeleteFile_LinkOutsideRoot_ThrowsAndKeepsTarget()
+    {
+        // Arrange
+        var fileSystem = new MockFileSystem();
+        fileSystem.AddFile(Path.Combine(OutsideDirectory, "secret.md"), new MockFileData("x"));
+        fileSystem.AddDirectory(Root);
+        fileSystem.Directory.CreateSymbolicLink(FullPath("features"), OutsideDirectory);
+        var sut = new RepositoryFiles(fileSystem, Root);
+
+        // Act
+        var act = () => sut.DeleteFile("features/secret.md");
+
+        // Assert
+        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/secret.md");
+        fileSystem.File.Exists(Path.Combine(OutsideDirectory, "secret.md")).Should().BeTrue();
+    }
+
+    [Fact]
     public void ListFiles_MissingDirectory_ThrowsFileOperationException()
     {
         // Arrange

@@ -90,4 +90,23 @@ public class ShadeKitCodesTests
         code.Should().Be(expectedCode);
         exitCode.Should().Be(expectedExitCode);
     }
+
+    [Theory]
+    [Trait("Requirement", "cli-feature-drop:FR-6")]
+    [Trait("Requirement", "cli-feature-drop:FR-10")]
+    [InlineData(ShadeKitCodes.ConfirmationRequired, "confirmation-required", true, 1)]
+    [InlineData(ShadeKitCodes.CurrentFeatureDropped, "current-feature-dropped", false, 0)]
+    public void Codes_FeatureDropCodeTable_MatchSpecifiedValues(string code, string expectedCode, bool isError,
+        int expectedExitCode)
+    {
+        // Arrange — a warning never becomes the error of the envelope, so the command ends without an error
+        var error = isError ? new ShadeKitError(code, "message") : null;
+
+        // Act
+        var exitCode = ShadeKitExitCodes.For(error);
+
+        // Assert
+        code.Should().Be(expectedCode);
+        exitCode.Should().Be(expectedExitCode);
+    }
 }

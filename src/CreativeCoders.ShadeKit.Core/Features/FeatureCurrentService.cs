@@ -37,7 +37,7 @@ public sealed class FeatureCurrentService(IGitClient git, IFileSystem fileSystem
             return Envelope<FeatureCurrentData>.Failure(location.Error!, []);
         }
 
-        return await RunAsync(repository, () => ReportCurrentAsync(repository, cancellationToken))
+        return await FeatureFailures.MapAsync(repository, () => ReportCurrentAsync(repository, cancellationToken))
             .ConfigureAwait(false);
     }
 
@@ -60,12 +60,10 @@ public sealed class FeatureCurrentService(IGitClient git, IFileSystem fileSystem
 
         if (!FeatureIds.IsValid(id))
         {
-            return Envelope<FeatureSetData>.Failure(new ShadeKitError(ShadeKitCodes.UsageError,
-                $"The feature ID '{id}' is not valid: use lower-case letters a-z and digits 0-9 in words separated " +
-                "by single hyphens."), []);
+            return Envelope<FeatureSetData>.Failure(FeatureFailures.InvalidId(id), []);
         }
 
-        return await RunAsync(repository, () => SetPointerAsync(repository, id, cancellationToken))
+        return await FeatureFailures.MapAsync(repository, () => SetPointerAsync(repository, id, cancellationToken))
             .ConfigureAwait(false);
     }
 
@@ -100,34 +98,11 @@ public sealed class FeatureCurrentService(IGitClient git, IFileSystem fileSystem
             BranchOverridesPointer(resolution.BranchFeatureId, id) is { } warning ? [warning] : []);
     }
 
-    private static async Task<Envelope<TData>> RunAsync<TData>(InitializedRepository repository,
-        Func<Task<Envelope<TData>>> command)
-        where TData : class
-    {
-        try
-        {
-            return await command().ConfigureAwait(false);
-        }
-        catch (FileOperationException exception)
-        {
-            return Envelope<TData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, exception.Message), []);
-        }
-        catch (GitNotFoundException)
-        {
-            return Envelope<TData>.Failure(new ShadeKitError(ShadeKitCodes.GitNotFound,
-                $"The git executable cannot be found or started, so the current branch of '{repository.Root}' " +
-                "cannot be read."), []);
-        }
-    }
-
     private static ShadeKitError FeatureNotFound(string id, FeatureLookupStatus status)
     {
-        var folder = FeaturePaths.FeatureDirectory(id);
-        var message = status == FeatureLookupStatus.Invalid
-            ? $"The feature '{id}' is not a valid feature: {folder} does not hold a valid feature.json."
-            : $"The feature '{id}' does not exist in {folder}.";
-
-        return new ShadeKitError(ShadeKitCodes.FeatureNotFound, message);
+        return status == FeatureLookupStatus.Invalid
+            ? new ShadeKitError(ShadeKitCodes.FeatureNotFound, FeatureFailures.InvalidFeatureMessage(id))
+            : FeatureFailures.NotFound(id);
     }
 
     private static ShadeKitWarning? BranchOverridesPointer(string? branchFeatureId, string id)

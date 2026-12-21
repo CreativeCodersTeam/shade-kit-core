@@ -5,9 +5,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
-New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`), `status`,
-`step done`, `plan approve`, `phase enter`, and `version` are implemented; `install` and `update` are planned (see
-the Roadmap in README.md). The skills are skeletons, except `shade-kit-new`, `shade-kit-research`,
+New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`, `drop`),
+`status`, `step done`, `plan approve`, `phase enter`, and `version` are implemented; `install` and `update` are planned
+(see the Roadmap in README.md). The skills are skeletons, except `shade-kit-new`, `shade-kit-research`,
 `shade-kit-refine`, `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`,
 `shade-kit-checklist`, and `shade-kit-review`; their shared contract check (`version --json`) is written (spec
 skill-start-check).

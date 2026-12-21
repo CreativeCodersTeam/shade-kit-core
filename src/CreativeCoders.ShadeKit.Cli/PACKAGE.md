@@ -24,9 +24,9 @@ shade-kit status
 shade-kit version
 ```
 
-Other commands: `feature list`, `feature current`, `feature show`, `feature set`, `step done`, `plan approve`, and
-`phase enter`. Agents add `--json`: the command then writes exactly one JSON envelope to standard output and nothing
-else.
+Other commands: `feature list`, `feature current`, `feature show`, `feature set`, `feature drop`, `step done`,
+`plan approve`, and `phase enter`. Agents add `--json`: the command then writes exactly one JSON envelope to standard
+output and nothing else.
 
 ## Links
 

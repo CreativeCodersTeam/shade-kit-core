@@ -159,8 +159,8 @@ The only warning code is `managed-section-malformed`. It means the managed-secti
 
 ## `shade-kit feature`
 
-The `feature` commands create features and choose the current one. They work in a repository that `init` has set
-up:
+The `feature` commands create and delete features and choose the current one. They work in a repository that `init` has
+set up:
 
 ```text
 shade-kit feature new --source <text|file|issue-url> [--title <t>] [--slug <s>] [--profile feature|bugfix] [--json]
@@ -168,6 +168,7 @@ shade-kit feature list [--phase <p>[,<p>…] | --active] [--json]
 shade-kit feature current [--json]
 shade-kit feature show [<id>] [--json]
 shade-kit feature set <id> [--json]
+shade-kit feature drop <id> [--yes] [--json]
 ```
 
 - `feature new` creates `.shadekit/features/<feature-id>/` with `request.md` and `feature.json`, and makes the new
@@ -190,6 +191,11 @@ shade-kit feature set <id> [--json]
   (`new`, `spec`, `implement`, `done`), and `--active` keeps the features that are not `done`.
 - `feature show` shows the full `feature.json` and the files of a feature, or of the current feature when `<id>` is
   left out.
+- `feature drop <id>` deletes the folder of an unwanted feature, in any phase and also when its `feature.json` is
+  broken. At a terminal it asks first; `--yes` skips the question. With `--json`, or without a terminal, it never
+  asks: without `--yes` it deletes nothing and fails with `confirmation-required`. It deletes the pointer too when it
+  names the feature, and it never changes branches, commits, or the index. Git can restore committed files; files
+  that were never committed are gone.
 
 ```console
 $ shade-kit feature new --source "Export customers as CSV"
@@ -206,13 +212,13 @@ are the same as for `init`:
 | Exit code | Meaning                         | Error codes                                                                 |
 |-----------|---------------------------------|-----------------------------------------------------------------------------|
 | `0`       | Success, also with warnings     | —                                                                           |
-| `1`       | Domain or IO error              | `not-a-git-repo`, `bare-repo`, `inside-git-dir`, `git-not-found`, `io-error`, `not-initialized`, `config-invalid`, `unsupported-source`, `source-file-not-found`, `source-invalid`, `gh-not-found`, `gh-auth-required`, `issue-read-failed`, `git-user-missing`, `feature-exists`, `feature-not-found`, `feature-invalid`, `no-current-feature` |
+| `1`       | Domain or IO error              | `not-a-git-repo`, `bare-repo`, `inside-git-dir`, `git-not-found`, `io-error`, `not-initialized`, `config-invalid`, `unsupported-source`, `source-file-not-found`, `source-invalid`, `gh-not-found`, `gh-auth-required`, `issue-read-failed`, `git-user-missing`, `feature-exists`, `feature-not-found`, `feature-invalid`, `no-current-feature`, `confirmation-required` |
 | `2`       | Usage error, such as an unknown option, an invalid `--slug`, or an unknown phase | `usage-error`                              |
 
 The warning codes are `feature-invalid` (`feature list` skips a broken feature folder), `pointer-invalid` and
 `stale-pointer` (the pointer is broken or names no valid feature), `branch-overrides-pointer` (the current branch
-selects another feature than the pointer), and `pointer-not-set` (`feature new` created the feature but could not
-write the pointer).
+selects another feature than the pointer), `pointer-not-set` (`feature new` created the feature but could not write
+the pointer), and `current-feature-dropped` (`feature drop` deleted the current feature).
 
 ## `shade-kit` workflow commands
 
@@ -463,6 +469,7 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 - [Specification: `shade-kit init`](docs/specs/cli-init-command.md)
 - [Implementation report: `shade-kit init`](docs/implementation/cli-init-command.md)
 - [Specification: `shade-kit feature`](docs/specs/cli-feature-commands.md)
+- [Specification: `shade-kit feature drop`](docs/specs/cli-feature-drop.md)
 - [Specification: workflow commands](docs/specs/cli-phase-commands.md)
 - [Specification: `shade-kit version`](docs/specs/cli-version-command.md)
 
@@ -472,7 +479,7 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 |-------------------------------------------------|----------------------------------------------------------|-----------|
 | `init`                                          | Set up `.shadekit/` and the agent instruction files      | Available |
 | `install` / `update`                            | Install or update the skills for the detected agents     | Planned   |
-| `feature new` / `list` / `current` / `show` / `set` | Create features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
+| `feature new` / `list` / `current` / `show` / `set` / `drop` | Create and delete features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
 | `status`                                        | Show the phase and the skills to call next (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `version`                                       | Show the CLI version and the contract the skills check (see [`shade-kit version`](#shade-kit-version)) | Available |

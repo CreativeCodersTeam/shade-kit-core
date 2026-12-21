@@ -29,8 +29,8 @@ public class FeatureRunGuaranteeTests
 
                                                    """;
 
-    // Arguments and expected exit code: success runs of all five commands, including `new` and `set`, in JSON and
-    // text mode, and one domain and one usage error.
+    // Arguments and expected exit code: success runs of all six commands, the writing ones `new` and `set` in JSON and
+    // text mode, two domain errors, and one usage error.
     public static TheoryData<string[], int> GitStateCases => new TheoryData<string[], int>
     {
         { ["feature", "new", "--source", "Add a CSV export", JsonOption], ShadeKitExitCodes.Success },
@@ -41,6 +41,8 @@ public class FeatureRunGuaranteeTests
         { ["feature", "list", JsonOption], ShadeKitExitCodes.Success },
         { ["feature", "show", JsonOption], ShadeKitExitCodes.Success },
         { ["feature", "show", OtherFeatureId, JsonOption], ShadeKitExitCodes.Success },
+        { ["feature", "drop", OtherFeatureId, "--yes", JsonOption], ShadeKitExitCodes.Success },
+        { ["feature", "drop", OtherFeatureId, JsonOption], ShadeKitExitCodes.Failure },
         { ["feature", "set", "unknown-id", JsonOption], ShadeKitExitCodes.Failure },
         { ["feature", "list", "--bogus", JsonOption], ShadeKitExitCodes.Usage }
     };
@@ -60,6 +62,9 @@ public class FeatureRunGuaranteeTests
         { ["feature", "show", JsonOption], ShadeKitExitCodes.Success },
         { ["feature", "show", OtherFeatureId], ShadeKitExitCodes.Success },
         { ["feature", "show", "unknown-id", JsonOption], ShadeKitExitCodes.Failure },
+        { ["feature", "drop", OtherFeatureId, "--yes"], ShadeKitExitCodes.Success },
+        { ["feature", "drop", OtherFeatureId, JsonOption], ShadeKitExitCodes.Failure },
+        { ["feature", "drop", OtherFeatureId], ShadeKitExitCodes.Failure },
         { ["feature", "new", JsonOption], ShadeKitExitCodes.Usage },
         { ["feature", "new"], ShadeKitExitCodes.Usage },
         { ["feature", "set", JsonOption], ShadeKitExitCodes.Usage },

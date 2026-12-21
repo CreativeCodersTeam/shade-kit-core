@@ -8,7 +8,8 @@ namespace CreativeCoders.ShadeKit.Core.Output;
 /// <see cref="UsageError" /> ends it with <see cref="ShadeKitExitCodes.Usage" />
 /// (see <see cref="ShadeKitExitCodes.For" />). The warning codes <see cref="ManagedSectionMalformed" />,
 /// <see cref="PointerInvalid" />, <see cref="StalePointer" />, <see cref="BranchOverridesPointer" />,
-/// <see cref="PointerNotSet" />, and <see cref="PlanApprovalReset" /> do not change the exit code.
+/// <see cref="PointerNotSet" />, <see cref="PlanApprovalReset" />, and <see cref="CurrentFeatureDropped" /> do not
+/// change the exit code.
 /// <see cref="FeatureInvalid" /> is a warning in <c>feature list</c> and an error in <c>feature show</c>,
 /// <c>status</c>, <c>step done</c>, <c>plan approve</c>, and <c>phase enter</c>. <see cref="GitUserMissing" /> is an
 /// error in <c>feature new</c> and a warning in the writing commands <c>step done</c>, <c>plan approve</c>, and
@@ -174,4 +175,14 @@ public static class ShadeKitCodes
     /// The warning code reported when recording the development plan again reset the plan approval.
     /// </summary>
     public const string PlanApprovalReset = "plan-approval-reset";
+
+    /// <summary>
+    /// The error code reported when a command that deletes files was not confirmed.
+    /// </summary>
+    public const string ConfirmationRequired = "confirmation-required";
+
+    /// <summary>
+    /// The warning code reported when <c>feature drop</c> deleted the feature that was the current feature.
+    /// </summary>
+    public const string CurrentFeatureDropped = "current-feature-dropped";
 }

@@ -24,7 +24,8 @@ unchanged (FR-4 to FR-9).
   named and found comes with `shade-kit-discuss` (work package B8).
 - No checks of the source the CLI makes itself (size, UTF-8, URL form) (D-14).
 - No question for the profile; without one the CLI takes `defaultProfile` (D-4).
-- No removal of a feature created by mistake: `feature drop` is still Proposed (work package C1).
+- No removal of a feature created by mistake: `feature drop` (spec `cli-feature-drop`) does that, and this skill
+  does not call it.
 
 ## 3. Context
 

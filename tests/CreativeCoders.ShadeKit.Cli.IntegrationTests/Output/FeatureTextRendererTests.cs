@@ -341,6 +341,35 @@ public class FeatureTextRendererTests
                 ]
             },
             {
+                "drop",
+                console => FeatureTextRenderer.Render(
+                    Envelope<FeatureDropData>.Success(
+                        new FeatureDropData("a-1", "Fix [x]", "spec", ".shadekit/features/a-1",
+                            [".shadekit/features/a-1/feature.json", ".shadekit/features/a-1/request.md"],
+                            PointerRemoved: true),
+                        [new ShadeKitWarning(ShadeKitCodes.CurrentFeatureDropped, "It was current.")]),
+                    console),
+                [
+                    "Dropped feature: a-1",
+                    "Title: Fix [x]",
+                    "Phase: spec",
+                    "Pointer removed: yes",
+                    "Deleted files:",
+                    "  .shadekit/features/a-1/feature.json",
+                    "  .shadekit/features/a-1/request.md",
+                    "Warning current-feature-dropped: It was current."
+                ]
+            },
+            {
+                "drop, no valid feature",
+                console => FeatureTextRenderer.Render(
+                    Envelope<FeatureDropData>.Success(
+                        new FeatureDropData("a-1", Title: null, Phase: null, ".shadekit/features/a-1", [],
+                            PointerRemoved: false), []),
+                    console),
+                ["Dropped feature: a-1", "Pointer removed: no", "Deleted files: none"]
+            },
+            {
                 "show, failure",
                 console => FeatureTextRenderer.Render(
                     Envelope<FeatureShowData>.Failure(
@@ -378,7 +407,8 @@ public class FeatureTextRendererTests
             { "current", console => FeatureTextRenderer.Render((Envelope<FeatureCurrentData>)null!, console) },
             { "set", console => FeatureTextRenderer.Render((Envelope<FeatureSetData>)null!, console) },
             { "list", console => FeatureTextRenderer.Render((Envelope<FeatureListData>)null!, console) },
-            { "show", console => FeatureTextRenderer.Render((Envelope<FeatureShowData>)null!, console) }
+            { "show", console => FeatureTextRenderer.Render((Envelope<FeatureShowData>)null!, console) },
+            { "drop", console => FeatureTextRenderer.Render((Envelope<FeatureDropData>)null!, console) }
         };
 
     public static TheoryData<string, Action> NullConsoles => new TheoryData<string, Action>
@@ -407,6 +437,11 @@ public class FeatureTextRendererTests
             "show",
             () => FeatureTextRenderer.Render(
                 Envelope<FeatureShowData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, "x"), []), null!)
+        },
+        {
+            "drop",
+            () => FeatureTextRenderer.Render(
+                Envelope<FeatureDropData>.Failure(new ShadeKitError(ShadeKitCodes.IoError, "x"), []), null!)
         }
     };
 
