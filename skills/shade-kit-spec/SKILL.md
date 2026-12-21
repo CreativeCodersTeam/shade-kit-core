@@ -264,6 +264,8 @@ record it with `shade-kit step done create-spec` once the cause is fixed.
   A subagent gets no `AGENTS.md` or `CLAUDE.md`, so put every rule of step 5 into the task prompt.
 - **OpenAI Codex CLI:** call form `$shade-kit-spec`. Self-check: delegate it to a subagent; this skill's text
   requests it, and Codex delegates when skill instructions request it.
+- **Google Antigravity:** call form `/shade-kit-spec`. Self-check: one subagent through the `invoke_subagent` tool. It
+  starts with a clean context, so put every rule of step 5 into its prompt.
 
 Without a tool for subagents, run the self-check yourself (step 5). Write the next skill in the call form of the agent
 (`/<skill>` or `$<skill>`).

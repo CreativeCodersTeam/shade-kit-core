@@ -141,6 +141,8 @@ None written by the skill. The CLI writes `feature.json` and `request.md`; the s
 - **GitHub Copilot CLI:** call form `/shade-kit-new`. Question: `ask_user`; when it is off, ask in plain text.
 - **OpenAI Codex CLI:** call form `$shade-kit-new`. Question: `request_user_input` in Plan mode; otherwise ask in
   plain text.
+- **Google Antigravity:** call form `/shade-kit-new`. Question: `ask_question`; where it is not available, ask in plain
+  text.
 
 Without a question tool, ask in plain text and wait for the answer. Write the next skill in the call form of the
 agent (`/<skill>` or `$<skill>`).

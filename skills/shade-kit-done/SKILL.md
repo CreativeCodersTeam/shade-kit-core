@@ -92,6 +92,7 @@ Then:
 - **Claude Code:** approval and report question via `AskUserQuestion`; call form `/shade-kit-done`.
 - **GitHub Copilot CLI:** call form `/shade-kit-done`; TODO question tool.
 - **OpenAI Codex CLI:** call form `$shade-kit-done`; TODO question tool.
+- **Google Antigravity:** call form `/shade-kit-done`; TODO question tool.
 
 ## End
 

@@ -190,9 +190,10 @@ the decisions over (work package B3.2).
   the human can record it with `shade-kit step done refine` once the cause is fixed.
 - **FR-20** Rules: P1 (never start another skill), P2, P3, P4, P5, P6 (the section shape comes from the template
   guidance of `research.md`), P7 (no commit, push, branch, or pull request).
-- **FR-21** Agent-specific notes name the call form (`/shade-kit-refine`, `$shade-kit-refine` in OpenAI Codex CLI),
-  how the helper is loaded, and that the interview runs in the main session. Where the agent cannot load the helper
-  by name, the skill reads `shade-kit-interview/SKILL.md` next to its own skill folder and follows it.
+- **FR-21** Agent-specific notes name the call form (`/shade-kit-refine`, also in Google Antigravity;
+  `$shade-kit-refine` in OpenAI Codex CLI), how the helper is loaded, and that the interview runs in the main session.
+  Where the agent cannot load the helper by name, the skill reads `shade-kit-interview/SKILL.md` next to its own skill
+  folder and follows it.
 - **FR-22** The skill ends by naming `/shade-kit-spec` (recommended) and `/shade-kit-refine` (another round, for
   example for the open topics), in the call form of the agent. It never starts a skill (P1).
 
@@ -295,7 +296,7 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 
 - The scenarios run the skill in a subagent, which has no question tool; the interview then uses its plain-text form
   with the human's answers scripted in the prompt. The question tool path needs a walk-through in a top-level session.
-- How one skill loads another is documented on none of the three agents (`docs/agent-capabilities.md` row 4). The
+- How one skill loads another is documented on none of the four agents (`docs/agent-capabilities.md` row 4). The
   fallback of FR-21 (read the helper's `SKILL.md` next to the skill) covers it; the loading by name needs a manual
   walk-through on each agent.
 - The baselines of the scenarios run in a repository that `init` set up with the shipped templates, so they read the
@@ -338,3 +339,4 @@ the run).
 | C-4 | Every open status is asked again, also `dropped`; a topic without a source line is asked with its question from `### Open topics`. | Review round 1: open topics can outlive their source. |
 | D-26 | Public links opened in the run may back a proposal. | Review round 1 (C-5): a proposal needs a basis; links were already allowed in research. |
 | E-1 | Read-only git commands are allowed for reading the code; "no program" means no code of the repository. | Scenario runs: the agents read the code with `git ls-files` and `git log` and edited `research.md` with a script; the old wording forbade both. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet loads `shade-kit-interview` by name, asks through `ask_question`, and keeps the interview out of an `invoke_subagent` subagent (FR-21). | Same rule as on the other agents: the interview needs the human, so it runs in the main session. |

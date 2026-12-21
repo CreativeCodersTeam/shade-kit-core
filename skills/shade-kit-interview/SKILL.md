@@ -191,6 +191,8 @@ Cons:
   (`--no-ask-user`), use the plain-text form.
 - **OpenAI Codex CLI:** call form `$shade-kit-interview`. Ask with `request_user_input` in Plan mode; in any other
   mode, use the plain-text form.
+- **Google Antigravity:** call form `/shade-kit-interview`. Ask with `ask_question`, one question per call; "Other" is
+  the free answer. Where the tool is not available (for example in headless mode, `agy -p`), use the plain-text form.
 
 Plain-text form: one topic per message. Show the context, the question, and numbered options with option 1 as the
 proposal marked "(recommended)"; the last line is "Or answer in your own words.". Then wait for the answer. A number as

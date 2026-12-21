@@ -77,8 +77,9 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
 ## Skills
 
 - Location: every SHADE Kit Core skill is `skills/<skill-name>/SKILL.md`. The directory name equals `name` in the
-  frontmatter and starts with `shade-kit-`. There is one skill source for Claude Code, GitHub Copilot CLI, and OpenAI
-  Codex CLI (P8). Do not create agent-specific copies (for example under `.claude/skills/`).
+  frontmatter and starts with `shade-kit-`. There is one skill source for Claude Code, GitHub Copilot CLI, OpenAI
+  Codex CLI, and Google Antigravity (P8; spec agent-antigravity-support). Do not create agent-specific copies (for
+  example under `.claude/skills/` or `.agents/skills/`).
 - The skills are not part of `ShadeKitCore.slnx`. No build step reads them. The unit tests in
   `tests/CreativeCoders.ShadeKit.Core.UnitTests/Skills/` read them from the checkout and check the skill names, the
   start-check block, and the call forms (spec skill-start-check); check every other reference by hand.
@@ -117,9 +118,10 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
     from `.shadekit/templates/` (P6). No commit, push, branch, or pull request (P7; only `shade-kit-new` may pull
     the default branch and create the feature branch after an explicit "yes"). Name the principle in Rules.
   - Agent-specific details go inline under "Agent-specific notes (P8)", one bullet per agent. For Claude Code these
-    are `AskUserQuestion` for questions, the Agent tool for subagents, and the call form `/<name>`. Every skill names
-    its call form for all three agents: `/<name>` in Claude Code and GitHub Copilot CLI, `$<name>` in OpenAI Codex
-    CLI; nothing plugin-specific (spec skill-start-check FR-2).
+    are `AskUserQuestion` for questions, the Agent tool for subagents, and the call form `/<name>`; for Google
+    Antigravity `ask_question`, `invoke_subagent`, and `/<name>` (spec agent-antigravity-support §5.1). Every skill
+    names its call form for all four agents: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity,
+    `$<name>` in OpenAI Codex CLI; nothing plugin-specific (spec skill-start-check FR-2).
   - Start checks: every skill carries the start-check block of spec skill-start-check §5.1 word for word, between
     the marker comments `shade-kit:start-check:begin` and `shade-kit:start-check:end`. Change the block in the spec
     and in all copies in one change; the unit tests fail otherwise. A step skill starts its Start checks with the

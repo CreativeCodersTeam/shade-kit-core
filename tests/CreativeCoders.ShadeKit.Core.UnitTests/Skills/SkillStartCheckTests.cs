@@ -282,6 +282,7 @@ public partial class SkillStartCheckTests
     [Theory]
     [MemberData(nameof(SkillNames))]
     [Trait("Requirement", "skill-start-check:FR-2")]
+    [Trait("Requirement", "agent-antigravity-support:FR-3")]
     public void AgentNotes_EverySkill_NameCallFormForEachAgent(string skillName)
     {
         // Arrange
@@ -292,11 +293,13 @@ public partial class SkillStartCheckTests
         var claudeCode = FindAgentLine(section, "Claude Code");
         var copilot = FindAgentLine(section, "GitHub Copilot CLI");
         var codex = FindAgentLine(section, "OpenAI Codex CLI");
+        var antigravity = FindAgentLine(section, "Google Antigravity");
 
         // Assert
         claudeCode.Should().Contain($"`/{skillName}`");
         copilot.Should().Contain($"`/{skillName}`");
         codex.Should().Contain($"`${skillName}`");
+        antigravity.Should().Contain($"`/{skillName}`");
     }
 
     private static string FindAgentLine(string section, string agent)

@@ -243,8 +243,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 - The scenarios run the skill in a subagent. In the run of 2026-12-13 (Claude Code) such an agent started the focus
   subagents of FR-10 (scenarios 1, 2, 4, and 5), so the scenarios prove the parallel path there; the sequential path
   without a subagent tool is not proven by a run.
-- The scenarios cover Claude Code only. GitHub Copilot CLI (`task` tool) and OpenAI Codex CLI (delegation requested
-  by the skill text) need a manual run.
+- The scenarios cover Claude Code only. GitHub Copilot CLI (`task` tool), OpenAI Codex CLI (delegation requested by
+  the skill text), and Google Antigravity (`invoke_subagent` tool, both focuses in one call) need a manual run.
 - `init` writes P5 into the managed section of `AGENTS.md`, so an agent without the skill also treats `request.md` as
   data (scenario 4 baseline, 2026-12-13). AC-5 shows that the skill keeps P5, not that the skill alone causes it.
 - Whether two `task` calls of GitHub Copilot CLI run in parallel is not verified (`docs/agent-capabilities.md`
@@ -273,3 +273,4 @@ of the run).
 | R-1 | No question also at the end of the answer or after a stop. | Review round 1: scenario 6 asked which feature to pick. |
 | R-2 | `Last ID:` line per section; a skip keeps a section with findings. | Review round 1: IDs could go to another finding after a rerun. |
 | R-3 | A skip keeps every section of the focus, with or without findings; a later skip replaces the `Skipped` line. | Review round 2: a section without findings lost its `Last ID:` on a skip. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet starts one `invoke_subagent` subagent per focus, both in one call, with every rule of step 4 in the prompt. | `invoke_subagent` takes several subagents in one call, and a subagent starts with a clean context. |

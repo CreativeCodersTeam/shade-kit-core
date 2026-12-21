@@ -113,7 +113,7 @@ Take the first one found in this chain:
 2. `reviewSkill` in `.shadekit/config.json`.
 3. The agent's own review skill, only where a subagent can use it (Agent-specific notes (P8)): Claude Code `code-review`
    through the `Skill` tool; GitHub Copilot CLI the built-in agent type `code-review`; OpenAI Codex CLI
-   `$review-agent`.
+   `$review-agent`; Google Antigravity has none, so go on with step 4.
 4. None: the subagent reviews on its own along the severity rubric in the guidance comment of the template.
 
 **Reading `config.json`.** Read it, never write it (P2). `null`, a missing field, an empty string, or a string of only
@@ -309,5 +309,8 @@ Template deviations: none | <list>
   skill's text requests it. Question: `request_user_input` in Plan mode; otherwise ask in plain text. Chain step 3: the
   system skill `review-agent`, loaded through an explicit `$review-agent` in the delegation message; when it cannot,
   step 4.
+- **Google Antigravity:** call form `/shade-kit-review`. Subagent: the `invoke_subagent` tool; it starts with a clean
+  context, so put the review rules and the report format of step 6 into its prompt. Question: `ask_question`; where it
+  is not available, ask in plain text. Chain step 3: there is no review skill; go on with step 4.
 
 Without a question tool, ask in plain text and wait for the answer. Without a tool for subagents, stop (step 6).

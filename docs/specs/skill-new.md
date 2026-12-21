@@ -148,11 +148,12 @@ subagent has no question tool, so its plain-text question counts as the question
 
 ## 6. Open Points
 
-- The question tool on GitHub Copilot CLI and OpenAI Codex CLI and the branch flow ("yes", `git pull`, `git switch -c`)
-  with a remote need a manual run; the scenarios cover the questions only up to the point where the skill asks.
+- The question tool on GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity and the branch flow ("yes",
+  `git pull`, `git switch -c`) with a remote need a manual run; the scenarios cover the questions only up to the point
+  where the skill asks.
 - How discussion notes are named and offered for choice: work package B8.
 - The PowerShell form of FR-10 is not proven by a run on Windows; which shell GitHub Copilot CLI and OpenAI Codex CLI
-  use there is not verified.
+  use there is not verified; for Google Antigravity it is not documented.
 
 ## 7. Decisions
 
@@ -171,3 +172,4 @@ Decisions of the implementation run of 2026-12-12 (reports `docs/implementation/
 | D-15 | Stop with code and a way out; warnings with their meaning. | The human can act without reading the CLI spec. |
 | D-16 | Unit tests: finished skill and the active-feature call in the CLI calls table. | Keeps the table in step with the steps. |
 | D-17 | Scenarios with and without the skill, run in this implementation. | Proves the difference the skill makes. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet names the call form `/shade-kit-new` and the question tool `ask_question`. | Same shape as the GitHub Copilot CLI bullet. |

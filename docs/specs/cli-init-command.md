@@ -73,6 +73,9 @@ the git abstraction, and the cleanup of the shipped templates that `init` distri
     `AGENTS.md` or `CLAUDE.md`, owned by the kit.
   - *Shipped templates*: the templates embedded in the Core assembly.
   - *Entry result*: per path, one of `created`, `skipped`, `updated`, `unchanged`.
+- **Google Antigravity** (added on 2026-12-21, spec `agent-antigravity-support` FR-8): it reads
+  `AGENTS.md` and `GEMINI.md`; `CLAUDE.md` is not among its documented rule files. The managed
+  section in `AGENTS.md` reaches it; `init` writes no `GEMINI.md`.
 
 ## 4. Functional Requirements
 
@@ -490,3 +493,4 @@ every temporary file and directory again, also when a test fails.
 | Q-27 | Update the concept document | Yes, part of this spec | Concept and spec stay consistent | proposal |
 | P-1 | Order of `data.entries` and whether directories appear (§6.5) | Files only, in FR-7 order, then `AGENTS.md`, `CLAUDE.md` | Stable, testable output | dev plan (G-10) |
 | P-2 | FR-18 when the file already ends with blank lines | Existing content stays byte-identical; only a missing final line break and one empty line are added | No change to text outside the section | dev plan (G-15) |
+| AG | Fourth agent (2026-12-21) | No `GEMINI.md`; the managed section in `AGENTS.md` reaches Google Antigravity | Google Antigravity reads `AGENTS.md` and keeps it always active | spec `agent-antigravity-support` |

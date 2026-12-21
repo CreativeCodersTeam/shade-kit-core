@@ -97,6 +97,7 @@ Then:
   questions via `AskUserQuestion`.
 - **GitHub Copilot CLI:** call form `/shade-kit-implement`; TODO subagent support and question tool.
 - **OpenAI Codex CLI:** call form `$shade-kit-implement`; TODO subagent support and question tool.
+- **Google Antigravity:** call form `/shade-kit-implement`; TODO subagent support and question tool.
 
 ## End
 

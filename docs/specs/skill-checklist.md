@@ -173,8 +173,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 
 ## 7. Open Points
 
-- The scenarios cover Claude Code only. Subagents and loading a helper from a step skill on Copilot CLI and Codex CLI
-  need a manual run (`docs/agent-capabilities.md` §2.1).
+- The scenarios cover Claude Code only. Subagents and loading a helper from a step skill on Copilot CLI, Codex CLI,
+  and Google Antigravity need a manual run (`docs/agent-capabilities.md` §2.1).
 - A step skill that asks the human for the feature must make it the current one before it loads this helper
   (`checklist-copy` §7). To be written in B5 and B7.
 - B5 reads `Waiting for` at the DoR gate; every `fail` ends that gate.
@@ -201,3 +201,4 @@ Decisions of the implementation run of 2026-12-11 (report `docs/implementation/s
 | D-15 | Unit tests for the templates, scenarios for the skill, and the open scenario findings of A3. | Every criterion needs a proof. |
 | D-16 | `shade-kit-done` steps 1 and 2 change now. | Otherwise helper and caller contradict each other until B7. |
 | D-17 | After the gate without a copy: stop. | No gate record after the approval. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet starts the check subagent with `invoke_subagent`, with every rule of step 2 in the prompt, and asks through `ask_question`. | A Google Antigravity subagent starts with a clean context. |

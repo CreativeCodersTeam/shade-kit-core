@@ -16,7 +16,8 @@
 
 SHADE Kit Core leads an AI coding agent through a fixed flow, **New → Spec → Implement → Done**. It has two parts:
 the `shade-kit` CLI, which owns repository setup and workflow state, and a set of agent skills, one per step. All
-three supported agents (Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI) use one skill source.
+four supported agents (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity) use one skill
+source.
 
 - **Human in charge:** a step runs only when a human calls its skill. No skill starts another step.
 - **Two approvals:** a human approves the spec before implementation starts and the result before it is done.
@@ -49,9 +50,10 @@ Each feature has one of two profiles. The steps and the skills that run them:
 `/shade-kit-status` shows at any time where the current feature stands (phase, steps, plan approval) and which skill
 to call next. It only reads and never moves the phase.
 
-A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI (the form in the table), `$<name>` in
-OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with `shade-kit version --json` that the CLI
-implements the contract the skill expects, and stops with a message that says whether to update the CLI or the skills.
+A skill is called by its name: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity (the form in the
+table), `$<name>` in OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with
+`shade-kit version --json` that the CLI implements the contract the skill expects, and stops with a message that says
+whether to update the CLI or the skills.
 
 The steps write their artifacts (`spec.md`, `plan.md`, `reviews/review-<n>.md`, `verification.md`, …) into the
 feature folder under `.shadekit/features/<feature-id>/`. These files are committed together with the code.

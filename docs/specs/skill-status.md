@@ -148,7 +148,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 
 ## 7. Open Points
 
-- The scenarios cover Claude Code only. The call form `$<skill>` in the output on OpenAI Codex CLI needs a manual run.
+- The scenarios cover Claude Code only. The call form `$<skill>` in the output on OpenAI Codex CLI and `/<skill>` on
+  Google Antigravity need a manual run.
 - `feature list --active` sees only the features of the current checkout; a feature that exists only on another
   branch is not listed (FR-9).
 
@@ -167,3 +168,4 @@ Decisions of the implementation run of 2026-12-12 (reports `docs/implementation/
 | D-13 | Without a current feature: list and hints, no `feature set`. | Stays read-only; the human picks the feature. |
 | D-16 | Unit tests: finished skill and reading-only CLI calls. | "Moves no phase" becomes a build check. |
 | D-17 | Scenarios with and without the skill, run in this implementation. | Proves the difference the skill makes. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet names the call form `/shade-kit-status` and writes the next skills as `/<skill>`. | Google Antigravity calls skills like Claude Code. |

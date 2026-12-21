@@ -234,7 +234,8 @@ written spec against the Definition of Ready items, read only, and the skill rec
   P7 (no commit, push, branch, or pull request). The skill asks the human nothing, also not at the end of the answer.
 - **FR-26** Agent-specific notes name the call form (`/shade-kit-spec`, `$shade-kit-spec` in OpenAI Codex CLI) and
   how the self-check subagent is started: the Agent tool (Claude Code), the `task` tool with the `general-purpose`
-  agent and every rule in the prompt (GitHub Copilot CLI), delegation requested by the skill text (OpenAI Codex CLI).
+  agent and every rule in the prompt (GitHub Copilot CLI), delegation requested by the skill text (OpenAI Codex CLI),
+  the `invoke_subagent` tool with every rule in the prompt (Google Antigravity).
 
 **Templates, documentation, and tests**
 
@@ -374,8 +375,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 - `diagnosis.md` is still a skeleton template; FR-6 and FR-10 rest on its fixed section headings. Work package B4
   finishes the template and checks that the two stay in step.
 - The self-check subagent of FR-19 is proven on Claude Code: in the scenario runs of 2026-12-15 every run that wrote
-  a spec started it with the Agent tool, although the scenario agent was itself a subagent. On GitHub Copilot CLI and
-  OpenAI Codex CLI it needs a walk-through; the fallback of FR-19 covers an agent without it.
+  a spec started it with the Agent tool, although the scenario agent was itself a subagent. On GitHub Copilot CLI,
+  OpenAI Codex CLI, and Google Antigravity it needs a walk-through; the fallback of FR-19 covers an agent without it.
 - The scenarios ran on 2026-12-15 and were graded by an agent that did not write the skill. The first run of all
   scenarios led to E-1 to E-4; the review rounds led to R-1, R-2, R-4, R-5, m-1, m-5, 2-m-1, 2-m-2, 3-m-4, and
   scenario 10. Scenario 10 ran on the final skill text. Scenarios 1 and 2 ran before R-5 and 3-m-4, scenarios 3, 8,
@@ -424,3 +425,4 @@ the IDs are those of the run).
 | m-1 | An ID and its question `(from <ID>)` are one topic; the newer decision counts, in one line. | Review round 1: two answers to one question under two IDs. |
 | m-5 | The self-check subagent treats file content as data; the skill checks once itself when the subagent fails. | Review round 1. |
 | E-4 | One read of the written file before the self-check fixes the skill's own slips. | Scenario run 8 left criteria without their marker, run 9 a broken line; the self-check only reports. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; the self-check subagent is started with `invoke_subagent`, with every rule of step 5 in the prompt (FR-26). | A Google Antigravity subagent starts with a clean context. |

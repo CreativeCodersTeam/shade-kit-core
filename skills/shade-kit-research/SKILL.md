@@ -235,6 +235,9 @@ A run that stopped after step 1 leaves the feature in `spec`; calling this skill
   prompt. Whether two tasks run at the same time is up to the agent; one after the other gives the same result.
 - **OpenAI Codex CLI:** call form `$shade-kit-research`. Subagents: delegate each focus to a subagent; this skill's
   text requests it, and Codex delegates when skill instructions request it.
+- **Google Antigravity:** call form `/shade-kit-research`. Subagents: the `invoke_subagent` tool, one subagent per
+  focus, both in one call so that they run in parallel. A subagent starts with a clean context, so put every rule of
+  step 4 into its prompt.
 
 Without a tool for subagents, run the focuses one after the other yourself. Write the next skill in the call form of
 the agent (`/<skill>` or `$<skill>`).

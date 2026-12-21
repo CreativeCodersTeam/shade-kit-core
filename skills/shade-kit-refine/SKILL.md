@@ -239,6 +239,8 @@ the human can record it with `shade-kit step done refine` once the cause is fixe
   questions go through `ask_user` when it is on. Run the interview yourself, not in a `task` subagent.
 - **OpenAI Codex CLI:** call form `$shade-kit-refine`. Load the helper with an explicit `$shade-kit-interview`; its
   questions go through `request_user_input` in Plan mode. Do not delegate the interview to a subagent.
+- **Google Antigravity:** call form `/shade-kit-refine`. Load `shade-kit-interview` by its name; its questions go
+  through `ask_question`. Run the interview yourself, not in an `invoke_subagent` subagent.
 
 When the agent cannot load the helper by name, read `shade-kit-interview/SKILL.md` in the skill folder next to this
 skill's folder and follow it; the helper's plain-text form covers an agent without a question tool. Write the next
