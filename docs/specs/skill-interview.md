@@ -16,8 +16,8 @@ B5 (plan), and B8 (discuss) can use the helper without changing it.
 - `skills/shade-kit-interview/SKILL.md` has no skeleton banner and no `TODO`.
 - The caller contract is complete: input per mode, result block with fixed headings, behaviour for answers that are
   not a decision.
-- The helper behaves the same on Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI; only the way of asking
-  differs, and a plain-text fallback exists where no structured question tool is available.
+- The helper behaves the same on Claude Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity; only the
+  way of asking differs, and a plain-text fallback exists where no structured question tool is available.
 - Scenario tests show the difference the skill makes against a baseline run without it.
 
 **Non-Goals**
@@ -183,6 +183,9 @@ Terms used below:
     `/shade-kit-interview`.
   - OpenAI Codex CLI: `request_user_input` in Plan mode; otherwise the plain-text form of FR-22; call form
     `$shade-kit-interview`.
+  - Google Antigravity: `ask_question` with one question per call; "Other" is the free answer; where the tool is not
+    available (for example in headless mode, `agy -p`), the plain-text form of FR-22; call form
+    `/shade-kit-interview` (spec `agent-antigravity-support`).
 - **FR-22** Plain-text form: one topic per message: context, question, numbered options with option 1 as the proposal
   marked "(recommended)", and the last line "Or answer in your own words."; then the agent waits for the answer. A
   number as the answer picks that option.
@@ -220,7 +223,7 @@ Terms used below:
 ## 5. Non-Functional Requirements
 
 - **NFR-1** English, UTF-8, LF (`.editorconfig`, `.gitattributes`).
-- **NFR-2** One skill source for all three agents (P8); nothing plugin-specific (spec `skill-start-check`).
+- **NFR-2** One skill source for all four agents (P8); nothing plugin-specific (spec `skill-start-check`).
 - **NFR-3** The skill text stays readable as instructions for an agent: the result block shape appears once, as an
   example in a code fence outside the start-check section.
 
@@ -324,6 +327,7 @@ n/a — every item of the interview was decided.
 | R-3 | Statuses of open topics | `skipped`, `deferred`, `dropped`, `not reached` (FR-13, FR-10) | From Q-9 and I-3 | draft (approved 2026-12-06) |
 | R-4 | Scenario 1 answers | The human's answers are scripted in the scenario prompt (FR-27) | Scenario tests are single-turn; a subagent gets no live answers | draft (approved 2026-12-06) |
 | R-5 | Caller mapping table (§6) | Informative only; B3, B5, B8 decide the mapping | Keeps this package to the helper (Q-2) | draft (approved 2026-12-06) |
+| AG | Fourth agent (2026-12-21) | Google Antigravity gets a bullet in "Agent-specific notes (P8)": `ask_question`, plain-text form without it, call form `/shade-kit-interview` (FR-21) | Its question tool offers options and a free answer, like `AskUserQuestion` | spec `agent-antigravity-support` |
 
 Rejected ideas, so they are not proposed again: approvals through the interview and done as a caller (Q-1); the
 helper writes artifact sections (Q-5); `D-nnn` IDs minted by the helper (Q-6); several topics per tool call (Q-8);

@@ -17,7 +17,8 @@ it.
 - The checklist templates say who copies them and that `{{feature-id}}` is replaced, instead of the actor-neutral
   "is copied into the feature folder".
 - `skills/shade-kit-checklist/SKILL.md` describes the copy completely and has no `TODO` for it.
-- The rules hold on Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI, on macOS, Linux, and Windows.
+- The rules hold on Claude Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity, on macOS, Linux, and
+  Windows.
 
 **Non-Goals**
 
@@ -158,3 +159,4 @@ Decisions of the implementation run of 2026-12-09 (report `docs/implementation/c
 | D-13 | Unit tests for the template wording, scenarios for the skill, run with and without the skill. | Each behaviour needs a proof; skill scenarios run by hand. |
 | D-14 | Copy commands for POSIX shell and PowerShell; the placeholder is replaced with the agent's file edit tool. | P8 and cross-platform; `sed -i` differs between macOS and Linux. |
 | D-15 | The helper always resolves the feature with `feature current --json`; the caller contract stays `dor` / `dod`. | No contract change for B5 and B7. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; the copy rules hold for it unchanged. | The copy commands use POSIX shell or PowerShell and the agent's file edit tool, which every agent has. |

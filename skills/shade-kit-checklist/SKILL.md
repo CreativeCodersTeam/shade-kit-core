@@ -208,5 +208,8 @@ Record: `.shadekit/features/<id>/checks/<name>` (created | checked | shown only)
   `general-purpose` agent). Question: `ask_user`; when it is off, ask in plain text.
 - **OpenAI Codex CLI:** call form `$shade-kit-checklist`. Subagent: delegate step 2 to a subagent. Question:
   `request_user_input` in Plan mode; otherwise ask in plain text.
+- **Google Antigravity:** call form `/shade-kit-checklist`. Subagent: the `invoke_subagent` tool; it starts with a clean
+  context, so put every rule of step 2 into its prompt. Question: `ask_question`; where it is not available, ask in
+  plain text.
 
 Without a tool for subagents, check the items yourself; without a question tool, ask in plain text.

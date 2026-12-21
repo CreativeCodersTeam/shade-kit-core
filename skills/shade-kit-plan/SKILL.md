@@ -106,6 +106,7 @@ Then:
 - **Claude Code:** approvals via `AskUserQuestion`; call form `/shade-kit-plan`.
 - **GitHub Copilot CLI:** call form `/shade-kit-plan`; TODO question tool.
 - **OpenAI Codex CLI:** call form `$shade-kit-plan`; TODO question tool.
+- **Google Antigravity:** call form `/shade-kit-plan`; TODO question tool.
 
 ## End
 

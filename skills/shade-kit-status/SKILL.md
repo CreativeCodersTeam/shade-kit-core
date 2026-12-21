@@ -126,6 +126,7 @@ None. The skill reads the CLI envelopes only; it reads no artifact and writes no
 - **Claude Code:** call form `/shade-kit-status`; write the next skills as `/<skill>`.
 - **GitHub Copilot CLI:** call form `/shade-kit-status`; write the next skills as `/<skill>`.
 - **OpenAI Codex CLI:** call form `$shade-kit-status`; write the next skills as `$<skill>`.
+- **Google Antigravity:** call form `/shade-kit-status`; write the next skills as `/<skill>`.
 
 The skill asks no question and starts no subagent.
 

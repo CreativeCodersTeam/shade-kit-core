@@ -44,7 +44,8 @@ file from outside it. A unit test keeps the copies equal to the block in this sp
 - **Agents** (`docs/agent-capabilities.md`, checked 2026-12-06): Claude Code and GitHub Copilot CLI call a skill
   `/<name>`, OpenAI Codex CLI `$<name>`. For a skill that sets `name` in its frontmatter, Claude Code also accepts the
   bare `/<name>` when the skill comes from a plugin, unless another command uses that name
-  (https://code.claude.com/docs/en/skills, "How a skill gets its command name", checked 2026-12-06).
+  (https://code.claude.com/docs/en/skills, "How a skill gets its command name", checked 2026-12-06). Google
+  Antigravity, added on 2026-12-21 by spec `agent-antigravity-support`, calls a skill `/<name>` too.
 
 ## 4. Functional Requirements
 
@@ -55,8 +56,9 @@ file from outside it. A unit test keeps the copies equal to the block in this sp
   - Helper skills: `shade-kit-interview`, `shade-kit-review`, `shade-kit-checklist`.
 
   The directory name of a skill equals `name` in its frontmatter.
-- **FR-2** A skill is called by its name: `/<name>` in Claude Code and GitHub Copilot CLI, `$<name>` in OpenAI Codex
-  CLI. The agent-specific notes (P8) of every skill name the call form for each of the three agents.
+- **FR-2** A skill is called by its name: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity,
+  `$<name>` in OpenAI Codex CLI. The agent-specific notes (P8) of every skill name the call form for each of the four
+  agents (Google Antigravity: spec `agent-antigravity-support` FR-3).
 - **FR-3** Every skill contains the start-check block of §5.1 exactly once, word for word, in its section
   `## Start checks`, enclosed in the two marker comments shown in §5.1 (begin marker `shade-kit:start-check:begin`,
   end marker `shade-kit:start-check:end`). The text between the markers is not edited in one skill alone: a change is
@@ -145,7 +147,7 @@ updated (`shade-kit update`, work package C4) is not decided yet, so the message
 - **AC-1** (FR-1, FR-10) Concept §3.2 marks the skill names and the helper names **Decided**; §9 lists the skill
   names as resolved; no skill sets `disable-model-invocation`.
 - **AC-2** (FR-2) The agent-specific notes of every skill name the call form for Claude Code, GitHub Copilot CLI,
-  and OpenAI Codex CLI.
+  OpenAI Codex CLI, and Google Antigravity.
 - **AC-3** (FR-3, FR-4, FR-5) Every `SKILL.md` contains the block of §5.1 exactly once, word for word, in
   `## Start checks`; no skill contains `TODO: expected contract version`, `TODO: shared start-check block`, or
   `TODO: contract version this skill expects`.
@@ -169,10 +171,12 @@ From the implementation run of 2026-12-06 (`docs/implementation/skill-start-chec
 | D-7 | The block holds only the contract check. | Contract check plus feature resolution (does not fit `shade-kit-new` and the helpers, so two variants). |
 | D-8 | Names `shade-kit-*`, called by name; nothing plugin-specific. | Plugin name `shade-kit` or `sk` with `/<plugin>:<skill>`; short names `new`, `research`, … (collide without a namespace in Copilot CLI and Codex CLI). |
 | D-10 | The mismatch message depends on the direction and names the CLI version. | One generic message, with or without the version. |
+| AG | Google Antigravity is the fourth agent; its call form is `/<name>`, and its bullet in every skill is checked like the others (spec `agent-antigravity-support`, 2026-12-21). The name-based call form fits it without a change to the skill names. | A plugin-qualified call form `/<plugin>:<skill>` for Google Antigravity; no Google Antigravity bullet in the skeleton skills. |
 
 ## 8. Open Points
 
-- Whether `disable-model-invocation` (or its Copilot CLI and Codex CLI equivalents) should enforce P1 later. Today P1
-  is a text rule only (FR-10).
+- Whether `disable-model-invocation` (or its Copilot CLI and Codex CLI equivalents) should enforce P1 later. Google
+  Antigravity documents no such switch per skill (spec `agent-antigravity-support` §8). Today P1 is a text rule only
+  (FR-10).
 - How the human updates the skills (C4) and whether they are installed as plugins (C2, C3). The messages of §5.1 do
   not name a command until then.

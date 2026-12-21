@@ -55,8 +55,8 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **Keep in sync** on every rename, merge, or new skill: concept §3.2/§4, the workflow table in README.md, the
   End and Used by lists of the other skills (CLAUDE.md, section Skills).
 - **Agent facts:** question tool, subagents, call form, plugin format, and plugin/marketplace commands of Claude
-  Code, GitHub Copilot CLI, and OpenAI Codex CLI are in `docs/agent-capabilities.md` (A0, checked 2026-12-06). P8
-  notes and `install` build on that file, not on guesses.
+  Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity are in `docs/agent-capabilities.md` (A0,
+  checked 2026-12-06; Google Antigravity on 2026-12-21). P8 notes and `install` build on that file, not on guesses.
 
 ## 3. Packages
 
@@ -67,7 +67,9 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 #### A0 – Research: agent capabilities (Copilot CLI, Codex CLI)
 
 - **Status:** done 2026-12-06. Result: `docs/agent-capabilities.md`. Decision: the first `install` covers all
-  three agents (Claude Code, Copilot CLI, Codex CLI), see C3 and concept §8.
+  three agents (Claude Code, Copilot CLI, Codex CLI), see C3 and concept §8. Extended on 2026-12-21 by the spec
+  `agent-antigravity-support`: Google Antigravity is the fourth agent, with its own column in
+  `docs/agent-capabilities.md`, and the first `install` covers it too.
 - **Goal:** facts for the P8 notes and for `install`, instead of guesses in every skill.
 - **Scope:** for Claude Code, GitHub Copilot CLI, and OpenAI Codex CLI: skill location and format at user level,
   call form of a skill, structured question tool, subagent support, plugin/marketplace commands (install, update,
@@ -164,7 +166,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   `init` writes `"reviewSkill": null`; scenario tests S1–S5. Chain step 3 on Claude Code (`code-review` through the
   `Skill` tool inside the subagent) is proven in the scenario runs S2 and S3 on 2026-12-12 (Claude Code 2.1.345), with
   the call form of that day; that the path-target form reviews exactly the change set is not yet proven (spec
-  `skill-review` §7). Copilot CLI and Codex CLI still need the manual walk-through.
+  `skill-review` §7). Copilot CLI, Codex CLI, and Google Antigravity (added 2026-12-21; chain step 3 is none there)
+  still need the manual walk-through.
 - **Goal:** independent code review in a separate context, used by the Implement loop and called directly by the
   human. The result is one written review report per run.
 - **Decided (2026-12-12):**
@@ -400,23 +403,28 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   `skills/`, no copies.
 - **Decisions:** one repository as marketplace or a separate one; how the tag is selected (`v<SemVer>` or the
   `{name}--v{version}` tags of `claude plugin tag`); manifest placement (`.claude-plugin/plugin.json` for Claude
-  Code, root `plugin.json` for Copilot CLI and Codex CLI) and one `marketplace.json` all three accept – not
-  documented, so test it on each agent (`docs/agent-capabilities.md` §2.2).
+  Code, root `plugin.json` for Copilot CLI and Codex CLI, root `plugin.json` or `.antigravity-plugin/plugin.json`
+  for Google Antigravity) and one `marketplace.json` that Claude Code, Copilot CLI, and Codex CLI accept – not
+  documented, so test it on each agent (`docs/agent-capabilities.md` §2.2). Google Antigravity documents no
+  `marketplace.json`; it installs from the repository URL or a local path, and a ref on that install is not
+  documented: decide how it gets the skills of the release tag.
 - **Depends on:** A0, A1. Best after the step skills, so the first release ships usable skills.
 
-#### C3 – `install [--agent claude|copilot|codex]`
+#### C3 – `install [--agent claude|copilot|codex|antigravity]`
 
 - **Goal:** install the skills at user level through each agent's own CLI (§3.1, §8).
-- **Scope:** command, agent detection, installers for Claude Code, Copilot CLI, and Codex CLI in one PR (decision
-  2026-12-06, A0); an `IAgentInstaller` seam per agent over `IExternalCommandRunner`; `--json` envelope listing
-  what was installed or skipped per agent; errors when an agent CLI is missing. Commands per agent:
-  `docs/agent-capabilities.md` §2.3.
+- **Scope:** command, agent detection, installers for Claude Code, Copilot CLI, Codex CLI, and Google Antigravity in one
+  PR (decision 2026-12-06, A0; Google Antigravity added 2026-12-21, spec `agent-antigravity-support`); an
+  `IAgentInstaller` seam per agent over `IExternalCommandRunner`; `--json` envelope listing what was installed or
+  skipped per agent; errors when an agent CLI is missing. Commands per agent: `docs/agent-capabilities.md` §2.3.
 - **Notes:** Copilot CLI and Codex CLI are not installed on the maintainer's machine; their installers need a test
-  machine or a CI job with both CLIs. Copilot CLI documents no `--json` for `plugin install`.
+  machine or a CI job with both CLIs. Copilot CLI documents no `--json` for `plugin install`. Google Antigravity is
+  not installed there either; its installer runs `agy plugin install` (no ref documented, see C2) and reads
+  `agy plugin list --json`.
 - **Decisions for the spec:** behaviour when no agent is detected; whether it works outside a git repository (it
   should, like `version`); exit code when one of several agents fails.
 - **Size:** larger than one command; if it does not fit one PR, split by layer (seam and Claude Code first, the
-  other two installers next), not by product scope.
+  other installers next), not by product scope.
 - **Depends on:** C2.
 
 #### C4 – `update`

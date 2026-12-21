@@ -15,7 +15,7 @@ final `review.md` template with its severity rubric.
 **Goals**
 
 - `skills/shade-kit-review/SKILL.md` has no skeleton banner and no `TODO`, and works for every scope kind, with and
-  without a current feature, on all three agents (P8).
+  without a current feature, on all four agents (P8).
 - `review.md` is final: no "Skeleton template" banner, a guidance comment with the severity rubric, and a readable
   core that the Implement loop and DOD-05 rely on.
 - The review stays independent: the subagent never gets the implementer's conclusions. The only earlier judgement it
@@ -29,7 +29,8 @@ final `review.md` template with its severity rubric.
 - The loop logic of `shade-kit-implement` (rounds, simplify, the question after three rounds, what goes into
   `verification.md`) stays with B6. Only what it passes to the helper and reads from it is part of this contract.
 - No automatic fix of findings. Neither the helper nor the subagent changes code.
-- No scenario tests for GitHub Copilot CLI and OpenAI Codex CLI; they need a manual walk-through (§7).
+- No scenario tests for GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity; they need a manual walk-through
+  (§7).
 
 ## 3. Context
 
@@ -130,6 +131,8 @@ final `review.md` template with its severity rubric.
     it returns findings but writes no report file, the chain goes on with step 4 (FR-13).
   - OpenAI Codex CLI: the system skill `review-agent`, loaded through an explicit `$review-agent` in the delegation
     message.
+  - Google Antigravity: none; it documents no review skill, review agent type, or review command, so the chain goes
+    on with step 4 (spec `agent-antigravity-support` FR-6).
   Step 3 for Claude Code, as far as proven (§7): the scenario runs S2 and S3 on 2026-12-12 (Claude Code 2.1.345) showed
   that a subagent started by the helper can invoke the bundled `code-review` through the `Skill` tool, with the call
   form of that day (no explicit level). A re-run of S2 the same day with the level guard (explicit `high`, before the
@@ -173,13 +176,13 @@ final `review.md` template with its severity rubric.
 ### 4.6 Subagent
 
 - **FR-19** The helper starts one subagent (Claude Code: Agent tool; Copilot CLI: `task` tool; Codex CLI: delegation
-  requested in the skill text) and gives it only: the review skill and its chain step, the scope and its change set
-  (for `branch` and `branch-and-uncommitted` also the base), the report structure from
-  `.shadekit/templates/review.md` (P6), the report path, the branch name, the date, `spec.md` and `plan.md` when there
-  is a feature, and the do-not-repeat list. It never gives the implementer's conclusions, the conversation, or the
-  results of earlier rounds, and it tells the subagent not to read the feature's `reviews/`, `checks/`, or
-  `verification.md`, so that earlier judgements do not anchor the review; the do-not-repeat list (FR-17) is the only
-  earlier judgement the subagent gets.
+  requested in the skill text; Google Antigravity: `invoke_subagent` tool) and gives it only: the review skill and its
+  chain step, the scope and its change set (for `branch` and `branch-and-uncommitted` also the base), the report
+  structure from `.shadekit/templates/review.md` (P6), the report path, the branch name, the date, `spec.md` and
+  `plan.md` when there is a feature, and the do-not-repeat list. It never gives the implementer's conclusions, the
+  conversation, or the results of earlier rounds, and it tells the subagent not to read the feature's `reviews/`,
+  `checks/`, or `verification.md`, so that earlier judgements do not anchor the review; the do-not-repeat list (FR-17)
+  is the only earlier judgement the subagent gets.
 - **FR-20** When the agent cannot start a subagent in this session, the helper stops and says so. It does not review
   in its own context.
 - **FR-21** The subagent reviews the change set against `spec.md`, `plan.md`, and the quality bar (DOD-06), with the
@@ -258,9 +261,10 @@ final `review.md` template with its severity rubric.
   (P6) and keeps the readable core (FR-23); a direct call never moves the phase; no commit, push, branch, or pull
   request (P7).
 - **FR-34** The section "Agent-specific notes (P8)" has one bullet per agent with the call form (`/shade-kit-review`
-  in Claude Code and GitHub Copilot CLI, `$shade-kit-review` in OpenAI Codex CLI), the subagent tool, the question
-  tool (Claude Code: `AskUserQuestion`; Copilot CLI: `ask_user`, plain text when it is off; Codex CLI:
-  `request_user_input` in Plan mode, plain text otherwise), and step 3 of the chain (FR-11).
+  in Claude Code, GitHub Copilot CLI, and Google Antigravity, `$shade-kit-review` in OpenAI Codex CLI), the subagent
+  tool, the question tool (Claude Code: `AskUserQuestion`; Copilot CLI: `ask_user`, plain text when it is off; Codex
+  CLI: `request_user_input` in Plan mode, plain text otherwise; Google Antigravity: `ask_question`, plain text where it
+  is not available), and step 3 of the chain (FR-11).
 
 ### 4.11 Documents and tests
 
@@ -360,7 +364,7 @@ walk-through of A5 covers them (§7).
 
 ## 7. Open Points
 
-- The scenarios cover Claude Code only. Copilot CLI and Codex CLI need a manual walk-through
+- The scenarios cover Claude Code only. Copilot CLI, Codex CLI, and Google Antigravity need a manual walk-through
   (`docs/agent-capabilities.md` §2.1): loading the helper from `shade-kit-implement`, the subagent, and step 3 of the
   chain on each agent.
 - Step 3 for Claude Code (`code-review` through the `Skill` tool inside a subagent) is not documented. Proven on
@@ -393,7 +397,7 @@ must keep), and D-4 (whether the next run gets the `not an issue` findings).
 
 | ID | Decision | Reason |
 |---|---|---|
-| D-2 | Review skill chain: named for the call → `reviewSkill` → the agent's own review skill where a subagent can use it (Claude Code `code-review` via `Skill`; Copilot CLI agent type `code-review` via `task`; Codex CLI `$review-agent`) → none, template rubric (FR-9, FR-11, FR-13, FR-14). | Uses what each agent has (agent-capabilities row 11) and still works when it has nothing. |
+| D-2 | Review skill chain: named for the call → `reviewSkill` → the agent's own review skill where a subagent can use it (Claude Code `code-review` via `Skill`; Copilot CLI agent type `code-review` via `task`; Codex CLI `$review-agent`; Google Antigravity none) → none, template rubric (FR-9, FR-11, FR-13, FR-14). | Uses what each agent has (agent-capabilities row 11) and still works when it has nothing. |
 | D-3 | Base of `branch` = the branch `refs/remotes/origin/HEAD` points to; change set from the merge base to `HEAD` (FR-5). | The remote's own default, no guessing of `main` or `master`. |
 | D-20 | Without `origin/HEAD` the helper asks for the base in every run; nothing is remembered (FR-6). | No hidden state outside the CLI (P2). |
 | D-4 | Earlier `not an issue` findings go to the subagent as a do-not-repeat list; reported again only when the code changed so that the reason no longer holds (FR-17, FR-18). | The human's decision is not the implementer's conclusion, so independence holds, and the loop does not raise the same finding again. |
@@ -412,6 +416,7 @@ must keep), and D-4 (whether the next run gets the `not an issue` findings).
 | S-6 | An Overview count that differs from the findings is a template deviation, not a block; counts come from the findings (FR-25). | The core is present and readable; the findings are the source of truth. |
 | D-25 | `branch`, `uncommitted`, and `branch-and-uncommitted` leave out `.shadekit/`; `manual` reviews what was named (FR-7). | Artifacts are inputs, not code under review; reports never review themselves, and `uncommitted` right after a review run can be empty. |
 | A5 | Kept from work package A5 (2026-12-12): the four scope kinds, `branch-and-uncommitted` from `shade-kit-implement`, the scope question in a direct call, the report location and content, what the subagent gets, severities and IDs, the blocking rule, only the human marks `not an issue`, a direct call never moves the phase, P7, one report per run, DOD-05 reads the highest `n`. | Decided before this spec; restated in FR-2 to FR-4, FR-15 to FR-21, FR-27, FR-28, FR-30, FR-33. |
+| AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; the subagent is started with `invoke_subagent`, and chain step 3 is none, so the review goes to step 4 (FR-11, FR-19, FR-34, D-2). | Google Antigravity documents no review skill or agent; `/teamwork` is for paid plans only and writes no documented report. |
 
 S-1 to S-6 were added while writing this spec; they close gaps the decision list left open and do not change any
 decision above. The human confirmed them (D-26) and decided D-25 on the open point the spec draft raised.

@@ -95,6 +95,7 @@ Then:
 - **Claude Code:** question tool `AskUserQuestion`; call form `/shade-kit-diagnose-bug`.
 - **GitHub Copilot CLI:** call form `/shade-kit-diagnose-bug`; TODO question tool.
 - **OpenAI Codex CLI:** call form `$shade-kit-diagnose-bug`; TODO question tool.
+- **Google Antigravity:** call form `/shade-kit-diagnose-bug`; TODO question tool.
 
 ## End
 
