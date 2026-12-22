@@ -104,7 +104,7 @@ public class RepositoryFilesTests
         var act = () => sut.ListFiles("features/a-1");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/a-1");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features/a-1");
     }
 
     [Fact]
@@ -119,7 +119,7 @@ public class RepositoryFilesTests
         var act = () => sut.ListDirectories("missing");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("missing");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("missing");
     }
 
     [Fact]
@@ -151,7 +151,7 @@ public class RepositoryFilesTests
         var act = () => sut.DeleteDirectory("features/a-1");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/a-1");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features/a-1");
     }
 
     [Fact]
@@ -168,7 +168,7 @@ public class RepositoryFilesTests
         var act = () => sut.DeleteDirectory("features/a-1");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/a-1");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features/a-1");
         fileSystem.File.Exists(Path.Combine(OutsideDirectory, "secret.md")).Should().BeTrue();
     }
 
@@ -224,7 +224,7 @@ public class RepositoryFilesTests
         var act = () => sut.DeleteFile("features/secret.md");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/secret.md");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features/secret.md");
         fileSystem.File.Exists(Path.Combine(OutsideDirectory, "secret.md")).Should().BeTrue();
     }
 
@@ -240,7 +240,7 @@ public class RepositoryFilesTests
         var act = () => sut.ListFiles("missing");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("missing");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("missing");
     }
 
     [Fact]
@@ -257,7 +257,7 @@ public class RepositoryFilesTests
         var act = () => sut.ListDirectories("features");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features");
     }
 
     [Theory]
@@ -311,7 +311,7 @@ public class RepositoryFilesTests
         var act = () => sut.GetFileLength("features/a-1/spec.md");
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be("features/a-1/spec.md");
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be("features/a-1/spec.md");
     }
 
     [Fact]

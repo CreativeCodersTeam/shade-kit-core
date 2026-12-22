@@ -208,6 +208,56 @@ internal static class FaultyFileSystem
         return fileSystem;
     }
 
+    /// <summary>
+    /// Creates a file system that throws an <see cref="IOException" /> on every call of <c>IFile.Move</c>.
+    /// </summary>
+    /// <remarks>
+    /// The failing move does not reach <paramref name="inner" />; all other calls are passed through to it. The
+    /// limitation of <see cref="FailOnWrite" /> for methods with a <see cref="ReadOnlySpan{T}" /> parameter applies
+    /// here as well.
+    /// </remarks>
+    /// <param name="inner">The file system that receives every call that does not fail.</param>
+    /// <returns>A file system that wraps <paramref name="inner" /> and fails on every move of a file.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="inner" /> is <see langword="null" />.</exception>
+    public static IFileSystem FailOnMove(MockFileSystem inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+
+        var file = A.Fake<IFile>(options => options.Wrapping(inner.File));
+        A.CallTo(file).Where(call => call.Method.Name == nameof(IFile.Move), writer => writer.Write("a move of a file"))
+            .Throws(_ => new IOException(FailureMessage));
+
+        var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(inner));
+        A.CallTo(() => fileSystem.File).Returns(file);
+
+        return fileSystem;
+    }
+
+    /// <summary>
+    /// Creates a file system that opens every file normally but fails while content is written to it.
+    /// </summary>
+    /// <remarks>
+    /// Does for every path what <see cref="FailOnContentWrite" /> does for one, for files whose names a test cannot
+    /// know, such as temporary files.
+    /// </remarks>
+    /// <param name="inner">The file system that receives every call.</param>
+    /// <returns>A file system that wraps <paramref name="inner" /> and fails on every content write.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="inner" /> is <see langword="null" />.</exception>
+    public static IFileSystem FailOnEveryContentWrite(MockFileSystem inner)
+    {
+        ArgumentNullException.ThrowIfNull(inner);
+
+        var file = A.Fake<IFile>(options => options.Wrapping(inner.File));
+        A.CallTo(() => file.Open(A<string>._, A<FileMode>._, A<FileAccess>._, A<FileShare>._))
+            .ReturnsLazily((string path, FileMode mode, FileAccess access, FileShare share) =>
+                new FailingWriteStream(inner.File.Open(path, mode, access, share)));
+
+        var fileSystem = A.Fake<IFileSystem>(options => options.Wrapping(inner));
+        A.CallTo(() => fileSystem.File).Returns(file);
+
+        return fileSystem;
+    }
+
     private static bool IsWrite(IFakeObjectCall call)
     {
         var name = call.Method.Name;

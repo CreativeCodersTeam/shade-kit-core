@@ -274,7 +274,7 @@ public class WorkflowContextLoaderTests
 
         // Assert
         (await act.Should().ThrowAsync<FileOperationException>())
-            .Which.RelativePath.Should().Be(".shadekit/features/a-1/feature.json");
+            .Which.Path.Should().Be(".shadekit/features/a-1/feature.json");
     }
 
     [Fact]

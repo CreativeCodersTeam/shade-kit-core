@@ -45,7 +45,7 @@ internal static class ShadeKitStructureWriter
     /// <exception cref="FileOperationException">
     /// A file or directory cannot be created, for example because a file appeared at a path after its existence check,
     /// because access is denied, because writing its content failed (the incomplete file is removed), or because a
-    /// symbolic link on its way leads outside the repository root. <see cref="FileOperationException.RelativePath" />
+    /// symbolic link on its way leads outside the repository root. <see cref="FileOperationException.Path" />
     /// names the failing path; the paths before it have been processed, the paths after it have not.
     /// </exception>
     public static IReadOnlyList<InitEntry> Write(RepositoryFiles files, IReadOnlyList<ShippedTemplate> templates,

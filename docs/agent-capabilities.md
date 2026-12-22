@@ -6,9 +6,10 @@
 | Checked on | 2026-12-06; row 11 (code review) and its §2.1 bullet on 2026-12-12; the Google Antigravity column on 2026-12-21 (spec `agent-antigravity-support`) |
 | Versions | Claude Code 2.1.332 (installed locally; `claude plugin … --help` checked). Copilot CLI: newest changelog entry 1.0.121 (2026-12-04), not installed locally. Codex CLI: latest release `rust-v0.174.0` (2026-12-04), prerelease `rust-v0.176.0-alpha.25` (2026-12-06), source read on `main` the same day, not installed locally. Row 11 (2026-12-12): Claude Code 2.1.345 (installed locally); Copilot CLI newest changelog entry 1.0.125 (2026-12-11); Codex CLI latest release `rust-v0.177.3` (2026-12-11), source read on `main` at `640a5d9e24`. Google Antigravity (2026-12-21, [AG-CHANGELOG]): App v2.42.0 (2026-12-17), CLI `agy` v1.5.30 (2026-12-12), Antigravity IDE v2.10.0 (2026-12-04), IDE extensions v1.14.0 (2026-11-30); not installed locally. |
 | Method | Official sources only (vendor docs, vendor GitHub repositories, vendor blog). Every cell below was checked against the cited page on the date above (row 11: on 2026-12-12; the Google Antigravity column: on 2026-12-21, read from the static HTML of the doc pages). None of the doc pages shows a publication date. Row 11 also records one local observation and two scenario runs, marked as such. |
-| Used by | P8 notes in the skills (A1, A2, A5, B-packages), plugin packaging (C2), `install` / `update` (C3, C4); concept P8 and §8. |
+| Used by | P8 notes in the skills (A1, A2, A5, B-packages), skill locations of `install` / `update` / `uninstall` (row 2, spec `cli-skill-install`); concept P8 and §8. |
 
-Products change quickly. Check this file again before C2 and C3 start, and update "Checked on" when you do.
+Products change quickly. Check row 2 again before the target table of `install` changes (spec `cli-skill-install`
+FR-7), and update "Checked on" when you do.
 
 "Google Antigravity" means all its surfaces: the Antigravity App, the Antigravity CLI (`agy`), and the standalone
 Antigravity IDE (spec `agent-antigravity-support`). App and CLI share one agent harness ([GDB-TRANSITION]); where the
@@ -88,7 +89,10 @@ references in brackets point to section 4.
     rubric (step 4). `/teamwork` is not used: it is for paid plans only, and nothing documents that a subagent can
     start it or that it writes a report file.
 
-### 2.2 Packaging (C2)
+### 2.2 Packaging as plugins (C2)
+
+`shade-kit install` copies the skills embedded in the CLI into the user folders of row 2 and uses no plugin mechanism
+(spec `cli-skill-install`). §2.2 and §2.3 keep the plugin facts in case the skills are also to be offered as plugins.
 
 - **One repository can serve all four agents.** `.claude-plugin/marketplace.json` is read by Claude Code (primary),
   Copilot CLI ("also looks for"), and Codex CLI ("legacy-compatible"); Google Antigravity documents no
@@ -111,9 +115,9 @@ references in brackets point to section 4.
   (`GitVersion.yml`); C2 decides whether the marketplace is pinned to the kit's `v<SemVer>` tag (works with plain
   `#ref`) or needs plugin-specific tags.
 
-### 2.3 `install` and `update` (C3, C4)
+### 2.3 Plugin commands per agent (not used by `install`)
 
-Per agent, the commands `install` would run (pin = the tag that matches the CLI version, concept §8):
+Per agent, the commands that would install the skills as a plugin (pin = a release tag of the kit):
 
 | Step | Claude Code | Copilot CLI | Codex CLI | Google Antigravity |
 |---|---|---|---|---|
@@ -122,18 +126,17 @@ Per agent, the commands `install` would run (pin = the tag that matches the CLI 
 | Read installed state | `claude plugin list --json` | `copilot plugin list --json` | `codex plugin list --json` | `agy plugin list --json` |
 | Remove | `claude plugin uninstall <plugin> --json` | `copilot plugin uninstall <plugin>` | `codex plugin remove <plugin>@<marketplace> --json` | `agy plugin uninstall <plugin>` |
 
-- Claude Code, Copilot CLI, and Codex CLI can pin a marketplace to a git tag, so §8 "skills from the release tag that
-  matches the CLI version" is possible for them. Google Antigravity documents no ref for
-  `agy plugin install https://github.com/<owner>/<repo>`. One possible path is that `install` fetches the tag itself
-  and runs `agy plugin install <local path>`; C2/C3 must verify a path before §8 holds for Google Antigravity.
-- All four install at user level, which matches §8. Claude Code needs `--scope user` (the default); Copilot CLI,
+- Claude Code, Copilot CLI, and Codex CLI can pin a marketplace to a git tag. Google Antigravity documents no ref for
+  `agy plugin install https://github.com/<owner>/<repo>`; whether fetching the tag and running
+  `agy plugin install <local path>` works is not verified.
+- All four install plugins at user level. Claude Code needs `--scope user` (the default); Copilot CLI,
   Codex CLI, and Google Antigravity have no scope option (Google Antigravity stages plugins in
   `~/.gemini/config/plugins/`).
-- Only Claude Code and Codex CLI document `--json` for install. For Copilot CLI and Google Antigravity, `install` has
-  to parse text output or check `copilot plugin list --json` / `agy plugin list --json` afterwards.
-- **`update` to a new tag is not documented for any agent.** `marketplace update` / `upgrade` refreshes from the
+- Only Claude Code and Codex CLI document `--json` for the plugin installation. For Copilot CLI and Google Antigravity,
+  a caller has to parse text output or check `copilot plugin list --json` / `agy plugin list --json` afterwards.
+- **Moving a plugin to a new tag is not documented for any agent.** `marketplace update` / `upgrade` refreshes from the
   configured source, but no agent documents how to move an added marketplace to another ref. The likely path is
-  `marketplace remove` + `marketplace add` at the new tag + reinstall; C4 must verify it on each agent. Google
+  `marketplace remove` + `marketplace add` at the new tag + reinstall, not verified on any agent. Google
   Antigravity has no update command; the likely path is `agy plugin uninstall` + `agy plugin install` of the new tag.
 
 ## 3. Open points
@@ -143,21 +146,21 @@ Per agent, the commands `install` would run (pin = the tag that matches the CLI 
   loading by another skill.
 - One `plugin.json` / `marketplace.json` that all four agents accept: not documented; test in C2.
 - How a Codex CLI user calls a skill that comes from a plugin (namespace syntax): not documented.
-- Moving an installed marketplace to another tag (`update`): not documented for any agent.
+- Moving an installed marketplace to another tag: not documented for any agent.
 - Copilot CLI: `--json` on `plugin install`, and a ref on a direct `plugin install OWNER/REPO` (changelog: "Support
   owner/repo#ref syntax when adding plugins from the marketplace" is ambiguous).
-- Copilot CLI and Codex CLI were not installed for this check; their command lines come from the docs only. C3
-  needs a test machine or CI job with both CLIs.
+- Copilot CLI and Codex CLI were not installed for this check; their command lines and skill
+  folders come from the docs only.
 - Google Antigravity:
   - Installing a plugin at a git tag (a ref on `agy plugin install https://github.com/<owner>/<repo>`): not
-    documented; verify in C2/C3 (§2.3).
+    documented; verify if C2 is taken up (§2.3).
   - The call form of a plugin skill (`/<skill>` or `/<plugin>:<skill>`): the docs conflict (row 3); verify in C2.
   - Whether a subagent started with `invoke_subagent` gets `AGENTS.md` and the rules: not documented.
   - A per-skill switch that keeps a skill away from the model (like `disable-model-invocation`): not documented.
   - Which shell the agent runs commands in (PowerShell or `cmd.exe` on Windows): not documented; the docs name `sh`
     and `cmd.exe` only for hooks.
-  - Google Antigravity was not installed for this check; its command lines come from the docs only. C3 needs a test
-    machine with the Antigravity CLI.
+  - Google Antigravity was not installed for this check; its command lines and skill folders come from the docs
+    only.
 
 ## 4. Sources (accessed 2026-12-06; Google Antigravity 2026-12-21)
 

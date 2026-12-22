@@ -16,8 +16,9 @@ namespace CreativeCoders.ShadeKit.Cli;
 /// </para>
 /// <para>
 /// The argument parser takes the token after a <see cref="bool" /> option as its value. Before the host runs, the
-/// boundary therefore moves the flags <c>--json</c>, <c>--active</c>, and <c>--yes</c> to the end of the arguments
-/// (see <see cref="MoveFlagsToEnd" />), so a flag before a positional value or a stray argument does not consume it.
+/// boundary therefore moves the flags <c>--json</c>, <c>--active</c>, <c>--yes</c>, and <c>--force</c> to the end of
+/// the arguments (see <see cref="MoveFlagsToEnd" />), so a flag before a positional value or a stray argument does not
+/// consume it.
 /// </para>
 /// </remarks>
 internal static class UsageErrorBoundary
@@ -28,7 +29,9 @@ internal static class UsageErrorBoundary
 
     private const string YesOption = "--yes";
 
-    private static readonly string[] FlagOptions = [JsonOption, ActiveOption, YesOption];
+    private const string ForceOption = "--force";
+
+    private static readonly string[] FlagOptions = [JsonOption, ActiveOption, YesOption, ForceOption];
 
     /// <summary>
     /// Runs the CLI host and maps its result to a SHADE Kit exit code.
@@ -73,7 +76,8 @@ internal static class UsageErrorBoundary
     }
 
     /// <summary>
-    /// Moves the flags <c>--json</c>, <c>--active</c>, and <c>--yes</c> to the end of the specified arguments.
+    /// Moves the flags <c>--json</c>, <c>--active</c>, <c>--yes</c>, and <c>--force</c> to the end of the specified
+    /// arguments.
     /// </summary>
     /// <remarks>
     /// Only tokens that equal a flag exactly, compared ordinally, are moved; for example <c>--JSON</c> or

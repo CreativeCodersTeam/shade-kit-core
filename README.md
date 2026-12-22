@@ -6,18 +6,17 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
 
 > [!WARNING]
-> SHADE Kit Core is in early development. The `shade-kit init`, `shade-kit feature`,
-> [workflow commands](#shade-kit-workflow-commands), and [`shade-kit version`](#shade-kit-version) work today. The
-> agent skills are still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`,
-> `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and
-> `shade-kit-review`, and the other commands are planned (see [Roadmap](#roadmap)). Names and formats may change.
+> SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today. The agent skills are
+> still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`,
+> `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and `shade-kit-review`.
+> `shade-kit install` installs the skeletons too. Names and formats may change.
 
 ## Overview
 
 SHADE Kit Core leads an AI coding agent through a fixed flow, **New → Spec → Implement → Done**. It has two parts:
 the `shade-kit` CLI, which owns repository setup and workflow state, and a set of agent skills, one per step. All
 four supported agents (Claude Code, GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity) use one skill
-source.
+source, which the CLI carries and installs.
 
 - **Human in charge:** a step runs only when a human calls its skill. No skill starts another step.
 - **Two approvals:** a human approves the spec before implementation starts and the result before it is done.
@@ -53,7 +52,7 @@ to call next. It only reads and never moves the phase.
 A skill is called by its name: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity (the form in the
 table), `$<name>` in OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with
 `shade-kit version --json` that the CLI implements the contract the skill expects, and stops with a message that says
-whether to update the CLI or the skills.
+whether to update the CLI or the skills (with `shade-kit update`).
 
 The steps write their artifacts (`spec.md`, `plan.md`, `reviews/review-<n>.md`, `verification.md`, …) into the
 feature folder under `.shadekit/features/<feature-id>/`. These files are committed together with the code.
@@ -84,6 +83,15 @@ git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
 cd shade-kit-core
 dotnet build
 ```
+
+Then install the skills for the agents you use. This works in any directory and is needed once per user:
+
+```sh
+dotnet run --project /path/to/shade-kit-core/src/CreativeCoders.ShadeKit.Cli -- install --agent claude,codex
+```
+
+The agents are `claude`, `copilot`, `codex`, and `antigravity`. After every update of the CLI, run `shade-kit update` to
+bring the skills to the new version (see [the skill commands](#shade-kit-install-update-uninstall)).
 
 Run `init` inside the git repository you want to set up:
 
@@ -158,6 +166,97 @@ Each entry's `result` is `created`, `skipped`, `updated`, or `unchanged`.
 
 The only warning code is `managed-section-malformed`. It means the managed-section markers in `AGENTS.md` or
 `CLAUDE.md` are broken.
+
+## `shade-kit install`, `update`, `uninstall`
+
+The CLI carries the skills. These commands copy them into the user-level skills folders of your agents, keep them at
+the version of the CLI, and remove them. They need no network and no agent CLI, and they work in any directory, also
+outside a git repository:
+
+```text
+shade-kit install --agent <a>[,<a>…] [--force] [--json]
+shade-kit update [--force] [--json]
+shade-kit uninstall --agent <a>[,<a>…] [--force] [--json]
+```
+
+| Agent                | `--agent`     | Skills folder             |
+|----------------------|---------------|---------------------------|
+| Claude Code          | `claude`      | `~/.claude/skills`        |
+| GitHub Copilot CLI   | `copilot`     | `~/.agents/skills`        |
+| OpenAI Codex CLI     | `codex`       | `~/.agents/skills`        |
+| Google Antigravity   | `antigravity` | `~/.gemini/config/skills` |
+
+- `install` writes every skill for the named agents. Running it again leaves equal skills alone and replaces outdated
+  ones. GitHub Copilot CLI and OpenAI Codex CLI share one copy.
+- `update` works for every agent the skills were installed for. It rewrites outdated skills, adds new ones, and removes
+  skills that the CLI no longer ships. Run it after every update of the CLI.
+- `uninstall` removes the skills of the named agents. Files that another agent still uses stay.
+- `--agent` is required for `install` and `uninstall`; the CLI does not detect agents. Several agents are one
+  comma-separated list without spaces (`--agent claude,codex`). Repeating the option is a usage error.
+- The manifest `~/.shade-kit/skills-manifest.json` records which skill lies where, for which agents, with its version
+  and hash. An invalid manifest stops every run with `manifest-invalid` and is never replaced, also not with `--force`.
+- Your changes are protected: all skill folders are checked before the first write. If a skill was changed by hand
+  (`skill-modified`), or the CLI did not install what stands in its place (`skill-not-managed`), such as other files at
+  the paths of the skill or a symbolic link, the command changes nothing and fails with `skill-conflict`. Each conflict
+  is one warning with the path of the skill folder.
+- `--force` overwrites or deletes these skills **without a backup**. A symbolic link in the place of a skill folder is
+  removed itself; its target is not touched.
+- Files that you added to a skill folder are kept, also with `--force`, unless a file of the skill needs their path.
+
+```console
+$ shade-kit install --agent codex,copilot
+Skills folder: /Users/me/.agents/skills (codex, copilot)
+  created    shade-kit-checklist
+  created    shade-kit-diagnose-bug
+  …
+  created    shade-kit-status
+```
+
+With `--json`, every one of these commands writes exactly one envelope to standard output, like `init`:
+
+```json
+{
+  "ok": true,
+  "data": {
+    "version": "1.2.0",
+    "directories": [
+      {
+        "directory": "/Users/me/.agents/skills",
+        "agents": ["codex", "copilot"],
+        "skills": [
+          { "name": "shade-kit-checklist", "result": "unchanged" },
+          { "name": "shade-kit-new", "result": "updated" }
+        ]
+      }
+    ]
+  },
+  "warnings": [],
+  "error": null
+}
+```
+
+`agents` are the agents that still use the folder after the run. Each skill's `result` is `created`, `updated`,
+`unchanged`, `moved` (from another skills folder of the agent), or `removed`.
+
+| Exit code | Meaning                         | Error codes                                                                 |
+|-----------|---------------------------------|-----------------------------------------------------------------------------|
+| `0`       | Success, also with warnings     | —                                                                           |
+| `1`       | Domain or IO error              | `skill-conflict`, `manifest-invalid`, `io-error`                            |
+| `2`       | Usage error, such as a missing `--agent` or an unknown agent | `usage-error`                                  |
+
+The warning codes are `skill-modified` and `skill-not-managed` (only together with `skill-conflict`), and
+`nothing-installed` (`update` or `uninstall` found no installed skills for the agents; the exit code stays `0`).
+
+Known limits:
+
+- Do not run two of these commands at the same time: there is no lock.
+- There is no rollback. After an `io-error`, run the command again with the same CLI version to complete the rest. A
+  skill that was interrupted between two of its files can need `--force` at once, and so can one whose files were already
+  deleted while a file of yours keeps its folder. A skill whose files were written, but not recorded in the manifest, can
+  need `--force` when a newer CLI version runs next.
+- Environment variables that move the configuration folder of an agent, such as `CLAUDE_CONFIG_DIR`, are ignored.
+
+See the [specification](docs/specs/cli-skill-install.md).
 
 ## `shade-kit feature`
 
@@ -397,8 +496,8 @@ like `init`:
 | Path                              | Contents                                                          |
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
-| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`, and `shade-kit-status`) |
+| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope, shipped templates |
+| `skills/`                         | Step and helper skills, embedded in the CLI (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`, and `shade-kit-status`) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
@@ -415,6 +514,8 @@ dotnet test
 
 - The build treats warnings as errors, including the .NET analyzers and SonarAnalyzer.
 - Package versions are managed centrally in `Directory.Packages.props`.
+- The build embeds the files of `skills/` in the CLI (hidden files excepted), so a changed skill needs a new build
+  before `shade-kit install` or `update` writes it.
 - The tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that runs the
   scenario without the skill, and tests that run it with the skill. They run by hand, not in CI; see
   `tests/skills/README.md`. The unit tests check that every skill carries the same start-check block as
@@ -470,6 +571,7 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 - [Concept: scope and workflow](docs/shade-kit-initial-concept.md)
 - [Specification: `shade-kit init`](docs/specs/cli-init-command.md)
 - [Implementation report: `shade-kit init`](docs/implementation/cli-init-command.md)
+- [Specification: `shade-kit install`, `update`, `uninstall`](docs/specs/cli-skill-install.md)
 - [Specification: `shade-kit feature`](docs/specs/cli-feature-commands.md)
 - [Specification: `shade-kit feature drop`](docs/specs/cli-feature-drop.md)
 - [Specification: workflow commands](docs/specs/cli-phase-commands.md)
@@ -480,7 +582,7 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 | Command                                         | Purpose                                                  | Status    |
 |-------------------------------------------------|----------------------------------------------------------|-----------|
 | `init`                                          | Set up `.shadekit/` and the agent instruction files      | Available |
-| `install` / `update`                            | Install or update the skills for the detected agents     | Planned   |
+| `install` / `update` / `uninstall`              | Install, update, or remove the skills for the named agents (see [the skill commands](#shade-kit-install-update-uninstall)) | Available |
 | `feature new` / `list` / `current` / `show` / `set` / `drop` | Create and delete features and choose the current one (see [`shade-kit feature`](#shade-kit-feature)) | Available |
 | `status`                                        | Show the phase and the skills to call next (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |

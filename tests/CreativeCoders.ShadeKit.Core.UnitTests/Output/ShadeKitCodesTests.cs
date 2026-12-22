@@ -109,4 +109,27 @@ public class ShadeKitCodesTests
         code.Should().Be(expectedCode);
         exitCode.Should().Be(expectedExitCode);
     }
+
+    [Theory]
+    [Trait("Requirement", "cli-skill-install:FR-12")]
+    [Trait("Requirement", "cli-skill-install:FR-18")]
+    [Trait("Requirement", "cli-skill-install:FR-24")]
+    [InlineData(ShadeKitCodes.SkillConflict, "skill-conflict", ShadeKitCodes.SkillConflict, 1)]
+    [InlineData(ShadeKitCodes.ManifestInvalid, "manifest-invalid", ShadeKitCodes.ManifestInvalid, 1)]
+    [InlineData(ShadeKitCodes.SkillModified, "skill-modified", ShadeKitCodes.SkillConflict, 1)]
+    [InlineData(ShadeKitCodes.SkillNotManaged, "skill-not-managed", ShadeKitCodes.SkillConflict, 1)]
+    [InlineData(ShadeKitCodes.NothingInstalled, "nothing-installed", null, 0)]
+    public void Codes_SkillInstallCodeTable_MatchSpecifiedValues(string code, string expectedCode,
+        string? errorCodeOfEnvelope, int expectedExitCode)
+    {
+        // Arrange — skill-modified and skill-not-managed are warnings that always come with the error skill-conflict
+        var error = errorCodeOfEnvelope is null ? null : new ShadeKitError(errorCodeOfEnvelope, "message");
+
+        // Act
+        var exitCode = ShadeKitExitCodes.For(error);
+
+        // Assert
+        code.Should().Be(expectedCode);
+        exitCode.Should().Be(expectedExitCode);
+    }
 }

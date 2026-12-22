@@ -122,4 +122,4 @@ CLI contract 1
   CLI refuse a mismatch, is out of scope and stays **Proposed**. Until then, a caller reads `data.contract` and
   compares it itself.
 - When `CliContract.Current` changes is not yet defined beyond "a change that breaks skills written for the old
-  number"; this belongs to the release process of the planned `install` / `update` commands.
+  number"; this belongs to the release process of the CLI, which embeds the skills (spec `cli-skill-install`).

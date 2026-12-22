@@ -67,6 +67,34 @@ internal static partial class RepositorySkills
     }
 
     /// <summary>
+    /// Gets the paths of all files below the skill directories, without hidden files and without files in hidden
+    /// directories (name starts with <c>.</c>, for example <c>.DS_Store</c>).
+    /// </summary>
+    /// <returns>
+    /// The paths relative to <c>skills/</c> with <c>/</c> as separator, for example <c>shade-kit-new/SKILL.md</c>.
+    /// </returns>
+    public static IReadOnlyList<string> DiscoverSkillFilePaths()
+    {
+        var skillsDirectory = Path.Combine(LazyRepositoryRoot.Value, "skills");
+
+        return Directory.GetDirectories(skillsDirectory)
+            .SelectMany(directory => Directory.GetFiles(directory, "*", SearchOption.AllDirectories))
+            .Select(path => Path.GetRelativePath(skillsDirectory, path).Replace('\\', '/'))
+            .Where(path => !path.Split('/').Any(part => part.StartsWith('.')))
+            .ToList();
+    }
+
+    /// <summary>
+    /// Reads the bytes of a file below <c>skills/</c>.
+    /// </summary>
+    /// <param name="relativePath">The path of the file relative to <c>skills/</c>.</param>
+    /// <returns>The exact content of the file.</returns>
+    public static byte[] ReadSkillFileBytes(string relativePath)
+    {
+        return File.ReadAllBytes(Path.Combine(LazyRepositoryRoot.Value, "skills", relativePath));
+    }
+
+    /// <summary>
     /// Determines whether a skill is a helper skill. Helper skills have a section <c>## Used by</c> (CLAUDE.md,
     /// section Skills); step skills do not.
     /// </summary>

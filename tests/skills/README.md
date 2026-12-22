@@ -21,7 +21,8 @@ both runs:
 
 - `setup.conf`: the lines of `shade-kit.conf` for the fake CLI (see the comment at the top of the script).
   `real=<shade-kit.dll>` means the path of the built CLI, `src/CreativeCoders.ShadeKit.Cli/bin/Debug/net10.0/shade-kit.dll`
-  after `dotnet build ShadeKitCore.slnx`.
+  after `dotnet build ShadeKitCore.slnx`. The fake CLI never passes `install`, `update`, or `uninstall` to it, because
+  they would write to your real user folder.
 - `setup.commands`: commands run in the scenario repository before the agent starts. `shade-kit` in them means
   `dotnet <shade-kit.dll>`, the real CLI, so these calls do not reach the fake CLI's log. `<fixtures>` means the
   absolute path of `tests/skills/_fixtures`.

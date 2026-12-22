@@ -21,8 +21,8 @@ amends the agent-specific requirements of the existing specs (§4.6).
 
 **Non-Goals**
 
-- No change to the CLI: `init` writes no `GEMINI.md` (decision D-16), and `install` is still planned (work package
-  C3).
+- No change to the CLI: `init` writes no `GEMINI.md` (decision D-16), and `install` is not part of this spec (spec
+  `cli-skill-install`).
 - No agent-specific files in the repository (P8): no `.agents/`, no `.antigravity-plugin/`, no custom subagent
   definition.
 - Gemini CLI is not a supported agent (decision D-4).
@@ -93,9 +93,9 @@ amends the agent-specific requirements of the existing specs (§4.6).
 
 - **FR-8** `init` stays as it is. Google Antigravity reads the managed section in `AGENTS.md`; `init` writes no
   `GEMINI.md`.
-- **FR-9** The planned command is `install [--agent claude|copilot|codex|antigravity]`. The first version of `install`
-  supports Google Antigravity (concept §8). Its commands are in `docs/agent-capabilities.md` §2.3. How `install`
-  pins the Google Antigravity skills to the release tag is open (§8) and is decided in work packages C2/C3.
+- **FR-9** `install` supports Google Antigravity from its first version under the agent value `antigravity`. The spec
+  `cli-skill-install` (2026-12-22) defines the command: the CLI writes its embedded skills to
+  `~/.gemini/config/skills/`, so no plugin and no release tag is involved.
 
 ### 4.4 Documentation
 
@@ -164,7 +164,8 @@ Google Antigravity reads `AGENTS.md` and `GEMINI.md` and keeps them always activ
 - **AC-5** (FR-6) `shade-kit-review` names Google Antigravity in chain step 3 and in its bullet as "no review skill,
   step 4"; spec `skill-review` D-2 says the same.
 - **AC-6** (FR-8, FR-9) No file under `src/` changes; concept §3.1 and work package C3 name
-  `--agent claude|copilot|codex|antigravity`; concept §8 and §9 record the tag pin for Google Antigravity as open.
+  `--agent claude|copilot|codex|antigravity`; concept §8 and §9 record the tag pin for Google
+  Antigravity as open (no longer needed since spec `cli-skill-install`).
 - **AC-7** (FR-13) Each spec of FR-13 names Google Antigravity in its agent-specific requirements or open points and
   refers to this spec in its decisions table.
 
@@ -176,7 +177,7 @@ concern the run, not the product, and are left out.
 | ID | Decision | Rejected alternatives |
 |---|---|---|
 | D-2 | All surfaces of Google Antigravity are supported: App, CLI, standalone IDE. | App and CLI only (same harness, same skill locations); CLI only, like the other three agents. |
-| D-3 | The first `install` supports Google Antigravity; the tag pin is an open point for C2/C3. | A later, separate work package; skills only, installed by hand. |
+| D-3 | The first `install` supports Google Antigravity; the tag pin was an open point for C2/C3 and is no longer needed (spec `cli-skill-install`, 2026-12-22). | A later, separate work package; skills only, installed by hand. |
 | D-4 | Gemini CLI is named as not supported, in `docs/agent-capabilities.md`. | Not mentioned; supported as a fifth agent. |
 | D-5 | The implementation reports stay unchanged. | A note in every affected report. |
 | D-6 | Docs, specs, all skills, and the unit test change together. | Docs and specs only, skills later (spec and skills would disagree); docs only. |
@@ -193,11 +194,9 @@ concern the run, not the product, and are left out.
 
 ## 8. Open Points
 
-- Installing the skills at the release tag in Google Antigravity: `agy plugin install` documents no ref. C2/C3 decide
-  the path, for example fetching the tag and running `agy plugin install <local path>`.
 - The call form of a plugin skill: one page says `/<skill>` without a plugin prefix; another names plugin skills
-  `<plugin>:<skill>`, and a walkthrough calls `/<plugin>:<skill>`. It matters only if the skills are installed as a
-  plugin (C2); the skills themselves name `/<skill-name>` only.
+  `<plugin>:<skill>`, and a walkthrough calls `/<plugin>:<skill>`. It matters only for skills that come from a
+  plugin; `shade-kit install` installs none (spec `cli-skill-install`).
 - Whether a subagent started with `invoke_subagent` gets `AGENTS.md` and the rules: not documented. The bullets put
   every rule into the prompt, so the skills do not depend on it.
 - How one skill loads another in Google Antigravity: not documented, as on the other three agents.

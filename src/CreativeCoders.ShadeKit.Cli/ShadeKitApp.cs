@@ -7,6 +7,7 @@ using CreativeCoders.ShadeKit.Core.Git;
 using CreativeCoders.ShadeKit.Core.GitHub;
 using CreativeCoders.ShadeKit.Core.Init;
 using CreativeCoders.ShadeKit.Core.Output;
+using CreativeCoders.ShadeKit.Core.Skills;
 using CreativeCoders.ShadeKit.Core.Templates;
 using CreativeCoders.ShadeKit.Core.Versions;
 using CreativeCoders.ShadeKit.Core.Workflow;
@@ -92,6 +93,11 @@ internal static class ShadeKitApp
                 .AddSingleton<IWorkflowService, WorkflowService>()
                 .AddSingleton<IStatusService, StatusService>()
                 .AddSingleton<IVersionService, VersionService>()
+                .AddSingleton<IUserFolder, UserFolder>()
+                .AddSingleton<ISkillSource, EmbeddedSkillSource>()
+                .AddSingleton<ISkillInstallService, SkillInstallService>()
+                .AddSingleton<ISkillUpdateService, SkillUpdateService>()
+                .AddSingleton<ISkillUninstallService, SkillUninstallService>()
                 .AddSingleton<IJsonOutput, ConsoleJsonOutput>()
                 .AddSingleton<IConfirmationPrompt, ConsoleConfirmationPrompt>()
                 .AddSingleton<ICliInfo>(new CliInfo(CliVersion))

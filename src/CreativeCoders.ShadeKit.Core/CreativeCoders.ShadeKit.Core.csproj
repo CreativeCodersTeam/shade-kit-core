@@ -16,6 +16,14 @@
                           LogicalName="ShadeKit.Templates/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 
+    <!-- The shipped skills, without hidden files such as .DS_Store. The fixed prefix is read by EmbeddedSkillSource;
+         keep both in sync. -->
+    <ItemGroup>
+        <EmbeddedResource Include="../../skills/*/**/*"
+                          Exclude="../../skills/**/.*;../../skills/**/.*/**"
+                          LogicalName="ShadeKit.Skills/%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
     <ItemGroup>
         <InternalsVisibleTo Include="CreativeCoders.ShadeKit.Core.UnitTests" />
     </ItemGroup>

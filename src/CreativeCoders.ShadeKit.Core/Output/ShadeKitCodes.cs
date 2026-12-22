@@ -8,8 +8,9 @@ namespace CreativeCoders.ShadeKit.Core.Output;
 /// <see cref="UsageError" /> ends it with <see cref="ShadeKitExitCodes.Usage" />
 /// (see <see cref="ShadeKitExitCodes.For" />). The warning codes <see cref="ManagedSectionMalformed" />,
 /// <see cref="PointerInvalid" />, <see cref="StalePointer" />, <see cref="BranchOverridesPointer" />,
-/// <see cref="PointerNotSet" />, <see cref="PlanApprovalReset" />, and <see cref="CurrentFeatureDropped" /> do not
-/// change the exit code.
+/// <see cref="PointerNotSet" />, <see cref="PlanApprovalReset" />, <see cref="CurrentFeatureDropped" />, and
+/// <see cref="NothingInstalled" /> do not change the exit code. The warning codes <see cref="SkillModified" /> and
+/// <see cref="SkillNotManaged" /> do not change it either, but always come with the error <see cref="SkillConflict" />.
 /// <see cref="FeatureInvalid" /> is a warning in <c>feature list</c> and an error in <c>feature show</c>,
 /// <c>status</c>, <c>step done</c>, <c>plan approve</c>, and <c>phase enter</c>. <see cref="GitUserMissing" /> is an
 /// error in <c>feature new</c> and a warning in the writing commands <c>step done</c>, <c>plan approve</c>, and
@@ -185,4 +186,33 @@ public static class ShadeKitCodes
     /// The warning code reported when <c>feature drop</c> deleted the feature that was the current feature.
     /// </summary>
     public const string CurrentFeatureDropped = "current-feature-dropped";
+
+    /// <summary>
+    /// The error code reported when <c>install</c>, <c>update</c>, or <c>uninstall</c> would overwrite or delete a
+    /// skill that was changed by hand or that the CLI did not install.
+    /// </summary>
+    public const string SkillConflict = "skill-conflict";
+
+    /// <summary>
+    /// The error code reported when the manifest of the installed skills is not valid JSON or breaks a rule of its
+    /// format.
+    /// </summary>
+    public const string ManifestInvalid = "manifest-invalid";
+
+    /// <summary>
+    /// The warning code reported, together with <see cref="SkillConflict" />, for each installed skill that was changed
+    /// by hand.
+    /// </summary>
+    public const string SkillModified = "skill-modified";
+
+    /// <summary>
+    /// The warning code reported, together with <see cref="SkillConflict" />, for each skill folder that the CLI did
+    /// not install.
+    /// </summary>
+    public const string SkillNotManaged = "skill-not-managed";
+
+    /// <summary>
+    /// The warning code reported when <c>update</c> or <c>uninstall</c> finds no installed skills for an agent.
+    /// </summary>
+    public const string NothingInstalled = "nothing-installed";
 }

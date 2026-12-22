@@ -33,8 +33,8 @@ named. Do not fix the bug here.
 
 - `ok` is `true` and `data.contract` is `1`: the check passes; go on with the rest of this skill.
 - `data.contract` is greater than `1`: stop and tell the human: "The installed SHADE Kit skills are older than the
-  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills to the
-  version that matches the CLI, then call this skill again."
+  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills with
+  `shade-kit update`, then call this skill again."
 - `data.contract` is less than `1`: stop and tell the human: "The shade-kit CLI `<data.version>` is older than the
   installed SHADE Kit skills (CLI contract `<data.contract>`, the skills expect `1`). Update the CLI, then call this
   skill again."
