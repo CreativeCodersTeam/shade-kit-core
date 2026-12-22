@@ -2,7 +2,8 @@
 
 `shade-kit` is the command-line tool of SHADE Kit Core (Smart Harness for AI Driven Engineering). It leads an AI
 coding agent through a fixed, gated workflow, **New → Spec → Implement → Done**, for a feature or a bug fix. The CLI
-owns the repository setup and the workflow state; the agent skills of SHADE Kit Core call it for every state change.
+owns the repository setup and the workflow state, and it installs the agent skills of SHADE Kit Core, which call it for
+every state change.
 
 ## Install
 
@@ -15,7 +16,18 @@ dotnet tool update --global CreativeCoders.ShadeKitCore.Cli
 
 ## Quick start
 
-Run the commands inside the git repository you want to set up:
+Install the skills for the agents you use (`claude`, `copilot`, `codex`, `antigravity`; several as a comma-separated
+list). This works in any directory:
+
+```sh
+shade-kit install --agent claude,codex
+```
+
+Run `shade-kit update` after every update of the tool to bring the installed skills to its version, and
+`shade-kit uninstall --agent <agent>` to remove them. Skills that you changed by hand are never overwritten without
+`--force`.
+
+Run the other commands inside the git repository you want to set up:
 
 ```sh
 shade-kit init

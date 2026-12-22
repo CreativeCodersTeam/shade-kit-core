@@ -51,6 +51,11 @@ public class UsageErrorBoundaryTests
         { ["feature", "current", JsonOption, "extra"], ["feature", "current", "extra", JsonOption] },
         { ["init", JsonOption, "extra"], ["init", "extra", JsonOption] },
         { ["feature", "drop", "--yes", "a-1"], ["feature", "drop", "a-1", "--yes"] },
+        { ["update", "--force", "extra"], ["update", "extra", "--force"] },
+        {
+            ["install", "--force", "--agent", JsonOption, "claude"],
+            ["install", "--agent", "claude", "--force", JsonOption]
+        },
         {
             ["feature", "list", "--active", JsonOption, "--phase", "new"],
             ["feature", "list", "--phase", "new", "--active", JsonOption]
@@ -73,6 +78,7 @@ public class UsageErrorBoundaryTests
     [MemberData(nameof(FlagOrders))]
     [Trait("Requirement", "cli-feature-commands:IF-1")]
     [Trait("Requirement", "cli-feature-commands:FR-4")]
+    [Trait("Requirement", "cli-skill-install:FR-6")]
     public void MoveFlagsToEnd_Arguments_MovesBareFlagsToEndInTheirOrder(string[] args, string[] expected)
     {
         // Arrange

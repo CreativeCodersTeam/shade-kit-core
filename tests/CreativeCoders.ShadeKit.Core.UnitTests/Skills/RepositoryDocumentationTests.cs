@@ -1,11 +1,14 @@
 using System.Text.RegularExpressions;
 using AwesomeAssertions;
+using CreativeCoders.ShadeKit.Core.Output;
 
 namespace CreativeCoders.ShadeKit.Core.UnitTests.Skills;
 
 public partial class RepositoryDocumentationTests
 {
     private const string ClaudeMdOverviewHeading = "What this is";
+
+    private const string SkillInstallHeading = "`shade-kit install`, `update`, `uninstall`";
 
     public static TheoryData<string> FinishedSkillNames => new TheoryData<string>(RepositorySkills.FinishedSkillNames);
 
@@ -36,6 +39,27 @@ public partial class RepositoryDocumentationTests
         // Assert
         featureSection.Should().Contain("shade-kit feature drop <id> [--yes] [--json]")
             .And.Contain("`confirmation-required`").And.Contain("`current-feature-dropped`");
+    }
+
+    [Fact]
+    [Trait("Requirement", "cli-skill-install:FR-27")]
+    public void Readme_SkillInstallSection_NamesCommandsAndCodes()
+    {
+        // Arrange
+        var readme = RepositorySkills.ReadRepositoryFile("README.md");
+
+        // Act
+        var installSection = RepositorySkills.ExtractSection(readme, SkillInstallHeading) ?? string.Empty;
+
+        // Assert
+        installSection.Should().Contain("shade-kit install --agent <a>[,<a>…] [--force] [--json]")
+            .And.Contain("shade-kit update [--force] [--json]")
+            .And.Contain("shade-kit uninstall --agent <a>[,<a>…] [--force] [--json]")
+            .And.Contain($"`{ShadeKitCodes.SkillConflict}`")
+            .And.Contain($"`{ShadeKitCodes.ManifestInvalid}`")
+            .And.Contain($"`{ShadeKitCodes.SkillModified}`")
+            .And.Contain($"`{ShadeKitCodes.SkillNotManaged}`")
+            .And.Contain($"`{ShadeKitCodes.NothingInstalled}`");
     }
 
     [Theory]

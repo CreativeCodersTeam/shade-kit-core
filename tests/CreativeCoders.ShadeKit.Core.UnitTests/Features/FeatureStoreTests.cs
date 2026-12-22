@@ -88,7 +88,7 @@ public class FeatureStoreTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/{failingFile}");
+            .Which.Path.Should().Be($".shadekit/features/{NewId}/{failingFile}");
         mockFileSystem.Directory.Exists(FullPath($".shadekit/features/{NewId}")).Should().BeFalse();
         FileSystemSnapshot.Capture(mockFileSystem).Should().BeEquivalentTo(before);
     }
@@ -302,7 +302,7 @@ public class FeatureStoreTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+            .Which.Path.Should().Be($".shadekit/features/{NewId}/feature.json");
         FileSystemSnapshot.Capture(mockFileSystem).Should().BeEquivalentTo(before);
     }
 
@@ -323,7 +323,7 @@ public class FeatureStoreTests
 
         // Assert
         var exception = act.Should().Throw<FileOperationException>().Which;
-        exception.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+        exception.Path.Should().Be($".shadekit/features/{NewId}/feature.json");
         exception.InnerException!.Message.Should().Be(FaultyFileSystem.FailureMessage);
     }
 
@@ -341,7 +341,7 @@ public class FeatureStoreTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/request.md");
+            .Which.Path.Should().Be($".shadekit/features/{NewId}/request.md");
         FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(afterFirst);
     }
 
@@ -512,7 +512,7 @@ public class FeatureStoreTests
 
         // Assert
         var exception = act.Should().Throw<FileOperationException>().Which;
-        exception.RelativePath.Should().Be(featureFile);
+        exception.Path.Should().Be(featureFile);
         exception.Message.Should().Be($"{FaultyFileSystem.FailureMessage} ({featureFile})");
         mockFileSystem.GetFile(FullPath(featureFile)).TextContents.Should().Be("{}\n");
     }
@@ -533,7 +533,7 @@ public class FeatureStoreTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+            .Which.Path.Should().Be($".shadekit/features/{NewId}/feature.json");
         fileSystem.GetFile(outsideFile).TextContents.Should().Be("outside\n");
     }
 
@@ -550,7 +550,7 @@ public class FeatureStoreTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be($".shadekit/features/{NewId}/feature.json");
+            .Which.Path.Should().Be($".shadekit/features/{NewId}/feature.json");
         FileSystemSnapshot.Capture(fileSystem).Should().BeEquivalentTo(before);
     }
 

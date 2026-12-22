@@ -5,15 +5,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## What this is
 
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
-New → Spec → Implement → Done. `shade-kit init`, `feature …` (`new`, `list`, `current`, `show`, `set`, `drop`),
-`status`, `step done`, `plan approve`, `phase enter`, and `version` are implemented; `install` and `update` are planned
-(see the Roadmap in README.md). The skills are skeletons, except `shade-kit-new`, `shade-kit-research`,
-`shade-kit-refine`, `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`,
-`shade-kit-checklist`, and `shade-kit-review`; their shared contract check (`version --json`) is written (spec
-skill-start-check).
-`docs/shade-kit-initial-concept.md` is the behavior source for the planned commands and skills. Its principles P1–P8
-are binding design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the
-kit never commits, pushes, or creates branches, except the feature branch of `shade-kit-new`).
+New → Spec → Implement → Done. All commands are implemented: `shade-kit init`, `install`, `update`, `uninstall`,
+`feature …` (`new`, `list`, `current`, `show`, `set`, `drop`), `status`, `step done`, `plan approve`, `phase enter`, and
+`version`. The skills are skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`,
+`shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and
+`shade-kit-review`; their shared contract check (`version --json`) is written (spec skill-start-check).
+`docs/shade-kit-initial-concept.md` is the behavior source for the unfinished skills. Its principles P1–P8 are binding
+design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the kit never commits,
+pushes, or creates branches, except the feature branch of `shade-kit-new`).
 
 ## Commands
 
@@ -45,9 +44,10 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
   0, 1, or 2.
 - CLI folder layout: a command group folder (`Feature/`, `Step/`, `Plan/`, `Phase/`) holds `<Group>CommandGroup.cs`
   and one subfolder per command with its `*Command.cs` and `*Options.cs` (for example, `Feature/New/`). A single
-  command without a group keeps one folder (`Init/`, `Status/`). The namespace follows the folder, so namespaces
-  that end in a Visual Basic keyword (`New`, `Set`, `Step`) need a CA1716 suppression in the group file. Exception:
-  the command `version` lives in `Versions/` (CLI and Core), so the namespace does not shadow `System.Version`.
+  command without a group keeps one folder (`Init/`, `Install/`, `Status/`). The namespace follows the folder, so
+  namespaces that end in a Visual Basic keyword (`New`, `Set`, `Step`) need a CA1716 suppression in the group file.
+  Exception: the command `version` lives in `Versions/` (CLI and Core), so the namespace does not shadow
+  `System.Version`.
 - The CLI is packed as the dotnet tool `CreativeCoders.ShadeKitCore.Cli` (command `shade-kit`, `PackAsTool` in the
   CLI csproj); every other project has `IsPackable` false (`Directory.Build.props`).
 - `build/` is the Cake Frosting build on `CreativeCoders.CakeBuild` (`Program.cs`, `BuildContext.cs`,
@@ -63,9 +63,11 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
   domain errors. The CLI either serializes the envelope with `ShadeKitJson` (`--json`: exactly one envelope on stdout,
   nothing else) or renders it as text with Spectre.Console. Error and warning codes (kebab-case) are in
   `ShadeKitCodes`, and exit codes are in `ShadeKitExitCodes`.
-- I/O seams: `IFileSystem` (System.IO.Abstractions), `IGitClient` (`GitCliClient` runs the `git` executable), and
-  `ITemplateSource`. File access under the repository root goes through `RepositoryFiles`, `RepositoryPath`, and
-  `RepositoryLinkGuard`. IO failures surface as `FileOperationException` and become the `io-error` code.
+- I/O seams: `IFileSystem` (System.IO.Abstractions), `IGitClient` (`GitCliClient` runs the `git` executable),
+  `ITemplateSource`, `ISkillSource`, and `IUserFolder` (the profile folder). File access under the repository root goes
+  through `RepositoryFiles`, `RepositoryPath`, and `RepositoryLinkGuard`; access to skills folders and `~/.shade-kit`
+  goes through `SkillFiles`, whose root may itself be a link. IO failures surface as `FileOperationException` and
+  become the `io-error` code.
 - Init flow (`InitService`): all precondition checks (`RepositoryLocator`) run before the first write.
   `ShadeKitStructureWriter` then creates the missing `.shadekit/` files and never overwrites existing ones. Last,
   `AgentFilesWriter` writes the managed section (`AgentFiles/ManagedSection*`) into AGENTS.md and CLAUDE.md and keeps
@@ -73,6 +75,14 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
 - Shipped templates are embedded resources from `Core/Templates/Resources/**/*.md` with the logical-name prefix
   `ShadeKit.Templates/`. That prefix is in the Core csproj and in `EmbeddedTemplateSource`, so keep the two in sync.
   `.gitattributes` forces the templates to LF.
+- Skill installation (`Core/Skills/`, spec cli-skill-install): the services for `install`, `update`, and `uninstall`
+  choose the agents, and `SkillRunner` does the rest: load the manifest `~/.shade-kit/skills-manifest.json`, resolve
+  links in the skills folders, read the disk state, plan, execute. `SkillPlanner` is pure (no I/O) and holds the rules;
+  one conflict stops the run before the first write. `SkillPlanExecutor` decides nothing and saves the manifest after
+  each skill folder. There is no rollback. Where a skill lies today comes from the manifest; `SkillTargets` only
+  says where it belongs. To adapt skills per target, add an `ISkillTransformation` to `SkillPipeline.Shipped`.
+- Shipped skills are embedded resources from `skills/<skill-name>/**` with the logical-name prefix `ShadeKit.Skills/`.
+  Keep the prefix in the Core csproj and in `EmbeddedSkillSource` in sync.
 
 ## Skills
 
@@ -80,12 +90,12 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
   frontmatter and starts with `shade-kit-`. There is one skill source for Claude Code, GitHub Copilot CLI, OpenAI
   Codex CLI, and Google Antigravity (P8; spec agent-antigravity-support). Do not create agent-specific copies (for
   example under `.claude/skills/` or `.agents/skills/`).
-- The skills are not part of `ShadeKitCore.slnx`. No build step reads them. The unit tests in
+- The skills are not part of `ShadeKitCore.slnx`, but the Core build embeds every file below `skills/<skill-name>/`
+  except hidden ones (name starts with `.`), so changing a skill changes the CLI. The unit tests in
   `tests/CreativeCoders.ShadeKit.Core.UnitTests/Skills/` read them from the checkout and check the skill names, the
   start-check block, and the call forms (spec skill-start-check); check every other reference by hand.
-  `init` writes no skills into the target repository. The planned `install` / `update` commands install them at user
-  level, from the release tag that matches the CLI version; going through each agent's plugin/marketplace CLI is only
-  proposed (concept §8), so the skills contain nothing plugin-specific.
+  `install` and `update` copy the skills to user level; `init` writes no skills into the target repository. There is no
+  plugin mechanism, so the skills contain nothing plugin-specific.
 - Tests: the tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that
   runs the scenario without the skill, and tests that run it with the skill. The baseline shows what the agent does
   without the skill, so the tests with the skill prove the difference the skill makes. Scenarios are
@@ -129,11 +139,10 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
   - Unwritten parts are marked `TODO:` inline. Open design questions belong in concept §9, not only in a skill.
 - Keep in sync with the CLI and the templates:
   - All CLI commands the skills call (`version`, `feature …`, `status`, `step done`, `plan approve`, `phase enter`)
-    are implemented, but the CLI calls tables of the skills stay as they are until the skills get their own spec
-    (spec cli-phase-commands FR-72). `version --json` reports contract `1` (spec cli-version-command); the skills
-    expect contract `1` in their start-check block (spec skill-start-check). When `CliContract.Current` changes, change
-    the block in the spec and in every skill. When a planned
-    command is implemented later, update the CLI calls tables of all skills that use it.
+    are implemented (no skill calls `install`, `update`, or `uninstall`), but the CLI calls tables of the skills stay as
+    they are until the skills get their own spec (spec cli-phase-commands FR-72). `version --json` reports contract `1`
+    (spec cli-version-command); the skills expect contract `1` in their start-check block (spec skill-start-check). When
+    `CliContract.Current` changes, change the block in the spec and in every skill.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).
   - Template paths in skills must match `Core/Templates/Resources/`, which `init` copies to `.shadekit/templates/`.
@@ -155,6 +164,10 @@ kit never commits, pushes, or creates branches, except the feature branch of `sh
 - Integration tests run real git in temporary directories. `TempDirectory` sets `GIT_CEILING_DIRECTORIES`. To check
   what `init` does to files, use `InProcessInit`. Use `ShadeKitProcess`, which runs the built `shade-kit.dll` as a
   child process, only for the CLI contract: exit codes, stdout, and usage errors.
+- No test writes to the real user folder. Tests of `install`, `update`, and `uninstall` use `InProcessSkills` with a
+  temporary user folder. `ShadeKitProcess.RunAsync` refuses these commands; use `RunInUserFolderAsync` (sets `HOME`,
+  skipped on Windows, where .NET ignores it) or `RunUserFolderUsageErrorAsync` (only for arguments that end in a usage
+  error). For a manual run, set `HOME` to a temporary directory.
 
 ## Cross-platform (Linux, macOS, Windows)
 

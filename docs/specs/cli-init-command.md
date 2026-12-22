@@ -439,7 +439,7 @@ every temporary file and directory again, also when a test fails.
 
 - Fixing the build (`NU1015`), the CLI → Core reference, and the test project: a precondition that the
   dev plan schedules first (I-3), not a requirement here.
-- `install`, `update`, `upgrade` / migrations: separate commands, later.
+- `install`, `update`, `uninstall`: separate commands (spec `cli-skill-install`). `upgrade` / migrations: later.
 - Validation of `config.json`: belongs to the commands that read it.
 - Changes to the `CreativeCoders.Cli.*` framework itself (configurable exit codes, an error-output
   hook, catching parse exceptions in the host): considered for Q-33 and not chosen. A possible later

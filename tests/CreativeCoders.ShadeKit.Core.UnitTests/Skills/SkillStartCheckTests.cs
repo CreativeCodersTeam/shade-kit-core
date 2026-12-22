@@ -262,6 +262,25 @@ public partial class SkillStartCheckTests
         contractNumbers.Should().AllBeEquivalentTo(CliContract.Current);
     }
 
+    [Fact]
+    [Trait("Requirement", "skill-start-check:FR-6")]
+    [Trait("Requirement", "cli-skill-install:FR-27")]
+    public void StartCheckBlock_NewerCli_NamesUpdateCommand()
+    {
+        // Arrange
+        var canonicalBlock = RepositorySkills.ExtractBlock(RepositorySkills.ReadStartCheckSpec()) ?? string.Empty;
+
+        // Act
+        var newerCliCase = canonicalBlock.Split("\n- ")
+            .SingleOrDefault(item => item.StartsWith("`data.contract` is greater than", StringComparison.Ordinal));
+
+        // Assert
+        newerCliCase.Should().Contain("`shade-kit update`",
+            "the human must learn which command updates the skills when the CLI is newer");
+        RepositorySkills.CountOccurrences(canonicalBlock, "shade-kit update").Should().Be(1,
+            "the command updates the skills, not the CLI, so no other case may name it");
+    }
+
     [Theory]
     [MemberData(nameof(SkillNames))]
     [Trait("Requirement", "skill-start-check:FR-3")]

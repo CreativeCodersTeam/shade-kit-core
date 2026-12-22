@@ -10,6 +10,8 @@
 
 What exists, checked against the repository on 2026-12-06 (later entries name their own date):
 
+- **FACT** (2026-12-22) `install`, `update`, and `uninstall` are implemented (C3 and C4, spec `cli-skill-install`). The
+  skills are embedded in the CLI.
 - **FACT** (2026-12-17) `feature drop` is implemented (C1, spec `cli-feature-drop`).
 - **FACT** CLI commands `init`, `feature new|list|current|show|set`, `status`, `step done`, `plan approve`,
   `phase enter`, and `version` are implemented, each with a spec in `docs/specs/` and a report in
@@ -25,8 +27,8 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
   `review.md` (A5), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
-- **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and the release
-  workflow does not package `skills/`.
+- **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and `install` needs
+  none: the release ships `skills/` inside the CLI.
 - **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
   no command for it (spec `checklist-copy`).
 - **FACT** `config.json` is read by `ShadeKitConfigReader`; `feature new` uses `defaultProfile` and `trackers`.
@@ -47,6 +49,8 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **Approval TODOs are already answered.** The TODO "how the approval is passed to the CLI" in `shade-kit-plan`
   and `shade-kit-done` is answered by `cli-phase-commands` FR-44: the call `phase enter implement|done` itself is
   the record of the human's approval (P3). `plan approve` records the plan approval.
+- **Skills are code too.** The Core project embeds every file of `skills/`, so a changed skill changes the CLI and
+  reaches the agents with the next release and `shade-kit update`.
 - **Skills are tested by the build only for their shape.** Since A1, unit tests read `skills/` and check the names, the
   shared start-check block, and the call forms (spec `skill-start-check`). Scenario tests in `tests/skills/` run by
   hand. Every skill PR still needs a manual walk-through
@@ -397,42 +401,36 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### C2 – Package the skills as agent plugins
 
-- **Goal:** make `skills/` installable from a release tag (§8: skills from the tag that matches the CLI version).
-- **Scope:** plugin and marketplace manifests per agent (formats from A0); release workflow publishes or tags
-  them; README CI table updated (CLAUDE.md rule). One skill source for all agents (P8) – the manifests point to
-  `skills/`, no copies.
-- **Decisions:** one repository as marketplace or a separate one; how the tag is selected (`v<SemVer>` or the
-  `{name}--v{version}` tags of `claude plugin tag`); manifest placement (`.claude-plugin/plugin.json` for Claude
-  Code, root `plugin.json` for Copilot CLI and Codex CLI, root `plugin.json` or `.antigravity-plugin/plugin.json`
-  for Google Antigravity) and one `marketplace.json` that Claude Code, Copilot CLI, and Codex CLI accept – not
-  documented, so test it on each agent (`docs/agent-capabilities.md` §2.2). Google Antigravity documents no
-  `marketplace.json`; it installs from the repository URL or a local path, and a ref on that install is not
-  documented: decide how it gets the skills of the release tag.
-- **Depends on:** A0, A1. Best after the step skills, so the first release ships usable skills.
+- **Status:** not needed for `install` (2026-12-22, spec `cli-skill-install`): the CLI embeds the skills and copies them
+  into the skills folders. No package depends on C2. What follows is kept in case the skills are also to be offered as
+  plugins.
+- **Goal:** make the skills installable through the plugin mechanism of an agent, without the `shade-kit` CLI copying
+  them.
+- **Scope:** plugin and marketplace manifests per agent (formats and facts: `docs/agent-capabilities.md` §2.2, §2.3).
+  One skill source for all agents (P8) – the manifests point to `skills/`, no copies.
+- **Depends on:** A0, A1.
 
-#### C3 – `install [--agent claude|copilot|codex|antigravity]`
+#### C3 – `install --agent <a>[,<a>…]` and `uninstall --agent <a>[,<a>…]`
 
-- **Goal:** install the skills at user level through each agent's own CLI (§3.1, §8).
-- **Scope:** command, agent detection, installers for Claude Code, Copilot CLI, Codex CLI, and Google Antigravity in one
-  PR (decision 2026-12-06, A0; Google Antigravity added 2026-12-21, spec `agent-antigravity-support`); an
-  `IAgentInstaller` seam per agent over `IExternalCommandRunner`; `--json` envelope listing what was installed or
-  skipped per agent; errors when an agent CLI is missing. Commands per agent: `docs/agent-capabilities.md` §2.3.
-- **Notes:** Copilot CLI and Codex CLI are not installed on the maintainer's machine; their installers need a test
-  machine or a CI job with both CLIs. Copilot CLI documents no `--json` for `plugin install`. Google Antigravity is
-  not installed there either; its installer runs `agy plugin install` (no ref documented, see C2) and reads
-  `agy plugin list --json`.
-- **Decisions for the spec:** behaviour when no agent is detected; whether it works outside a git repository (it
-  should, like `version`); exit code when one of several agents fails.
-- **Size:** larger than one command; if it does not fit one PR, split by layer (seam and Claude Code first, the
-  other installers next), not by product scope.
-- **Depends on:** C2.
+- **Status:** done 2026-12-22. Spec `docs/specs/cli-skill-install.md`, report
+  `docs/implementation/cli-skill-install.md`.
+- **Goal:** install and remove the skills at user level (concept §3.1, §8).
+- **Scope:** the skills as embedded resources of the CLI; copies in `~/.claude/skills`, `~/.agents/skills` (Copilot CLI
+  and Codex CLI share one copy), and `~/.gemini/config/skills`; a manifest in `~/.shade-kit/`; conflicts and `--force`;
+  a transformation pipeline without steps; `--json`.
+- **Decisions (resolved in the spec):** the human names the agents, no agent detection; no plugin or marketplace
+  mechanism and no download, so no agent CLI is needed; works outside a git repository; one conflict stops the run for
+  all agents before the first write (FR-18).
+- **Depends on:** A0 (skill locations), A1.
 
 #### C4 – `update`
 
-- **Goal:** move the installed skills to the version that matches the CLI.
-- **Scope:** read the installed version per agent, update through the agent's CLI, report per agent.
-- **Notes:** no agent documents how to move an added marketplace to another tag; the likely path is remove, add at
-  the new tag, reinstall. Verify on each agent first (`docs/agent-capabilities.md` §3).
+- **Status:** done 2026-12-22, together with C3. Spec `docs/specs/cli-skill-install.md`, report
+  `docs/implementation/cli-skill-install.md`.
+- **Goal:** bring the installed skills to the running CLI.
+- **Scope:** for every agent in the manifest: rewrite outdated skills, add new ones, remove skills that are no longer
+  shipped, and move the skills when the folder of an agent changes. The start-check block names `shade-kit update`
+  (spec `skill-start-check` §5.1).
 - **Depends on:** C3.
 
 #### C5 – Later: `upgrade` and migrations
@@ -446,15 +444,15 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B4 and B8 fit into any gap. A0 is done (2026-12-06), C1 is done (2026-12-17).
-4. C2 → C3 → C4, once the step skills are usable.
+3. B4 and B8 fit into any gap. A0 is done (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done (2026-12-22).
+4. C2 is no longer needed for `install`, so it has no place in this order.
 
 ```mermaid
 flowchart LR
     A0 --> A2
     A0 --> A5
-    A0 --> C2
-    A1 --> A2 & A4 & A5 & B1 & B2 & B4 & C2
+    A0 --> C3
+    A1 --> A2 & A4 & A5 & B1 & B2 & B4 & C3
     A3 --> A4
     A2 --> B31["B3.1"] & B5 & B8
     B2 --> B31 & B32["B3.2"]
@@ -462,5 +460,5 @@ flowchart LR
     A4 --> B5 & B7
     A5 --> B6
     B5 --> B6 --> B7
-    C2 --> C3 --> C4
+    C3 --> C4
 ```

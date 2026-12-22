@@ -8,8 +8,11 @@
 #   mode      `missing`: behave like a shell that cannot find the command (exit code 127)
 #             `error`: `version` prints an envelope with ok=false and ends with exit code 1
 #             `garbage`: `version` prints text that is not JSON and ends with exit code 0
-#   real      path to a built shade-kit.dll; every command other than `version` runs it with `dotnet`
+#   real      path to a built shade-kit.dll; every command other than `version`, `install`, `update`, and `uninstall`
+#             runs it with `dotnet`
 #   log       file that gets one line per call (default: calls.log next to this script)
+# `install`, `update`, and `uninstall` never reach the real CLI, because it would write to the real user folder. A call
+# with one of these words as an argument, at any position, is logged and answered like an unsupported command.
 # Environment variables SHADE_KIT_FAKE_CONTRACT, _VERSION, _MODE, _REAL, and _LOG override the file.
 
 set -u
@@ -57,6 +60,15 @@ if [ "${1:-}" = "version" ]; then
     fi
     exit 0
 fi
+
+# The command can follow an option, so every argument counts.
+for argument in "$@"; do
+    case "$argument" in
+        install|update|uninstall)
+            real=
+            ;;
+    esac
+done
 
 if [ -n "$real" ]; then
     exec dotnet "$real" "$@"

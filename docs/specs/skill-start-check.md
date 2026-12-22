@@ -21,8 +21,8 @@ file from outside it. A unit test keeps the copies equal to the block in this sp
 
 **Non-Goals**
 
-- Nothing specific to agent plugins: no plugin name, no plugin manifest, no plugin call form. Whether the skills are
-  installed as plugins is not decided by this spec (work packages C2, C3).
+- Nothing specific to agent plugins: no plugin name, no plugin manifest, no plugin call form. The CLI installs the
+  skills as plain skill folders, not as plugins (spec `cli-skill-install`).
 - No `disable-model-invocation` and no Codex `agents/openai.yaml` (decision D-6, §8).
 - No change to the CLI calls tables of the skills (spec cli-phase-commands FR-72) and no change to the CLI.
 - No other `TODO` of the skills is resolved, except the call form in the agent-specific notes (FR-2).
@@ -72,7 +72,7 @@ file from outside it. A unit test keeps the copies equal to the block in this sp
   - `ok` is `true` and `data.contract` is `1`: the check passes. The skill does not report the CLI version.
   - `data.contract` is greater than `1`: the skills are older than the CLI. The skill stops with the message for this
     case in §5.1, which names `data.version`, `data.contract`, and the expected contract `1`, and asks the human to
-    update the skills.
+    update the skills with `shade-kit update`.
   - `data.contract` is less than `1`: the CLI is older than the skills. The skill stops with the message for this
     case in §5.1 and asks the human to update the CLI.
 - **FR-7** The skill also stops when `shade-kit` cannot be started, when the command ends with an exit code other
@@ -110,8 +110,8 @@ The block, as it stands in every `SKILL.md` (the text between the two marker com
 
 - `ok` is `true` and `data.contract` is `1`: the check passes; go on with the rest of this skill.
 - `data.contract` is greater than `1`: stop and tell the human: "The installed SHADE Kit skills are older than the
-  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills to the
-  version that matches the CLI, then call this skill again."
+  shade-kit CLI `<data.version>` (CLI contract `<data.contract>`, the skills expect `1`). Update the skills with
+  `shade-kit update`, then call this skill again."
 - `data.contract` is less than `1`: stop and tell the human: "The shade-kit CLI `<data.version>` is older than the
   installed SHADE Kit skills (CLI contract `<data.contract>`, the skills expect `1`). Update the CLI, then call this
   skill again."
@@ -138,9 +138,10 @@ cause is fixed.
 
 The contract number changes only with a change that breaks skills written for the old number (spec
 cli-version-command §7). A higher number from the CLI means the CLI was updated and the skills were not; a lower
-number means the skills were updated and the CLI was not. The skills come from the release that matches the CLI
-version (concept §8), so in both cases the fix is to bring the other side to the same release. How the skills are
-updated (`shade-kit update`, work package C4) is not decided yet, so the message names no command.
+number means the installed skills come from a newer CLI than the one that runs. The skills are embedded in the CLI
+(spec `cli-skill-install`), so in both cases the fix is to bring the other side to the same release. When the CLI is
+newer, `shade-kit update` brings the installed skills to it, and the message names this command. When the CLI is older,
+the message names no command, because that depends on how the CLI was installed (dotnet tool or binary).
 
 ## 6. Acceptance Criteria
 
@@ -172,11 +173,10 @@ From the implementation run of 2026-12-06 (`docs/implementation/skill-start-chec
 | D-8 | Names `shade-kit-*`, called by name; nothing plugin-specific. | Plugin name `shade-kit` or `sk` with `/<plugin>:<skill>`; short names `new`, `research`, … (collide without a namespace in Copilot CLI and Codex CLI). |
 | D-10 | The mismatch message depends on the direction and names the CLI version. | One generic message, with or without the version. |
 | AG | Google Antigravity is the fourth agent; its call form is `/<name>`, and its bullet in every skill is checked like the others (spec `agent-antigravity-support`, 2026-12-21). The name-based call form fits it without a change to the skill names. | A plugin-qualified call form `/<plugin>:<skill>` for Google Antigravity; no Google Antigravity bullet in the skeleton skills. |
+| SI | The message for a newer CLI names `shade-kit update` (spec `cli-skill-install` D-5, 2026-12-22). | Name no command: the reason, no such command, is gone. |
 
 ## 8. Open Points
 
 - Whether `disable-model-invocation` (or its Copilot CLI and Codex CLI equivalents) should enforce P1 later. Google
   Antigravity documents no such switch per skill (spec `agent-antigravity-support` §8). Today P1 is a text rule only
   (FR-10).
-- How the human updates the skills (C4) and whether they are installed as plugins (C2, C3). The messages of §5.1 do
-  not name a command until then.

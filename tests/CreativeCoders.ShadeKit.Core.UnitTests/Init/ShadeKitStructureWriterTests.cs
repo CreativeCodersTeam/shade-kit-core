@@ -246,7 +246,7 @@ public class ShadeKitStructureWriterTests
 
         // Assert
         var exception = act.Should().Throw<FileOperationException>().Which;
-        exception.RelativePath.Should().Be(".shadekit/config.json");
+        exception.Path.Should().Be(".shadekit/config.json");
         exception.InnerException.Should().BeOfType<IOException>()
             .Which.Message.Should().Be("'.shadekit' is a link to a path outside the repository root.");
         fileSystem.Directory.EnumerateFileSystemEntries(outsideDirectory).Should().BeEmpty();

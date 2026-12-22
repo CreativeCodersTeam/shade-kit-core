@@ -209,7 +209,7 @@ public class ShadeKitConfigReaderTests
         var act = () => ShadeKitConfigReader.Read(files);
 
         // Assert
-        act.Should().Throw<FileOperationException>().Which.RelativePath.Should().Be(ConfigPath);
+        act.Should().Throw<FileOperationException>().Which.Path.Should().Be(ConfigPath);
     }
 
     [Fact]

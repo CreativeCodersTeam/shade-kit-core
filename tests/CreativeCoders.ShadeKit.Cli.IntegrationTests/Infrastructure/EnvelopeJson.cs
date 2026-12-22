@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AwesomeAssertions;
 
 namespace CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
 
@@ -7,6 +8,22 @@ namespace CreativeCoders.ShadeKit.Cli.IntegrationTests.Infrastructure;
 /// </summary>
 internal static class EnvelopeJson
 {
+    private static readonly string[] EnvelopeProperties = ["ok", "data", "warnings", "error"];
+
+    /// <summary>
+    /// Parses standard output as a whole, which must be exactly one envelope that ends with a line feed.
+    /// </summary>
+    /// <param name="result">The result of a process that ran with <c>--json</c>.</param>
+    /// <returns>The envelope; the caller disposes it.</returns>
+    public static JsonDocument ParseEnvelope(this ProcessResult result)
+    {
+        result.StandardOutput.Should().StartWith("{").And.EndWith("}\n");
+        var document = JsonDocument.Parse(result.StandardOutput);
+        document.RootElement.EnumerateObject().Select(property => property.Name).Should().Equal(EnvelopeProperties);
+
+        return document;
+    }
+
     /// <summary>
     /// Reads the entries of <c>data.entries</c>.
     /// </summary>

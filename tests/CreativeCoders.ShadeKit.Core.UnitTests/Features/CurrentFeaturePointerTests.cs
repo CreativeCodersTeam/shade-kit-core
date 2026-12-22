@@ -140,7 +140,7 @@ public class CurrentFeaturePointerTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be(".shadekit/features/current-feature.json");
+            .Which.Path.Should().Be(".shadekit/features/current-feature.json");
         fileSystem.File.ReadAllText(outsideFile).Should().Be("outside");
     }
 
@@ -155,7 +155,7 @@ public class CurrentFeaturePointerTests
 
         // Assert
         act.Should().Throw<FileOperationException>()
-            .Which.RelativePath.Should().Be(".shadekit/features/current-feature.json");
+            .Which.Path.Should().Be(".shadekit/features/current-feature.json");
     }
 
     private static MockFileSystem CreateInitializedRoot()

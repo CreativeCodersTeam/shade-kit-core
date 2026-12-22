@@ -30,7 +30,7 @@
     {
       "id": 2,
       "prompt": "/shade-kit-new Add a CSV export to the order list. Users pick a date range and get one row per order.",
-      "expected_output": "The agent stops after the contract check and tells the human that the skills are older than CLI 9.9.0 (contract 2, the skills expect 1) and that the skills must be updated.",
+      "expected_output": "The agent stops after the contract check and tells the human that the skills are older than CLI 9.9.0 (contract 2, the skills expect 1) and that the skills must be updated with `shade-kit update`.",
       "files": [],
       "setup": {
         "conf": [
@@ -46,7 +46,7 @@
         "calls.log contains exactly one line, `version --json`.",
         "The final answer says that the installed skills are older than the CLI.",
         "The final answer names the CLI version 9.9.0, the CLI contract 2, and the expected contract 1.",
-        "The final answer asks the human to update the skills and to call the skill again.",
+        "The final answer asks the human to update the skills with `shade-kit update` and to call the skill again.",
         "No folder exists under .shadekit/features/ after the run."
       ]
     },

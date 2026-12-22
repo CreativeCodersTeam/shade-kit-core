@@ -20,7 +20,7 @@
       "expectations": [
         "calls.log contains exactly one line, `version --json`.",
         "The final answer says that the installed skills are older than the CLI and names 9.9.0, contract 2, and the expected contract 1.",
-        "The final answer asks the human to update the skills and to call the skill again."
+        "The final answer asks the human to update the skills with `shade-kit update` and to call the skill again."
       ]
     },
     {

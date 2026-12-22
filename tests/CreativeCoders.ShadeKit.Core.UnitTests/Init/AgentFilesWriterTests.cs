@@ -254,7 +254,7 @@ public class AgentFilesWriterTests
         // Assert
         act.Should().Throw<FileOperationException>()
             .WithMessage("'AGENTS.md' is a link to a path outside the repository root. (AGENTS.md)")
-            .Which.RelativePath.Should().Be("AGENTS.md");
+            .Which.Path.Should().Be("AGENTS.md");
         fileSystem.File.ReadAllBytes(outsideFullPath).Should().Equal(outsideContent);
         fileSystem.File.GetLastWriteTimeUtc(outsideFullPath).Should().Be(FixedPastWriteTime);
     }
@@ -463,7 +463,7 @@ public class AgentFilesWriterTests
         // Assert
         act.Should().Throw<FileOperationException>()
             .WithMessage("CLAUDE.md is not valid UTF-8, so its managed section cannot be updated. (CLAUDE.md)")
-            .Which.RelativePath.Should().Be("CLAUDE.md");
+            .Which.Path.Should().Be("CLAUDE.md");
         fileSystem.File.ReadAllBytes(ClaudeMdFullPath).Should().Equal(content);
         fileSystem.File.GetLastWriteTimeUtc(ClaudeMdFullPath).Should().Be(FixedPastWriteTime);
     }
@@ -487,7 +487,7 @@ public class AgentFilesWriterTests
         // Assert
         act.Should().Throw<FileOperationException>()
             .WithMessage("'CLAUDE.md' is a link to a path outside the repository root. (CLAUDE.md)")
-            .Which.RelativePath.Should().Be("CLAUDE.md");
+            .Which.Path.Should().Be("CLAUDE.md");
         fileSystem.File.ReadAllBytes(outsideFullPath).Should().Equal(outsideContent);
         fileSystem.File.GetLastWriteTimeUtc(outsideFullPath).Should().Be(FixedPastWriteTime);
     }
