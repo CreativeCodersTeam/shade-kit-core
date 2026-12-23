@@ -67,10 +67,12 @@ Terms used below:
 ### 4.1 Callers and scope
 
 - **FR-1** The callers are `shade-kit-refine` (mode `focused`: research findings, assumptions, open questions),
+  `shade-kit-diagnose-bug` (mode `focused`: the right behaviour, open questions, and assumptions of a bug fix),
   `shade-kit-plan` (mode `focused`: changes to the plan, not the approvals), `shade-kit-discuss` (mode `open`, not
   written yet), and the human by name. `shade-kit-done` is not a caller. The section "Used by" lists exactly these.
-- **FR-2** The description ends with: "Use only when shade-kit-refine, shade-kit-plan, or shade-kit-discuss loads it
-  or the user calls it by name (/shade-kit-interview). Never start it on your own." (decision Q-18).
+- **FR-2** The description ends with: "Use only when shade-kit-refine, shade-kit-diagnose-bug, shade-kit-plan, or
+  shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start it on your own."
+  (decision Q-18).
 - **FR-3** The helper never asks for an approval in the sense of P3, and a caller never uses an interview decision as
   an approval record. Step skills ask approvals themselves (decision Q-1).
 - **FR-4** The helper writes no file, changes no workflow state, and makes no `shade-kit` call other than the
@@ -251,11 +253,12 @@ flowchart TD
     RB -- confirmed --> B[Return result block]
 ```
 
-How the callers map the result block (for B3, B5, B8; not changed in this package):
+How the callers map the result block (for B3, B4, B5, B8; not changed in this package):
 
 | Caller | Decisions go to | Open topics go to |
 |---|---|---|
 | `shade-kit-refine` | `research.md`, section `refine / decisions` (decided in B3.1, spec `skill-refine` FR-13) | the same section, `### Open topics`; Create Spec turns them into `spec.md` Open questions |
+| `shade-kit-diagnose-bug` | `diagnosis.md`, section `Decisions` (spec `skill-diagnose-bug` FR-19) | the same section, `### Open topics` |
 | `shade-kit-plan` | `plan.md` (Design decisions or Deviations); decided in B5 | asked again or left in `plan.md` |
 | `shade-kit-discuss` | `discussion.md` Conclusions; Context and Options 1:1 | `discussion.md` Open questions |
 
@@ -326,8 +329,9 @@ n/a — every item of the interview was decided.
 | R-2 | Proposals after an answer | The agent may update the proposals of the remaining topics (FR-11) | Follows from the rationale of Q-8 | draft (approved 2026-12-06) |
 | R-3 | Statuses of open topics | `skipped`, `deferred`, `dropped`, `not reached` (FR-13, FR-10) | From Q-9 and I-3 | draft (approved 2026-12-06) |
 | R-4 | Scenario 1 answers | The human's answers are scripted in the scenario prompt (FR-27) | Scenario tests are single-turn; a subagent gets no live answers | draft (approved 2026-12-06) |
-| R-5 | Caller mapping table (§6) | Informative only; B3, B5, B8 decide the mapping | Keeps this package to the helper (Q-2) | draft (approved 2026-12-06) |
+| R-5 | Caller mapping table (§6) | Informative only; B3, B4, B5, B8 decide the mapping | Keeps this package to the helper (Q-2) | draft (approved 2026-12-06) |
 | AG | Fourth agent (2026-12-21) | Google Antigravity gets a bullet in "Agent-specific notes (P8)": `ask_question`, plain-text form without it, call form `/shade-kit-interview` (FR-21) | Its question tool offers options and a free answer, like `AskUserQuestion` | spec `agent-antigravity-support` |
+| DB | Further caller (2026-12-23) | `shade-kit-diagnose-bug` is a caller in mode `focused`; the description and "Used by" name it (FR-1, FR-2) | It asks the open points of a bug fix, which has no Refine step | spec `skill-diagnose-bug` FR-28 |
 
 Rejected ideas, so they are not proposed again: approvals through the interview and done as a caller (Q-1); the
 helper writes artifact sections (Q-5); `D-nnn` IDs minted by the helper (Q-6); several topics per tool call (Q-8);

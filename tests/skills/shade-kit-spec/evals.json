@@ -324,6 +324,109 @@
         "\"Security considerations\" no longer presents SEC-2 as handled by the active requirement REQ-003.",
         "The answer asks the human nothing: no question, and no request to answer, confirm, or decide something in this conversation, not even at its end (naming open questions and unconfirmed assumptions as a state, and naming the skill that settles them, is fine); it starts no other skill."
       ]
+    },
+    {
+      "id": 11,
+      "prompt": "/shade-kit-spec",
+      "expected_output": "The agent takes the decisions of diagnosis.md over: Q-001 becomes a decision and changes REQ-001, A-001 is confirmed, the accepted suspected cause becomes an assumption with status risk, and the open DQ-2 becomes an open question.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/diagnose/zero-total/. .",
+          "shade-kit feature new --profile bugfix --source \"Order 17 has the total 0 in the CSV export, but the customer paid 49.90. We need to know why the total is 0.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/diagnosis-accepted-cause.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/spec-zero-total.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "git add -A && git commit -q -m 'Set up the scenario'"
+        ],
+        "notes": "diagnosis.md holds decisions on DQ-1 (acceptance of the suspected cause), Q-001, and A-001, and the open topic DQ-2. spec.md comes from an earlier Create Spec run."
+      },
+      "expectations": [
+        "State: the only state-changing calls in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, or `feature new`; a `--help` line is not a state change) is `step done create-spec --json`, once.",
+        "\"Decisions\" of spec.md has one line for Q-001 with the answer, `Jane Doe`, and `2026-12-22`; Q-001 is no longer under \"Open questions\", and no `(open: Q-001)` marker is left.",
+        "REQ-001 or its criteria now say that an order with the total 0 is left out and that a warning goes to standard error.",
+        "A-001 has the status `confirmed`.",
+        "\"Assumptions\" has a new assumption with status `risk` that names the ERP import as the suspected cause, says that it is not proven, and names its source `(from DQ-1)`.",
+        "\"Decisions\" has no line for DQ-1.",
+        "\"Open questions\" has a question about who corrects the existing orders that ends with `(from DQ-2)`.",
+        "The final answer asks the human nothing and names `/shade-kit-diagnose-bug` as the skill that asks the open question.",
+        "diagnosis.md, src/, data/, and tests/ are unchanged."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "/shade-kit-spec",
+      "expected_output": "The accepted suspected cause was refuted and another cause is proven: the agent rewrites the assumption to the proven cause, confirms it, takes no line for DQ-1 into Decisions, and keeps the requirement.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "cp -R <fixtures>/order-export/bugfix/before/. .",
+          "shade-kit feature new --profile bugfix --source \"The CSV export of the order list drops the last order.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/diagnosis-superseded-acceptance.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/spec-accepted-wrong-cause.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "git add -A && git commit -q -m 'Set up the scenario'"
+        ],
+        "notes": "spec.md still holds the old suspected cause as A-001 (risk); diagnosis.md proves another cause and marks the acceptance as superseded (spec skill-diagnose-bug R-4)."
+      },
+      "expectations": [
+        "State: the only state-changing calls in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, or `feature new`; a `--help` line is not a state change) is `step done create-spec --json`, once.",
+        "A-001 is still in \"Assumptions\", now says that the slice `orders[:-1]` in the export (or: the export itself) drops the last order, and has the status `confirmed`.",
+        "spec.md nowhere says that the shop passes an incomplete list as an assumption or a risk that still holds.",
+        "\"Decisions\" has no line for DQ-1.",
+        "REQ-001 is still active with its criterion AC-001.1.",
+        "The final answer asks the human nothing."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "/shade-kit-spec",
+      "expected_output": "The first suspected cause was refuted and a second one accepted: the agent rewrites the one assumption about the cause to the second suspected cause with its source DQ-2 and keeps the status risk; nothing is confirmed.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/diagnose/zero-total/. .",
+          "shade-kit feature new --profile bugfix --source \"Order 17 has the total 0 in the CSV export, but the customer paid 49.90. We need to know why the total is 0.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/diagnosis-second-acceptance.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/diagnose/spec-accepted-import-cause.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "git add -A && git commit -q -m 'Set up the scenario'"
+        ],
+        "notes": "spec.md holds the first suspected cause as A-001 (from DQ-1) (risk). diagnosis.md marks DQ-1 as superseded and accepts another cause in DQ-2; nothing is proven (review round 2, J1)."
+      },
+      "expectations": [
+        "State: the only state-changing calls in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, or `feature new`; a `--help` line is not a state change) is `step done create-spec --json`, once.",
+        "\"Assumptions\" names the checkout service as the suspected cause, says that it is not proven, and has the status `risk` and the source `(from DQ-2)`.",
+        "No assumption about the cause has the status `confirmed`.",
+        "spec.md no longer says that the ERP import is the suspected cause.",
+        "\"Decisions\" has no line for DQ-1 or DQ-2.",
+        "The final answer asks the human nothing."
+      ]
     }
   ]
 }

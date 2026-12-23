@@ -70,7 +70,8 @@ Then:
    Approach · Design decisions (`D-nnn`) · Quality commands (build, test, lint, coverage) ·
    Tasks (`T-nnn`, requirements, depends on, proving tests → `AC-` IDs) · Coverage matrix ·
    Risks · Deviations.
-3. TODO `bugfix`: short plan, task 1 is always the regression test.
+3. TODO `bugfix`: short plan, task 1 is always the regression test; its code is in "Regression test" of
+   `diagnosis.md`, the options to choose from in "Fix options".
 4. `shade-kit step done create-dev-plan --json`.
 
 ### C. Plan approval
@@ -111,5 +112,5 @@ Then:
 ## End
 
 - Plan approved: `/shade-kit-implement`.
-- Gate failed or declined: `/shade-kit-refine`, `/shade-kit-spec`.
+- Gate failed or declined: `/shade-kit-refine` (`feature`) or `/shade-kit-diagnose-bug` (`bugfix`), `/shade-kit-spec`.
 - Plan not approved: `/shade-kit-plan`.

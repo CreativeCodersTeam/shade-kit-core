@@ -15,6 +15,16 @@ public class TemplateContentTests
 
     private const string SpecTemplatePath = "spec.md";
 
+    private const string DiagnosisTemplatePath = "diagnosis.md";
+
+    // The order of the sections is part of the contract with Create Spec, Create Dev Plan, and Implement.
+    private static readonly string[] DiagnosisHeadings =
+    [
+        "## Reproduction", "### Environment", "### Steps", "## Observed and expected behaviour", "## Root cause",
+        "## Ruled-out causes", "## Affected code", "## Regression test", "## Fix options", "## Decisions",
+        "### Open topics"
+    ];
+
     public static TheoryData<string> ChecklistTemplatePaths =>
         new TheoryData<string>("checks/definition-of-ready.md", "checks/definition-of-done.md");
 
@@ -366,6 +376,105 @@ public class TemplateContentTests
         // Assert
         topComment.Should().Contain("(from <ID>)",
             "the guidance says that a question of spec.md with a from mark and its source are one topic");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-26")]
+    public void DefinitionOfReady_BugfixItem_AllowsSuspectedCauseAcceptedByHuman()
+    {
+        // Act
+        var bugfixItem = ReadItems("checks/definition-of-ready.md")
+            .Single(item => item.Criterion.StartsWith(BugfixMarker, StringComparison.Ordinal));
+
+        // Assert
+        bugfixItem.Criterion.Should().Contain("or a suspected cause that a human accepted as an assumption",
+            "a cause the human accepted without proof must not end at the gate");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-25")]
+    public void DiagnosisTemplate_TopComment_HasNoSkeletonBanner()
+    {
+        // Act
+        var topComment = ReadTopComment(DiagnosisTemplatePath);
+
+        // Assert
+        topComment.Should().NotContainEquivalentOf("Skeleton template", "the diagnosis template is final");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-25")]
+    public void DiagnosisTemplate_Headings_AreTheFixedSectionsInOrder()
+    {
+        // Act
+        var headings = ReadReportBody(DiagnosisTemplatePath).Split('\n')
+            .Where(line => line.StartsWith("##", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        headings.Should().Equal(DiagnosisHeadings);
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-diagnose-bug:FR-25")]
+    [InlineData("## Reproduction", 2)]
+    [InlineData("## Observed and expected behaviour", 2)]
+    [InlineData("## Root cause", 1)]
+    [InlineData("## Affected code", 1)]
+    public void DiagnosisTemplate_SectionCreateSpecNeeds_HoldsPlaceholderForEveryPart(string heading,
+        int expectedCount)
+    {
+        // Act
+        var lines = ReadReportBody(DiagnosisTemplatePath).Split('\n');
+        var section = string.Join('\n', ReadSectionLines(lines, heading));
+
+        // Assert
+        Regex.Count(section, @"\{\{[^}]+\}\}").Should().Be(expectedCount,
+            "a part that is not proven keeps its placeholder, and Create Spec stops on it");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-diagnose-bug:FR-27")]
+    [InlineData("## Open questions")]
+    [InlineData("## Decisions")]
+    public void SpecTemplate_Comment_NamesDecisionsOfDiagnosis(string heading)
+    {
+        // Act
+        var lines = ReadContent(SpecTemplatePath).Split('\n');
+        var section = string.Join('\n', ReadSectionLines(lines, heading));
+
+        // Assert
+        section.Should().Contain("diagnosis.md").And.Contain("DQ-n",
+            "in a bug fix the open topics and decisions come from Diagnose Bug");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-25")]
+    public void DiagnosisTemplate_Guidance_NamesDecisionLineAndDqPrefix()
+    {
+        // Act
+        var topComment = ReadTopComment(DiagnosisTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("prefix `DQ`", "the guidance names the ID prefix of topics raised in the diagnosis");
+        topComment.Should().MatchRegex(
+            @"(?m)^- \*\*Q-001\*\* .+ → .+ \(origin: proposal; [^;]+, \d{4}-\d{2}-\d{2}\)$",
+            "the example shows the line shape of a decision, so that Create Spec can read it");
+        topComment.Should().MatchRegex(@"(?m)^Last ID: DQ-\d+$", "the example ends with its Last ID line");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-diagnose-bug:FR-25")]
+    [InlineData("### Attempts")]
+    [InlineData("### Suspected cause")]
+    [InlineData("Suspected cause, accepted as an assumption (DQ-n)")]
+    public void DiagnosisTemplate_Guidance_NamesFormOfAnUnprovenPart(string form)
+    {
+        // Act
+        var topComment = ReadTopComment(DiagnosisTemplatePath);
+
+        // Assert
+        topComment.Should().Contain(form, "a stopped diagnosis is recorded in a form the next run can read");
     }
 
     private static List<(string Id, string Criterion)> ReadItems(string relativePath)

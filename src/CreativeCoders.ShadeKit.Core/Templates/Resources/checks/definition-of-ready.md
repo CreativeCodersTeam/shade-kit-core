@@ -22,7 +22,7 @@ Feature: `{{feature-id}}` · Spec: [spec.md](../spec.md)
 | DOR-07 | Every assumption is confirmed by a human or marked as a risk. | pending | |
 | DOR-08 | Every edge case has an acceptance criterion or is listed in "Out of scope". | pending | |
 | DOR-09 | "Security considerations" lists the findings, or says "None identified." with a reason. | pending | |
-| DOR-10 | `bugfix`: `diagnosis.md` has a reproduction, a root cause with file and line evidence, and the affected code. | pending | |
+| DOR-10 | `bugfix`: `diagnosis.md` has a reproduction, a root cause with file and line evidence or a suspected cause that a human accepted as an assumption, and the affected code. | pending | |
 
 ## Check runs
 

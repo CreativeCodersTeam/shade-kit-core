@@ -23,10 +23,11 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-13) `shade-kit-research` (B2) is finished; 6 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-13) `shade-kit-refine` (B3.1) is finished; 5 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-15) `shade-kit-spec` (B3.2) is finished; 4 of the 12 skills in `skills/` are still skeletons.
+- **FACT** (2026-12-23) `shade-kit-diagnose-bug` (B4) is finished; 3 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
-- **FACT** (2026-12-12) Three shipped templates are still marked "Skeleton template" (only the section headings are
-  fixed): `diagnosis.md`, `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`,
-  `review.md` (A5), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
+- **FACT** (2026-12-23) Two shipped templates are still marked "Skeleton template" (only the section headings are
+  fixed): `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`, `review.md` (A5),
+  `diagnosis.md` (B4), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
 - **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and `install` needs
   none: the release ships `skills/` inside the CLI.
 - **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
@@ -297,8 +298,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   decision or a dismissal; a `feature` without `research.md` goes on from
   `request.md`; a `bugfix` stops without a filled `diagnosis.md` (its fixed headings); the DoR self-check runs read
   only in a subagent, appears only in the report, and leaves no copy; `step done create-spec` after every write. The
-  template `spec.md` names the decision line and the priority assumption. Scenario tests (10) run with and without the
-  skill.
+  template `spec.md` names the decision line and the priority assumption. Scenario tests (10, 13 since B4) run with and
+  without the skill.
 - **Goal:** last Spec step of both profiles: a `spec.md` that is ready for the DoR gate in `shade-kit-plan`.
 - **Scope:** write or update `spec.md` per §6.2 (`REQ-nnn`, `AC-nnn.m` Given/When/Then, assumptions, open
   questions, decisions; IDs never renumbered); take over the decisions recorded by Refine (B3.1) in `research.md`,
@@ -316,17 +317,21 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B4 – `shade-kit-diagnose-bug` and template `diagnosis.md`
 
+- **Status:** done 2026-12-23. Spec `docs/specs/skill-diagnose-bug.md`, report
+  `docs/implementation/skill-diagnose-bug.md`. A failed reproduction is recorded under `### Attempts`; an unproven part
+  keeps its placeholder, so `shade-kit-spec` does not start on it; an unproven cause stops the step unless the human
+  explicitly accepts it as an assumption (`risk` in `spec.md`, DOR-10 extended); when the behaviour looks intended, the
+  human decides; debug changes only in files without uncommitted changes, undone and compared; a subagent checks the
+  evidence, one correction; the regression test is code in `diagnosis.md`, seen failing once; a rerun asks the open
+  questions of a `bugfix` spec and records them in "Decisions" (`DQ-n`), which `shade-kit-spec` takes over. Scenario
+  tests (18) run with and without the skill, in sessions of their own.
 - **Goal:** first Spec step of the `bugfix` profile.
 - **Scope:** `phase enter spec`; reproduce first (steps, environment, observed vs. expected) and stop with a
   request for more information if it does not reproduce; then root cause with file and line evidence and the
   causes ruled out; fix options; finish the `diagnosis.md` template; `step done diagnose-bug`.
-- **Decisions (open TODOs):** whether a failed reproduction attempt is written into `diagnosis.md`; whether the
-  reproduction becomes a test here or only in Implement (task 1 of the plan is the regression test); how the open
-  questions and unconfirmed assumptions of a `bugfix` spec get answered, since Refine stops for `bugfix` and
-  `shade-kit-spec` asks nothing (spec `skill-create-spec` D-16, §7).
-- **Notes:** `shade-kit-spec` (B3.2) reads the sections Reproduction, Observed and expected behaviour, Root cause, and
-  Affected code of `diagnosis.md`, and leaves Fix options to the plan; when the template is finished, keep both in
-  step.
+- **Decisions (resolved in the spec `skill-diagnose-bug`):** a failed attempt is written into `diagnosis.md` (D-2); the
+  reproduction becomes a test in Implement, its code is in `diagnosis.md` (D-3); the open questions of a `bugfix` spec
+  are asked by a rerun of this skill (D-4).
 - **Concept:** §4.2 Spec – bugfix, DOR-10.
 - **Depends on:** A1.
 
@@ -337,7 +342,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   human `phase enter implement` (the call is the approval record, FR-44); code-base analysis (architecture, affected
   code, existing libraries, security at code level); write `plan.md` per §6.3 including quality commands and the
   coverage matrix AC → test; `step done create-dev-plan`; ask for plan approval and on "yes" call `plan approve`.
-  `bugfix`: short plan, task 1 is the regression test.
+  `bugfix`: short plan, task 1 is the regression test; its code is in "Regression test" of `diagnosis.md` (B4), and the
+  plan chooses from "Fix options".
 - **Notes:** a rerun after approval triggers the reset (`plan-approval-reset` warning, §4.4); the skill must
   explain it to the human. Remove the approval TODO (answered by FR-44).
 - **Decisions:** how the quality commands are proposed (detected from the repository or asked); whether the DoR
@@ -348,14 +354,14 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 #### B6 – `shade-kit-implement` and template `verification.md`
 
 - **Goal:** the largest skill; turns the approved plan into code with evidence.
-- **Scope:** task by task with proving tests, tasks ticked in `plan.md`; `bugfix`: regression test first and seen
-  failing for the diagnosed reason (recorded in `verification.md`); loop implement → simplify → review (A5, scope
-  `branch-and-uncommitted`, one report per round in `reviews/`) until the newest report no longer blocks (no open
-  `Critical` finding and a readable report), after three rounds in which the review blocks (an open `Critical` finding
-  or an unreadable report) ask the human; the rounds and the commands that ran go to `verification.md`; verification:
-  quality commands from `plan.md`, AC → test → result, coverage value, manual check items in `verification.md`; spec
-  changes go into `spec.md` and a deviation into `plan.md` (P4); finish the `verification.md` template;
-  `step done implement-dev-plan`.
+- **Scope:** task by task with proving tests, tasks ticked in `plan.md`; `bugfix`: regression test (code in
+  `diagnosis.md`, B4) first and seen failing for the diagnosed reason (recorded in `verification.md`); loop implement
+  → simplify → review (A5, scope `branch-and-uncommitted`, one report per round in `reviews/`) until the newest report
+  no longer blocks (no open `Critical` finding and a readable report), after three rounds in which the review blocks
+  (an open `Critical` finding or an unreadable report) ask the human; the rounds and the commands that ran go to
+  `verification.md`; verification: quality commands from `plan.md`, AC → test → result, coverage value, manual check
+  items in `verification.md`; spec changes go into `spec.md` and a deviation into `plan.md` (P4); finish the
+  `verification.md` template; `step done implement-dev-plan`.
 - **Decisions:** how "simplify" is done (own pass or a helper); how coverage is read when the quality commands
   do not print a number; whether `coverageThreshold` is checked here or only in the DoD.
 - **Concept:** §4.2 Implement, DOD-01…DOD-07, DOD-10.
@@ -444,7 +450,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B4 and B8 fit into any gap. A0 is done (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done (2026-12-22).
+3. B8 fits into any gap. B4 is done (2026-12-23), A0 is done (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done
+   (2026-12-22).
 4. C2 is no longer needed for `install`, so it has no place in this order.
 
 ```mermaid

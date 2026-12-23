@@ -7,8 +7,9 @@
 
 > [!WARNING]
 > SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today. The agent skills are
-> still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`,
-> `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and `shade-kit-review`.
+> still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`,
+> `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and
+> `shade-kit-review`.
 > `shade-kit install` installs the skeletons too. Names and formats may change.
 
 ## Overview
@@ -497,7 +498,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills, embedded in the CLI (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-spec`, and `shade-kit-status`) |
+| `skills/`                         | Step and helper skills, embedded in the CLI (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`, `shade-kit-spec`, and `shade-kit-status`) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |

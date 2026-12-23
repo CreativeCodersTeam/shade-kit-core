@@ -106,7 +106,7 @@ Example:
 
 <!--
 Every unresolved question, with the requirements it affects. Must be empty before plan starts (Definition of Ready).
-In feature, a question taken over from an open topic of research.md, section "refine / decisions", ends with "(from <ID>)", for example "(from G-2)", so that the next Refine round asks it once and not twice.
+In feature, a question taken over from an open topic of research.md, section "refine / decisions", ends with "(from <ID>)", for example "(from G-2)", so that the next Refine round asks it once and not twice. In bugfix, the same goes for an open topic of diagnosis.md, section "Decisions" (DQ-n), and the next Diagnose Bug run.
 When a question is answered, move it to "Decisions" and remove its inline (open: Q-nnn) marker. Write "None." when empty.
 Example:
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release?
@@ -118,8 +118,8 @@ Example:
 
 <!--
 Questions answered before the spec was finished (Refine in feature, Diagnose Bug in bugfix). Keep the Q-ID, so the history of the spec stays traceable.
-In feature, Refine records its decisions in research.md, section "refine / decisions", under the IDs of the findings (G-n, SEC-n), of raised topics (RQ-n), and of this spec (Q-nnn, A-nnn); Create Spec takes them over here, into the requirements, and into the status of the assumptions.
-A decision taken over from Refine keeps its topic ID and takes the git user and the date from its line in research.md; the parenthesis names the requirements it affects, or "none". Keep one line per ID: a later Create Spec run replaces the line when the decision changed. An assumption gets no line here; its decision sets its status.
+In feature, Refine records its decisions in research.md, section "refine / decisions", under the IDs of the findings (G-n, SEC-n), of raised topics (RQ-n), and of this spec (Q-nnn, A-nnn); Create Spec takes them over here, into the requirements, and into the status of the assumptions. In bugfix, Diagnose Bug records them in diagnosis.md, section "Decisions", with the IDs DQ-n for raised topics; an accepted suspected cause becomes an assumption with the status risk instead of a line here.
+A decision taken over from Refine or Diagnose Bug keeps its topic ID and takes the git user and the date from its line there; the parenthesis names the requirements it affects, or "none". Keep one line per ID: a later Create Spec run replaces the line when the decision changed. An assumption gets no line here; its decision sets its status.
 Examples:
 - **G-1** (REQ-001) Which order fields does the CSV hold? → Order number, date, total, and status. (Jane Doe, 2026-12-13)
 - **Q-002** (REQ-003) Which identity providers must be supported in the first release? → Entra ID only; Okta is out of scope. (product owner, 2026-10-17)

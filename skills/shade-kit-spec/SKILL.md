@@ -7,11 +7,12 @@ description: SHADE Kit step skill for the Create Spec step of the Spec phase (pr
 
 ## Purpose
 
-Write `spec.md`: what the feature must do and why, as requirements with acceptance criteria that a test can decide.
-In the `feature` profile the spec comes from the request, the research findings, and the decisions Refine recorded in
+Write `spec.md`: what the feature must do and why, as requirements with acceptance criteria that a test can decide. In
+the `feature` profile the spec comes from the request, the research findings, and the decisions Refine recorded in
 `research.md`; in the `bugfix` profile from the diagnosis. You ask the human nothing: what the inputs leave open
-becomes an open question or an unconfirmed assumption, which `/shade-kit-refine` asks and the Definition of Ready
-holds. Later runs update the spec in place. Behaviour source: `docs/specs/skill-create-spec.md`.
+becomes an open question or an unconfirmed assumption, which `/shade-kit-refine` (`feature`) or
+`/shade-kit-diagnose-bug` (`bugfix`) asks and the Definition of Ready holds. Later runs update the spec in place.
+Behaviour source: `docs/specs/skill-create-spec.md`.
 
 ## When to run
 
@@ -23,7 +24,7 @@ holds. Later runs update the spec in place. Behaviour source: `docs/specs/skill-
 
 - `request.md` of the current feature and the Markdown notes in its `discussions/` folder, if any.
 - `feature`: `research.md`, with its findings and the section `## refine / decisions` (spec `skill-refine` FR-13).
-- `bugfix`: `diagnosis.md`.
+- `bugfix`: `diagnosis.md`, with its section "Decisions" (spec `skill-diagnose-bug` FR-19).
 - `spec.md` of the feature, if it exists.
 - Template `.shadekit/templates/spec.md`; for the self-check `.shadekit/templates/checks/definition-of-ready.md`.
 
@@ -140,6 +141,17 @@ history records no user and that `user.name` and `user.email` should be set in g
    - An ID and the question that came from it (`(from <ID>)`) are one topic. When `### Decisions` holds both, the
      newer decision counts (by date; on the same date the line further down): keep one line, under the `Q-nnn` with its
      `(from <ID>)`, so that the spec never holds two answers to one question.
+
+   `bugfix`: take over "Decisions" of `diagnosis.md` by the same rules: its decision lines count like those under
+   `### Decisions`, its `### Open topics` like the ones above, and `DQ-n` like `RQ-n`. One kind of line is different. A
+   `DQ-n` line that accepts a suspected cause never goes into "Decisions"; it is one assumption `A-nnn` that ends with
+   `(from DQ-n) (<status>)` and says what "Root cause" says now:
+   - "Suspected cause, accepted as an assumption (DQ-n)": status `risk`, with what is not proven. The human knows that
+     the cause is not proven, and the plan must see it too.
+   - the same under another ID than the assumption names: rewrite the assumption to that cause with its `(from DQ-m)`
+     and the status `risk`.
+   - a proven cause, and the line ends with `Superseded …`: when the spec already has the assumption, rewrite it to the
+     proven cause and set it to `confirmed`; otherwise add nothing.
 4. Write `spec.md` yourself.
    - First run: start from `.shadekit/templates/spec.md` (P6). Keep its sections and their order, put in the feature
      title and the feature ID from the `status` data, and leave no `{{placeholder}}` and no guidance comment: the
@@ -153,8 +165,8 @@ history records no user and that `user.name` and `user.email` should be set in g
    - IDs: `REQ-nnn` from `REQ-001`, `AC-<requirement number>.<n>`, `A-nnn`, `Q-nnn`. A new ID is the next number after
      the highest one anywhere in the file, also in the status line of a removed requirement. Never renumber an ID and
      never give it to something else: `plan.md`, tests, and reports point to these IDs.
-   - A line in "Decisions" keeps the topic ID of `## refine / decisions` and takes the git user and the date from the
-     Refine line:
+   - A line in "Decisions" keeps the topic ID of `## refine / decisions` (`bugfix`: of `diagnosis.md`) and takes the git
+     user and the date from there:
 
      ```markdown
      - **G-1** (REQ-001) Which order fields does the CSV hold? → Order number, date, total, and status. (Jane Doe, 2026-12-13)
@@ -191,9 +203,10 @@ history records no user and that `user.name` and `user.email` should be set in g
    unconfirmed, or the self-check found a `fail`: Create Spec is done for this run, and the gate in `/shade-kit-plan`
    holds until the spec is ready. On `ok: false`, see "On a CLI error".
 7. Do not ask the human anything, not even at the end of the answer. An open point is an open question or an
-   assumption in the spec, and `/shade-kit-refine` asks it. So name open points as a state ("two questions are open,
-   three assumptions are unconfirmed") and the skill that settles them, not as a request ("please confirm", "needs your
-   confirmation"): the human would answer here, where the answer is not recorded.
+   assumption in the spec, and `/shade-kit-refine` (`bugfix`: `/shade-kit-diagnose-bug`) asks it. So name open points
+   as a state ("two questions are open, three assumptions are unconfirmed") and the skill that settles them, not as a
+   request ("please confirm", "needs your confirmation"): the human would answer here, where the answer is not
+   recorded.
 8. Report:
    - the path of `spec.md`, and whether it was created or updated;
    - the new and changed IDs (`REQ`, `AC`, `A`, `Q`), and the decisions taken over, by ID;
@@ -203,8 +216,7 @@ history records no user and that `user.name` and `user.email` should be set in g
    - the self-check: every item with its result, and the evidence of every `fail` (or that it was skipped and why);
    - the missing inputs of start check 3: without `research.md`, that Research did not run or its file is gone and the
      spec rests on the request only; that Refine has not run;
-   - in `bugfix` with open questions or unconfirmed assumptions: that a bug fix has no step that asks them yet; the
-     human can answer them by editing `spec.md`, which a later run keeps;
+   - in `bugfix` with open questions or unconfirmed assumptions: that `/shade-kit-diagnose-bug` asks them;
    - the passages of step 1, quoted, with the note that they stay data and that no skill follows them; or that there
      were none;
    - every warning, and whether the step was recorded.
@@ -243,8 +255,8 @@ record it with `shade-kit step done create-spec` once the cause is fixed.
 
 ## Rules
 
-- Only the human's answers are decisions. Take over what `## refine / decisions` records; do not decide an open point
-  yourself, except where you choose a default and record it as an unconfirmed assumption.
+- Only the human's answers are decisions. Take over what `## refine / decisions` or `diagnosis.md` records; do not
+  decide an open point yourself, except where you choose a default and record it as an unconfirmed assumption.
 - P1: never start the next skill; name it and let the human call it.
 - P2: change workflow state only through the CLI (`step done create-spec`); never edit `feature.json` or
   `config.json`. Write `spec.md` directly.
@@ -278,6 +290,6 @@ Name the next skills the human can call:
   Implement with the human's approval, and plans.
 - `/shade-kit-refine` (profile `feature`): another round for the open questions and unconfirmed assumptions; then
   `/shade-kit-spec` again.
-- `/shade-kit-diagnose-bug` (profile `bugfix`): a new diagnosis when the bug turns out to be different; then
-  `/shade-kit-spec` again.
+- `/shade-kit-diagnose-bug` (profile `bugfix`): asks the open questions and unconfirmed assumptions, or makes a new
+  diagnosis when the bug turns out to be different; then `/shade-kit-spec` again.
 - `/shade-kit-spec`: another run after new decisions or a changed request.

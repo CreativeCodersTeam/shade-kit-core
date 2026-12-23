@@ -10,6 +10,8 @@
 #             `garbage`: `version` prints text that is not JSON and ends with exit code 0
 #   real      path to a built shade-kit.dll; every command other than `version`, `install`, `update`, and `uninstall`
 #             runs it with `dotnet`
+#   fail      a command, for example `step done`: a call that starts with it prints an envelope with ok=false (io-error)
+#             and ends with exit code 1, without reaching the real CLI
 #   log       file that gets one line per call (default: calls.log next to this script)
 # `install`, `update`, and `uninstall` never reach the real CLI, because it would write to the real user folder. A call
 # with one of these words as an argument, at any position, is logged and answered like an unsupported command.
@@ -59,6 +61,16 @@ if [ "${1:-}" = "version" ]; then
         printf 'shade-kit %s\nCLI contract %s\n' "$version" "$contract"
     fi
     exit 0
+fi
+
+fail=$(config_value fail)
+if [ -n "$fail" ]; then
+    case "$* " in
+        "$fail "*)
+            printf '%s\n' '{"ok":false,"data":null,"warnings":[],"error":{"code":"io-error","message":"Simulated failure of the fake shade-kit CLI."}}'
+            exit 1
+            ;;
+    esac
 fi
 
 # The command can follow an option, so every argument counts.
