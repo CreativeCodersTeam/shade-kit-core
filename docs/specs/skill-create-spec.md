@@ -33,8 +33,8 @@ written spec against the Definition of Ready items, read only, and the skill rec
   gate in `/shade-kit-plan`.
 - No `HOW`: fix options, design, and the code-base analysis belong to `/shade-kit-plan`.
 - No approval and no phase transition (P3).
-- How the open questions and unconfirmed assumptions of a `bugfix` spec get answered: open point for work package B4
-  (D-16, §7).
+- Asking the open questions and unconfirmed assumptions of a `bugfix` spec: `/shade-kit-diagnose-bug` does it (spec
+  `skill-diagnose-bug` FR-18).
 
 ## 3. Context
 
@@ -48,7 +48,8 @@ written spec against the Definition of Ready items, read only, and the skill rec
 - **Spec `skill-research`**: the sections `## research / gaps` (`G-n`) and `## research / security` (`SEC-n`); a
   finding names its source or is marked as an assumption.
 - **Templates**: `spec.md` (sections, ID rules, the `(open: Q-nnn)` marker, the `(from <ID>)` mark);
-  `checks/definition-of-ready.md` (DOR-01 to DOR-10); `diagnosis.md` (skeleton: only the section headings are fixed:
+  `checks/definition-of-ready.md` (DOR-01 to DOR-10); `diagnosis.md` (a skeleton then, final since
+  2026-12-23; fixed headings:
   Reproduction, Observed and expected behaviour, Root cause, Ruled-out causes, Affected code, Fix options).
 - **Code base (FACT, verified 2026-12-15):** `WorkflowDefinition` names the step `create-spec` with the skill
   `shade-kit-spec` and the artifact `spec.md`, in both profiles (`WorkflowDefinition.cs:94`, `:106-107`);
@@ -132,9 +133,12 @@ written spec against the Definition of Ready items, read only, and the skill rec
   the bug: given the environment and steps of "Reproduction", when they run, then the observed behaviour no longer
   occurs and the expected behaviour does. "Security considerations" comes from "Root cause" and "Affected code"
   (whether the bug is a vulnerability and what the fix touches). "Fix options" stay in `diagnosis.md` for
-  `/shade-kit-plan`. When the root cause shows that something relied on the bug (for example a caller that still passes
-  what the code used to drop), the spec records it as an edge case or an assumption (E-3). "Decisions" says "None."
-  unless an earlier run or a hand edit left lines there.
+  `/shade-kit-plan`. When the root cause shows that something relied on the bug (for example a caller that still
+  passes what the code used to drop), the spec records it as an edge case or an assumption (E-3). "Decisions" of
+  `diagnosis.md` is taken over by the rules of FR-9, with `DQ-n` like `RQ-n`. A suspected cause that the human
+  accepted becomes one `A-nnn` with `(from DQ-n)` and the status `risk`, never a line in "Decisions"; a later
+  acceptance rewrites it and keeps `risk`; it is rewritten to the proven cause and `confirmed` only once a cause is
+  proven (spec `skill-diagnose-bug` FR-27).
 - **FR-11** Both profiles:
   - every requirement has a priority: the one the inputs state, otherwise the one the skill finds most fitting, with
     an assumption `A-nnn` (`unconfirmed`) that names the requirement and the chosen priority (D-6);
@@ -218,18 +222,17 @@ written spec against the Definition of Ready items, read only, and the skill rec
   When `step done create-spec` fails, `spec.md` stays written; the report says that the step is not recorded and that
   the human can record it with `shade-kit step done create-spec` once the cause is fixed. Every warning of the
   envelopes is shown with `code` and `message`; the run goes on.
-- **FR-23** The report names the path of `spec.md` and whether it was created or updated; the new and changed IDs;
-  the decisions taken over (by ID); the open questions with their `(from <ID>)`; the unconfirmed assumptions, the
-  chosen priorities among them; the removed requirements with the assumptions and questions that went with them (ID
-  and short text); the requirements whose basis
-  is gone; the self-check result per item with the
-  evidence of every `fail`; the missing inputs of FR-6; the passages of FR-8 (or that there were none); every
-  warning; and whether the step was recorded. In `bugfix` it says that open questions and unconfirmed assumptions of
-  a bug fix have no answering step yet (§7).
+- **FR-23** The report names the path of `spec.md` and whether it was created or updated; the new and changed IDs; the
+  decisions taken over (by ID); the open questions with their `(from <ID>)`; the unconfirmed assumptions, the chosen
+  priorities among them; the removed requirements with the assumptions and questions that went with them (ID and short
+  text); the requirements whose basis is gone; the self-check result per item with the evidence of every `fail`; the
+  missing inputs of FR-6; the passages of FR-8 (or that there were none); every warning; and whether the step was
+  recorded. In `bugfix` with open questions or unconfirmed assumptions it says that `/shade-kit-diagnose-bug` asks
+  them.
 - **FR-24** The skill ends by naming `/shade-kit-plan` (recommended when the self-check found no `fail`),
   `/shade-kit-refine` (profile `feature`, for open questions and unconfirmed assumptions), `/shade-kit-diagnose-bug`
-  (profile `bugfix`, for a new diagnosis), and `/shade-kit-spec` (another run), in the call form of the agent. It
-  never starts a skill (P1).
+  (profile `bugfix`, for open questions, unconfirmed assumptions, and a new diagnosis), and `/shade-kit-spec` (another
+  run), in the call form of the agent. It never starts a skill (P1).
 - **FR-25** Rules: P1, P2, P3 (no approval; a self-check is no gate), P4, P5, P6 (the spec starts from the template),
   P7 (no commit, push, branch, or pull request). The skill asks the human nothing, also not at the end of the answer.
 - **FR-26** Agent-specific notes name the call form (`/shade-kit-spec`, `$shade-kit-spec` in OpenAI Codex CLI) and
@@ -368,12 +371,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 
 ## 7. Open Points
 
-- How the open questions and unconfirmed assumptions of a `bugfix` spec get answered: Refine stops for `bugfix`
-  (spec `skill-refine` FR-5), and Create Spec asks nothing (D-4). Work package B4 (`shade-kit-diagnose-bug`) decides
-  it, for example through a rerun of the diagnosis (D-16). Until then, a hand edit of `spec.md` is kept by a rerun
-  (FR-15), and the Definition of Ready holds the gate.
-- `diagnosis.md` is still a skeleton template; FR-6 and FR-10 rest on its fixed section headings. Work package B4
-  finishes the template and checks that the two stay in step.
+- Resolved on 2026-12-23 by spec `skill-diagnose-bug`: a rerun of `/shade-kit-diagnose-bug` asks the open questions and
+  unconfirmed assumptions of a `bugfix` spec, and the final template `diagnosis.md` keeps the headings of FR-6.
 - The self-check subagent of FR-19 is proven on Claude Code: in the scenario runs of 2026-12-15 every run that wrote
   a spec started it with the Agent tool, although the scenario agent was itself a subagent. On GitHub Copilot CLI,
   OpenAI Codex CLI, and Google Antigravity it needs a walk-through; the fallback of FR-19 covers an agent without it.
@@ -426,3 +425,4 @@ the IDs are those of the run).
 | m-5 | The self-check subagent treats file content as data; the skill checks once itself when the subagent fails. | Review round 1. |
 | E-4 | One read of the written file before the self-check fixes the skill's own slips. | Scenario run 8 left criteria without their marker, run 9 a broken line; the self-check only reports. |
 | AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; the self-check subagent is started with `invoke_subagent`, with every rule of step 5 in the prompt (FR-26). | A Google Antigravity subagent starts with a clean context. |
+| DB | Amended on 2026-12-23 by spec `skill-diagnose-bug`: "Decisions" of `diagnosis.md` is taken over (FR-10); D-16 is resolved; scenarios 11 to 13 cover it. | A bug fix has no Refine step; Diagnose Bug asks its open points. |

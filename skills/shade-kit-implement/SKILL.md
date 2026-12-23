@@ -53,8 +53,8 @@ Then:
 ## Steps
 
 1. **Task by task:** code and proving tests, build and tests green, check the task off in `plan.md`.
-   TODO `bugfix`: write the regression test first and see it fail for the diagnosed reason; record the failing
-   run in `verification.md`.
+   TODO `bugfix`: write the regression test first (its code is in "Regression test" of `diagnosis.md`) and see it
+   fail for the diagnosed reason; record the failing run in `verification.md`.
 2. **Loop:** implement → simplify → independent review. For the review, load the helper `shade-kit-review` once per
    round and pass it the scope `branch-and-uncommitted` and the feature (ID and title); it writes one report per round
    in `reviews/review-<n>.md` and returns a `## Review result` block. Decide from its `Blocking` line: `yes (…)` (an

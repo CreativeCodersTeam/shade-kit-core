@@ -26,6 +26,12 @@ public partial class SkillCliCallsTests
     // The reading commands plus the one writing call of the Create Spec step (spec skill-create-spec FR-3).
     private static readonly string[] SpecCommands = ["version", "status", "feature list", "step done create-spec"];
 
+    private const string DiagnoseBugSkillName = "shade-kit-diagnose-bug";
+
+    // The reading commands plus the two writing calls of the Diagnose Bug step (spec skill-diagnose-bug FR-3).
+    private static readonly string[] DiagnoseBugCommands =
+        ["version", "status", "feature list", "phase enter spec", "step done diagnose-bug"];
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-3")]
     public void CliCalls_StatusSkill_CallOnlyReadingCommands()
@@ -108,9 +114,11 @@ public partial class SkillCliCallsTests
     [Trait("Requirement", "skill-research:FR-3")]
     [Trait("Requirement", "skill-refine:FR-3")]
     [Trait("Requirement", "skill-create-spec:FR-3")]
+    [Trait("Requirement", "skill-diagnose-bug:FR-3")]
     [InlineData(ResearchSkillName)]
     [InlineData(RefineSkillName)]
     [InlineData(SpecSkillName)]
+    [InlineData(DiagnoseBugSkillName)]
     public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
@@ -197,6 +205,39 @@ public partial class SkillCliCallsTests
             "Create Spec runs in phase spec only and never moves the phase (spec skill-create-spec FR-5)");
         calls.Should().NotContain("shade-kit feature current --json",
             "status --json resolves the current feature itself (spec skill-create-spec FR-3)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-3")]
+    public void CliCalls_DiagnoseBugSkill_CallOnlyStatusPhaseEnterSpecAndStepDoneDiagnoseBug()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(DiagnoseBugSkillName);
+
+        // Act
+        var commands = RepositorySkills.ExtractCliCalls(content).Select(RepositorySkills.GetCliCommand).ToList();
+
+        // Assert
+        commands.Should().NotBeEmpty("the CLI calls table must list the calls of the skill");
+        commands.Should().OnlyContain(command => DiagnoseBugCommands.Contains(command),
+            "shade-kit-diagnose-bug changes the workflow state only by entering spec and recording its step");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-diagnose-bug:FR-3")]
+    public void CliCalls_DiagnoseBugSkill_NamePhaseEnterSpecAndStepDoneDiagnoseBug()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(DiagnoseBugSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().Contain("shade-kit phase enter spec --json");
+        calls.Should().Contain("shade-kit step done diagnose-bug --json");
+        calls.Should().NotContain("shade-kit feature current --json",
+            "status --json resolves the current feature itself (spec skill-diagnose-bug FR-3)");
     }
 
     // A code span with a shade-kit call that the agent makes itself: it carries --json.

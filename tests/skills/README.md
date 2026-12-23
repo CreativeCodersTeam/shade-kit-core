@@ -14,6 +14,7 @@ two runs is what the skill proves. The tests run by hand during development; CI 
 | `tests/skills/_fixtures/fake-cli/shade-kit` | Fake `shade-kit` CLI (POSIX `sh`, macOS and Linux) |
 | `tests/skills/_fixtures/order-export/` | Example feature and bug fix with complete artifacts and code; `apply.sh` copies it into a scenario repository |
 | `tests/skills/_fixtures/order-export/review/` | Review fixtures used by `tests/skills/shade-kit-review/evals.json`: `planted/src/order_export.py` with a planted `Critical` bug (line 8 drops the last line) and an earlier report `reviews/review-3.md` with a finding marked `not an issue`; the scenario setup copies them in |
+| `tests/skills/_fixtures/order-export/diagnose/` | Fixtures used by `tests/skills/shade-kit-diagnose-bug/evals.json` and scenarios 11 to 13 of `tests/skills/shade-kit-spec/evals.json`: diagnoses in different states (their names say which), specs with open points, `zero-total/`, a repository whose wrong data comes from a program outside it, and `hidden-caller/`, a caller of the export that a plain search does not find |
 
 `evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
 `expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
@@ -44,7 +45,19 @@ Use the run-and-grade loop of the skill-creator skill. For each scenario and eac
    with the full shell commands, to `<work>/tools.log` (from the transcripts). Grade the `expectations` against these
    two files, `<work>/bin/calls.log` (one line per call of the fake CLI), and the files in `<work>` and `<work>/repo`.
 
-The baseline is expected to fail most expectations: that is the point of the comparison.
+The runs must not know the skill's design. In Claude Code, a subagent can get the answers the human gave in the
+session that starts it, and the `CLAUDE.md` of that session's repository. When the skill was designed in the same
+session, run the scenarios in separate sessions instead (found on 2026-12-23, work package B4):
+
+- Start `claude -p "My request: <prompt>"` in `<work>/repo` with `<work>/bin` first on the `PATH`, `--setting-sources
+  project`, `--strict-mcp-config`, `--no-session-persistence`, and `--allowedTools` with the tools the skill needs. The
+  words before the prompt keep the baseline from failing on an unknown slash command.
+- For `with_skill`, copy `skills/` to `<work>/repo/.claude/skills/` and add `.claude/` to `.git/info/exclude`, so that
+  the agent loads the skill and its helpers the way a human's session does.
+- `--output-format stream-json --verbose` gives the tool calls for `tools.log`, also those of subagents.
+
+The baseline is expected to fail most expectations: that is the point of the comparison. A shipped template carries
+guidance too, and both runs see it, so a baseline can pass what the template explains.
 
 A scenario agent that runs as a subagent has no question tool such as `AskUserQuestion`. A plain-text question at the
 end of its final answer then counts as the question (the scenario's `notes` say so), but such a run proves only that

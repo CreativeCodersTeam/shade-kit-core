@@ -1,6 +1,6 @@
 ---
 name: shade-kit-interview
-description: SHADE Kit helper skill – asks the human one topic at a time with the agent's own proposal and alternatives, in mode focused (a fixed list of topics) or open (brainstorming on a subject), and returns only the human's answers as decisions, in one result block. Use only when shade-kit-refine, shade-kit-plan, or shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start it on your own.
+description: SHADE Kit helper skill – asks the human one topic at a time with the agent's own proposal and alternatives, in mode focused (a fixed list of topics) or open (brainstorming on a subject), and returns only the human's answers as decisions, in one result block. Use only when shade-kit-refine, shade-kit-diagnose-bug, shade-kit-plan, or shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start it on your own.
 ---
 
 # shade-kit-interview
@@ -15,6 +15,8 @@ that stayed open; the caller decides where they go.
 ## Used by
 
 - `shade-kit-refine` – mode `focused`: research findings, assumptions, and open questions.
+- `shade-kit-diagnose-bug` – mode `focused`: which behaviour is right, and the open questions and unconfirmed
+  assumptions of a bug fix spec.
 - `shade-kit-plan` – mode `focused`: changes to the plan, not the approvals (the plan skill asks for those itself).
 - `shade-kit-discuss` – mode `open`; the skill is not written yet.
 - The human – called by name (`/shade-kit-interview`) to clarify topics of their own.

@@ -114,8 +114,9 @@ that `shade-kit-plan` (B5) and `shade-kit-done` (B7) read. How the copy is made 
 
 - **FR-23** The shipped templates are the only source of the items. `checks/definition-of-done.md` gets DOD-10
   (`bugfix`: the regression test exists, was seen failing before the fix, passes now). DOR-10 in
-  `checks/definition-of-ready.md` requires reproduction, root cause with file and line evidence, and affected code.
-  The IDs of the other items stay. Concept §5 refers to the templates instead of listing the items.
+  `checks/definition-of-ready.md` requires reproduction, root cause with file and line evidence or a suspected cause
+  that a human accepted as an assumption (spec `skill-diagnose-bug` FR-26), and affected code. The IDs of the other
+  items stay. Concept §5 refers to the templates instead of listing the items.
 - **FR-24** `shade-kit-done` step 1 goes on with the manual checks when the DoD check fails with `Waiting for: human
   only`, and ends on `agent`, on `shown only` (the feature is already done), or when the helper stopped without a
   result. After the manual checks it loads the helper again and goes on only on `pass`; when the human does not do
@@ -202,3 +203,4 @@ Decisions of the implementation run of 2026-12-11 (report `docs/implementation/s
 | D-16 | `shade-kit-done` steps 1 and 2 change now. | Otherwise helper and caller contradict each other until B7. |
 | D-17 | After the gate without a copy: stop. | No gate record after the approval. |
 | AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet starts the check subagent with `invoke_subagent`, with every rule of step 2 in the prompt, and asks through `ask_question`. | A Google Antigravity subagent starts with a clean context. |
+| DB | Amended on 2026-12-23 by spec `skill-diagnose-bug`: DOR-10 also passes with a suspected cause that a human accepted as an assumption (FR-23). | An unproven cause the human knows about must not end at the gate. |
