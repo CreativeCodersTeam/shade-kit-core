@@ -10,6 +10,10 @@ Fix option 1 of [diagnosis.md](diagnosis.md): iterate over the whole list. It re
 
 n/a in bugfix
 
+## Code-base analysis
+
+n/a in bugfix
+
 ## Approach
 
 n/a in bugfix
@@ -20,7 +24,14 @@ n/a in bugfix
 
 ## Design decisions
 
-n/a in bugfix
+### D-001 – Iterate over the whole list
+
+- Context: [diagnosis.md](diagnosis.md) names two fix options.
+- Decision: Option 1, iterate over `orders`.
+- Rejected alternatives:
+  - Append an empty order in the caller – hides the cause.
+- Consequences: A caller that still appends a total line would see it in the export.
+- Decided by: Jane Doe, 2026-12-01
 
 ## Test strategy
 
@@ -30,12 +41,12 @@ n/a in bugfix
 
 Quality commands:
 
-| Check | Command |
-|---|---|
-| Build | `python3 -m compileall -q src` |
-| Test | `python3 -m unittest discover tests` |
-| Lint | `python3 -m compileall -q src tests` |
-| Coverage | `python3 -m trace --count --summary --module unittest discover tests` |
+| Check | Command | Source | Baseline |
+|---|---|---|---|
+| Build | `python3 -m compileall -q src` | `README.md:12` | 2026-12-01: passed |
+| Test | `python3 -m unittest discover tests` | `README.md:10` | 2026-12-01: 1 passed |
+| Lint | `python3 -m compileall -q src tests` | `README.md:11` | 2026-12-01: passed |
+| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | https://docs.python.org/3/library/trace.html | 2026-12-01: ran |
 
 ## Tasks
 

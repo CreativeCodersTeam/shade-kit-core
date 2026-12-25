@@ -108,15 +108,16 @@ that `shade-kit-plan` (B5) and `shade-kit-done` (B7) read. How the copy is made 
 - **FR-21** The helper returns the block of §5. After a stop it returns the reason of the stop instead.
 - **FR-22** Called by the human, the helper shows the block and names `/shade-kit-plan` (`dor`) or `/shade-kit-done`
   (`dod`) as the skill that runs the gate, but not for `shown only`: the gate is not run again, and `/shade-kit-plan`
-  would plan anew and reset the plan approval. It moves no phase.
+  would go on with the plan instead (spec `skill-plan` FR-6). It moves no phase.
 
 **Items, concept, and callers**
 
 - **FR-23** The shipped templates are the only source of the items. `checks/definition-of-done.md` gets DOD-10
   (`bugfix`: the regression test exists, was seen failing before the fix, passes now). DOR-10 in
   `checks/definition-of-ready.md` requires reproduction, root cause with file and line evidence or a suspected cause
-  that a human accepted as an assumption (spec `skill-diagnose-bug` FR-26), and affected code. The IDs of the other
-  items stay. Concept §5 refers to the templates instead of listing the items.
+  that a human accepted as an assumption (spec `skill-diagnose-bug` FR-26), and affected code. DOD-01, DOD-02, and
+  DOD-10 also accept what an approved plan allows (spec `skill-plan` FR-29). The IDs of the other items stay. Concept
+  §5 refers to the templates instead of listing the items.
 - **FR-24** `shade-kit-done` step 1 goes on with the manual checks when the DoD check fails with `Waiting for: human
   only`, and ends on `agent`, on `shown only` (the feature is already done), or when the helper stopped without a
   result. After the manual checks it loads the helper again and goes on only on `pass`; when the human does not do
@@ -204,3 +205,4 @@ Decisions of the implementation run of 2026-12-11 (report `docs/implementation/s
 | D-17 | After the gate without a copy: stop. | No gate record after the approval. |
 | AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet starts the check subagent with `invoke_subagent`, with every rule of step 2 in the prompt, and asks through `ask_question`. | A Google Antigravity subagent starts with a clean context. |
 | DB | Amended on 2026-12-23 by spec `skill-diagnose-bug`: DOR-10 also passes with a suspected cause that a human accepted as an assumption (FR-23). | An unproven cause the human knows about must not end at the gate. |
+| PL | Amended on 2026-12-24 by spec `skill-plan`: DOD-01, DOD-02, and DOD-10 accept what an approved plan allows (FR-23), and a later `/shade-kit-plan` no longer resets an approval on its own (FR-22). | A state the human approved with the plan must not end at the last gate. |

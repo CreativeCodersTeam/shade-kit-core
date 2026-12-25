@@ -68,8 +68,9 @@ Terms used below:
 
 - **FR-1** The callers are `shade-kit-refine` (mode `focused`: research findings, assumptions, open questions),
   `shade-kit-diagnose-bug` (mode `focused`: the right behaviour, open questions, and assumptions of a bug fix),
-  `shade-kit-plan` (mode `focused`: changes to the plan, not the approvals), `shade-kit-discuss` (mode `open`, not
-  written yet), and the human by name. `shade-kit-done` is not a caller. The section "Used by" lists exactly these.
+  `shade-kit-plan` (mode `focused`: design decisions and gaps in the spec, not the approvals), `shade-kit-discuss`
+  (mode `open`, not written yet), and the human by name. `shade-kit-done` is not a caller. The section "Used by" lists
+  exactly these.
 - **FR-2** The description ends with: "Use only when shade-kit-refine, shade-kit-diagnose-bug, shade-kit-plan, or
   shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start it on your own."
   (decision Q-18).
@@ -259,7 +260,7 @@ How the callers map the result block (for B3, B4, B5, B8; not changed in this pa
 |---|---|---|
 | `shade-kit-refine` | `research.md`, section `refine / decisions` (decided in B3.1, spec `skill-refine` FR-13) | the same section, `### Open topics`; Create Spec turns them into `spec.md` Open questions |
 | `shade-kit-diagnose-bug` | `diagnosis.md`, section `Decisions` (spec `skill-diagnose-bug` FR-19) | the same section, `### Open topics` |
-| `shade-kit-plan` | `plan.md` (Design decisions or Deviations); decided in B5 | asked again or left in `plan.md` |
+| `shade-kit-plan` | `plan.md`, section `Design decisions`, with "Decided by"; a gap in the spec: `spec.md`, section `Decisions` (spec `skill-plan` FR-16, FR-17) | `plan.md`, section `Risks`; a design topic also gets the agent's proposal as its decision |
 | `shade-kit-discuss` | `discussion.md` Conclusions; Context and Options 1:1 | `discussion.md` Open questions |
 
 ## 7. Acceptance Criteria
@@ -292,7 +293,7 @@ n/a — every item of the interview was decided.
 ## 9. Out of Scope
 
 - Where refine and plan write the decisions (`spec.md` Decisions vs. `research.md`; `plan.md` section): work packages
-  B3 and B5.
+  B3 and B5 (decided in the specs `skill-refine` and `skill-plan`).
 - Writing `shade-kit-discuss` and its notes file naming: work package B8.
 - Approval questions in plan and done: B5, B7.
 - Enforcing P1 or P3 technically (for example `disable-model-invocation`): open point of spec `skill-start-check`.

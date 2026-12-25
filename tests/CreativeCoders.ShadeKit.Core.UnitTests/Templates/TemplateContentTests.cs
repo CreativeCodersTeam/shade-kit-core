@@ -17,12 +17,22 @@ public class TemplateContentTests
 
     private const string DiagnosisTemplatePath = "diagnosis.md";
 
+    private const string PlanTemplatePath = "plan.md";
+
     // The order of the sections is part of the contract with Create Spec, Create Dev Plan, and Implement.
     private static readonly string[] DiagnosisHeadings =
     [
         "## Reproduction", "### Environment", "### Steps", "## Observed and expected behaviour", "## Root cause",
         "## Ruled-out causes", "## Affected code", "## Regression test", "## Fix options", "## Decisions",
         "### Open topics"
+    ];
+
+    // Implement, the review, and the Definition of Done find their input under these headings.
+    private static readonly string[] PlanHeadings =
+    [
+        "## Summary", "## Technical context", "## Code-base analysis", "## Approach", "## Affected components",
+        "## Design decisions", "## Test strategy", "## Tasks", "## Coverage matrix", "## Migration and rollout",
+        "## Risks", "## Deviations"
     ];
 
     public static TheoryData<string> ChecklistTemplatePaths =>
@@ -475,6 +485,127 @@ public class TemplateContentTests
 
         // Assert
         topComment.Should().Contain(form, "a stopped diagnosis is recorded in a form the next run can read");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_Headings_AreTheFixedSectionsInOrder()
+    {
+        // Act
+        var headings = ReadContent(PlanTemplatePath).Split('\n')
+            .Where(line => line.StartsWith("## ", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        headings.Should().Equal(PlanHeadings);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_CodeBaseAnalysis_AsksForASourcePerFinding()
+    {
+        // Act
+        var section = ReadPlanSection("## Code-base analysis");
+
+        // Assert
+        section.Should().Contain("(source: {{path:line | URL}})", "every finding names where it can be looked up");
+        section.Should().Contain("unverified", "a finding without a source is marked instead of stated as a fact");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_QualityCommandsTable_HasSourceAndBaselineColumns()
+    {
+        // Act
+        var section = ReadPlanSection("## Test strategy");
+
+        // Assert
+        section.Should().Contain("| Check | Command | Source | Baseline |",
+            "Implement must see which command was already red before the first change");
+
+        foreach (var check in new[] { "Build", "Test", "Lint", "Coverage" })
+        {
+            section.Should().MatchRegex($@"(?m)^\| {check} \| `\{{\{{[^}}]+\}}\}}` \| \{{\{{[^}}]+\}}\}} \| \{{\{{[^}}]+\}}\}} \|$");
+        }
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_DesignDecision_NamesWhoDecided()
+    {
+        // Act
+        var section = ReadPlanSection("## Design decisions");
+
+        // Assert
+        section.Should().Contain("- Decided by: {{git user, yyyy-mm-dd | agent}}",
+            "the human sees at the plan approval what the agent decided alone");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_Guidance_NamesFixOptionDecisionInBugfix()
+    {
+        // Act
+        var topComment = ReadTopComment(PlanTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("Design decisions (D-001 is the choice among the fix options of diagnosis.md)",
+            "the choice of the fix option is a design decision and names who made it");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-20")]
+    public void PlanTemplate_TasksComment_AllowsManualCheckWithoutAnAutomatedRegressionTest()
+    {
+        // Act
+        var section = ReadPlanSection("## Tasks");
+
+        // Assert
+        section.Should().Contain("When no automated test is possible, T-001 is the reproduction as a manual check",
+            "the Definition of Done accepts the same (DOD-10)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-28")]
+    public void PlanTemplate_TasksComment_KeepsFinishedTasksWhenThePlanChanges()
+    {
+        // Act
+        var section = ReadPlanSection("## Tasks");
+
+        // Assert
+        section.Should().Contain("a finished task stays as it is, and changed work becomes a new task",
+            "a changed plan keeps the record of what was already done");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-29")]
+    public void DefinitionOfDone_CoverageItem_AllowsApprovedNotApplicableWithoutThreshold()
+    {
+        // Act
+        var coverageItem = ReadItems("checks/definition-of-done.md").Single(item => item.Id == "DOD-02");
+
+        // Assert
+        coverageItem.Criterion.Should().Contain("Without a threshold, it also passes when the approved `plan.md` says "
+            + "`n/a` with a reason for the coverage command",
+            "a repository without a coverage tool must not end at the last gate");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-plan:FR-29")]
+    [InlineData("DOD-01", "A check that the approved `plan.md` marks `n/a` with a reason counts as passed.")]
+    [InlineData("DOD-10", "When the approved `plan.md` says why no automated test is possible")]
+    public void DefinitionOfDone_Item_AllowsWhatAnApprovedPlanAllows(string id, string allowance)
+    {
+        // Act
+        var item = ReadItems("checks/definition-of-done.md").Single(candidate => candidate.Id == id);
+
+        // Assert
+        item.Criterion.Should().Contain(allowance, "a state the human approved with the plan must not end at the last gate");
+    }
+
+    private static string ReadPlanSection(string heading)
+    {
+        return string.Join('\n', ReadSectionLines(ReadContent(PlanTemplatePath).Split('\n'), heading));
     }
 
     private static List<(string Id, string Criterion)> ReadItems(string relativePath)

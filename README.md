@@ -8,8 +8,8 @@
 > [!WARNING]
 > SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today. The agent skills are
 > still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`,
-> `shade-kit-spec`, `shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, and
-> `shade-kit-review`.
+> `shade-kit-spec`, `shade-kit-plan`, `shade-kit-status`, and the helpers `shade-kit-interview`,
+> `shade-kit-checklist`, and `shade-kit-review`.
 > `shade-kit install` installs the skeletons too. Names and formats may change.
 
 ## Overview

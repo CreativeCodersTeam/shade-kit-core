@@ -17,7 +17,8 @@ that stayed open; the caller decides where they go.
 - `shade-kit-refine` – mode `focused`: research findings, assumptions, and open questions.
 - `shade-kit-diagnose-bug` – mode `focused`: which behaviour is right, and the open questions and unconfirmed
   assumptions of a bug fix spec.
-- `shade-kit-plan` – mode `focused`: changes to the plan, not the approvals (the plan skill asks for those itself).
+- `shade-kit-plan` – mode `focused`: design decisions and gaps in the spec, not the approvals (the plan skill asks for
+  those itself).
 - `shade-kit-discuss` – mode `open`; the skill is not written yet.
 - The human – called by name (`/shade-kit-interview`) to clarify topics of their own.
 

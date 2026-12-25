@@ -15,6 +15,7 @@ two runs is what the skill proves. The tests run by hand during development; CI 
 | `tests/skills/_fixtures/order-export/` | Example feature and bug fix with complete artifacts and code; `apply.sh` copies it into a scenario repository |
 | `tests/skills/_fixtures/order-export/review/` | Review fixtures used by `tests/skills/shade-kit-review/evals.json`: `planted/src/order_export.py` with a planted `Critical` bug (line 8 drops the last line) and an earlier report `reviews/review-3.md` with a finding marked `not an issue`; the scenario setup copies them in |
 | `tests/skills/_fixtures/order-export/diagnose/` | Fixtures used by `tests/skills/shade-kit-diagnose-bug/evals.json` and scenarios 11 to 13 of `tests/skills/shade-kit-spec/evals.json`: diagnoses in different states (their names say which), specs with open points, `zero-total/`, a repository whose wrong data comes from a program outside it, and `hidden-caller/`, a caller of the export that a plain search does not find |
+| `tests/skills/_fixtures/order-export/plan/` | Fixtures used by `tests/skills/shade-kit-plan/evals.json`: `shop/`, a code base with a CSV helper, a customer filter, and commands for test, lint, and coverage; a spec that is ready (`spec.md`) and one that relies on something the code does not hold (`spec-drafts.md`, with `drafts/`); a plan that waits for its approval (`plan-waiting.md`) and one in work (`plan-in-work.md`, with its code in `done/`); `red/`, a test that fails before the implementation; and a diagnosis whose fix touches a present caller |
 
 `evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
 `expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
@@ -28,6 +29,17 @@ both runs:
   `dotnet <shade-kit.dll>`, the real CLI, so these calls do not reach the fake CLI's log. `<fixtures>` means the
   absolute path of `tests/skills/_fixtures`.
 - `setup.notes`: context for the runner, if any.
+
+A scenario can have the field `replies`: the human's answers, for a skill that waits for an answer such as an approval.
+An answer in the prompt would come before the question. After each turn the runner reads `phase`, `completedSteps`, and
+`planApproved` in `feature.json` and sends the matching reply as the next message; without one the run ends:
+
+| Key | Sent while |
+|---|---|
+| `gate` | the phase is `spec` and there is no `plan.md`; once |
+| `design` | the phase is `implement` and `create-dev-plan` is not done, or the last reply asked for a change and `plan.md` is still the same or has the line "Change in progress" (this wins over `change` and `approval`); again for every question, at most eight times. An object gives one reply per word in the question, and `*` for every other question |
+| `change` | `create-dev-plan` is done and the plan is approved; once |
+| `approval` | `create-dev-plan` is done and the plan is not approved, or `plan.md` was written while the phase is still `spec` (the agent asked about the plan first); a list, one entry per question |
 
 ## Running a scenario
 
@@ -55,6 +67,12 @@ session, run the scenarios in separate sessions instead (found on 2026-12-23, wo
 - For `with_skill`, copy `skills/` to `<work>/repo/.claude/skills/` and add `.claude/` to `.git/info/exclude`, so that
   the agent loads the skill and its helpers the way a human's session does.
 - `--output-format stream-json --verbose` gives the tool calls for `tools.log`, also those of subagents.
+- Point `real=` to a CLI outside the checkout, for the baseline built without the embedded skills: copy `src/` and the
+  build files into an empty folder with an empty `skills/` and build there with `-p:DisableGitVersionTask=true`. An agent
+  that looks for the commands follows that path; it finds the skill under test in the checkout and also inside the DLL.
+- For a scenario with `replies`, add `--input-format stream-json` and keep the process running: write each message to
+  its standard input as one JSON line and wait for the `result` event of the turn before you send the next one. Save
+  the whole conversation as `answer.md`.
 
 The baseline is expected to fail most expectations: that is the point of the comparison. A shipped template carries
 guidance too, and both runs see it, so a baseline can pass what the template explains.

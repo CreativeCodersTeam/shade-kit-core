@@ -15,6 +15,11 @@ A function `export_csv` turns the order list into CSV text. It uses only the sta
 - Target platforms: all
 - Constraints: n/a
 
+## Code-base analysis
+
+- **Architecture:** The repository had no code before this feature; the README describes how to test and lint (source: `README.md:8`)
+- **Reuse:** The standard library has a CSV writer (source: https://docs.python.org/3/library/csv.html)
+
 ## Approach
 
 `export_csv(orders)` writes the header line and one line per order (REQ-001). The caller saves the text as a file that
@@ -36,6 +41,7 @@ the spreadsheet program opens (REQ-002).
 - Rejected alternatives:
   - The csv module – its quoting rules are not needed for numbers.
 - Consequences: A text column would need the csv module.
+- Decided by: agent
 
 ## Test strategy
 
@@ -47,12 +53,12 @@ the spreadsheet program opens (REQ-002).
 
 Quality commands:
 
-| Check | Command |
-|---|---|
-| Build | `python3 -m compileall -q src` |
-| Test | `python3 -m unittest discover tests` |
-| Lint | `python3 -m compileall -q src tests` |
-| Coverage | `python3 -m trace --count --summary --module unittest discover tests` |
+| Check | Command | Source | Baseline |
+|---|---|---|---|
+| Build | `python3 -m compileall -q src` | `README.md:12` | not run: no code yet |
+| Test | `python3 -m unittest discover tests` | `README.md:10` | not run: no tests yet |
+| Lint | `python3 -m compileall -q src tests` | `README.md:11` | not run: no code yet |
+| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | https://docs.python.org/3/library/trace.html | not run: no tests yet |
 
 ## Tasks
 

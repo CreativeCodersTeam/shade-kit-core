@@ -9,3 +9,4 @@ per order, in the order of the list. An empty list gives only the header line.
 
 - Test: `python3 -m unittest discover tests`
 - Lint: `python3 -m compileall -q src tests`
+- Build: `python3 -m compileall -q src`
