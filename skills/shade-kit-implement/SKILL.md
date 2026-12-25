@@ -52,7 +52,8 @@ Then:
 
 ## Steps
 
-1. **Task by task:** code and proving tests, build and tests green, check the task off in `plan.md`.
+1. **Task by task:** code and proving tests, build and tests green, check the task off in `plan.md`. Skip an open task
+   marked "Not done: <reason>".
    TODO `bugfix`: write the regression test first (its code is in "Regression test" of `diagnosis.md`) and see it
    fail for the diagnosed reason; record the failing run in `verification.md`.
 2. **Loop:** implement → simplify → independent review. For the review, load the helper `shade-kit-review` once per
@@ -62,8 +63,8 @@ Then:
    marked `not an issue` does not block. After three rounds with `Blocking: yes`, ask the human how to go on. Record
    each round and the commands that ran in `verification.md`.
 3. **Verification:** run the quality commands from `plan.md`; record AC → test → result, the command
-   results, and the coverage value in `verification.md`. Criteria that cannot be tested automatically
-   become manual check items.
+   results, and the coverage value in `verification.md`. The column "Baseline" in `plan.md` says which command was
+   already red before the first change. Criteria that cannot be tested automatically become manual check items.
 4. **Spec changes** found on the way: write them into `spec.md` and record a deviation in `plan.md`
    (no way back to Spec, P4).
 5. `shade-kit step done implement-dev-plan --json`.

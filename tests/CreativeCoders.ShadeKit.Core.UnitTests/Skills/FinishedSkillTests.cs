@@ -12,6 +12,9 @@ public partial class FinishedSkillTests
 
     public static TheoryData<string> FinishedSkillNames => new TheoryData<string>(RepositorySkills.FinishedSkillNames);
 
+    public static TheoryData<string> StepSkillNames => new TheoryData<string>(RepositorySkills.DiscoverSkillNames()
+        .Where(name => !RepositorySkills.IsHelperSkill(RepositorySkills.ReadSkill(name))));
+
     [Theory]
     [MemberData(nameof(FinishedSkillNames))]
     public void SkillFile_FinishedSkill_HasNoSkeletonBannerOrTodo(string skillName)
@@ -256,6 +259,130 @@ public partial class FinishedSkillTests
         usedBy.Should().Contain("`shade-kit-diagnose-bug`");
         frontmatter.Should().Contain("shade-kit-diagnose-bug",
             "the description says that only the named skills load the helper");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-27")]
+    public void EndSection_PlanSkill_NamesImplementAsRecommendedThenPlan()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-plan");
+
+        // Act
+        var end = RepositorySkills.ExtractSection(content, "End") ?? string.Empty;
+        var implementLine = end.Split('\n')
+            .FirstOrDefault(line => line.Contains("`/shade-kit-implement`", StringComparison.Ordinal));
+        var implementIndex = end.IndexOf("`/shade-kit-implement`", StringComparison.Ordinal);
+        var planIndex = end.IndexOf("`/shade-kit-plan`", StringComparison.Ordinal);
+
+        // Assert
+        implementLine.Should().NotBeNull("End names /shade-kit-implement as the next step");
+        implementLine.Should().Contain("(recommended", "/shade-kit-implement follows an approved plan");
+        planIndex.Should().BeGreaterThan(implementIndex,
+            "End names /shade-kit-plan for a missing approval or a change of the plan");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-8")]
+    [Trait("Requirement", "skill-plan:FR-24")]
+    public void StepsSection_PlanSkill_AsksForEachApprovalBeforeItsCall()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-plan");
+
+        // Act
+        var steps = RepositorySkills.ExtractSection(content, "Steps") ?? string.Empty;
+        int[] positions =
+        [
+            steps.IndexOf("**Ask for the transition.**", StringComparison.Ordinal),
+            steps.IndexOf("`shade-kit phase enter implement --json`", StringComparison.Ordinal),
+            steps.IndexOf("Write `plan.md` as in", StringComparison.Ordinal),
+            steps.IndexOf("`shade-kit step done create-dev-plan --json`", StringComparison.Ordinal),
+            steps.IndexOf("**Ask for the plan approval.**", StringComparison.Ordinal),
+            steps.IndexOf("`shade-kit plan approve --json`", StringComparison.Ordinal)
+        ];
+
+        // Assert
+        positions.Should().OnlyContain(position => position >= 0, "the steps name both questions, the write of the plan, and all three calls");
+        positions.Should().BeInAscendingOrder("each question comes before the call that records its answer (P3), and the plan is written before its step is done");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-plan:FR-18")]
+    [InlineData("Decided by")]
+    [InlineData("Not done: <reason>")]
+    [InlineData("Baseline")]
+    [InlineData("Change in progress: ")]
+    public void SkillFile_PlanSkill_UsesTheFormsOfThePlanTemplate(string form)
+    {
+        // Arrange
+        var template = RepositorySkills.ReadRepositoryFile("src", "CreativeCoders.ShadeKit.Core", "Templates",
+            "Resources", "plan.md");
+
+        // Act
+        var steps = RepositorySkills.ExtractSection(RepositorySkills.ReadSkill("shade-kit-plan"), "Steps")
+                    ?? string.Empty;
+
+        // Assert
+        steps.Should().Contain(form, "the skill writes the form the template names");
+        template.Should().Contain(form, "the template names the form the skill writes");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-26")]
+    public void StepsSection_PlanSkill_ExplainsResetOfAnApprovedPlan()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-plan");
+
+        // Act
+        var steps = RepositorySkills.ExtractSection(content, "Steps") ?? string.Empty;
+        const string Heading = "\n### Change an approved plan\n";
+        var start = steps.IndexOf(Heading, StringComparison.Ordinal);
+        start.Should().BeGreaterThanOrEqualTo(0, "the steps have a part for an approved plan");
+        var end = steps.IndexOf("\n### ", start + Heading.Length, StringComparison.Ordinal);
+        var part = NormalizeWhitespace(steps[start..end]);
+        int[] positions =
+        [
+            part.IndexOf("say what a changed plan resets", StringComparison.Ordinal),
+            part.IndexOf("Ask whether to keep the plan or to change it", StringComparison.Ordinal),
+            part.IndexOf("before the first write, run `shade-kit step done create-dev-plan --json`", StringComparison.Ordinal),
+            part.IndexOf("`plan-approval-reset`", StringComparison.Ordinal),
+            part.IndexOf("do what the change needs of steps 4 to 10", StringComparison.Ordinal)
+        ];
+
+        // Assert
+        part.Should().Contain("`implement-dev-plan`", "a changed plan resets this step too");
+        positions.Should().OnlyContain(position => position >= 0, "the part names every action");
+        positions.Should().BeInAscendingOrder(
+            "the human learns of the reset before the choice, and the approval is gone before the plan changes (P3)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-27")]
+    public void EndSection_PlanSkill_NamesDoneForAFinishedImplementation()
+    {
+        // Act
+        var end = RepositorySkills.ExtractSection(RepositorySkills.ReadSkill("shade-kit-plan"), "End") ?? string.Empty;
+
+        // Assert
+        end.Should().Contain("`/shade-kit-done`",
+            "after a kept plan with step implement-dev-plan done, status recommends the gate into Done");
+    }
+
+    [Theory]
+    [Trait("Requirement", "skill-plan:FR-1")]
+    [MemberData(nameof(StepSkillNames))]
+    public void Frontmatter_StepSkill_DescriptionEndsWithTheCallByNameRule(string skillName)
+    {
+        // Act
+        var frontmatter = RepositorySkills.ExtractFrontmatter(RepositorySkills.ReadSkill(skillName)) ?? string.Empty;
+        var description = frontmatter.Split('\n')
+            .Single(line => line.StartsWith("description: ", StringComparison.Ordinal));
+
+        // Assert
+        description.Should().EndWith($"Use only when the user calls it by name (/{skillName}). Never start it from another skill.",
+            "only the human starts a step (P1)");
     }
 
     [Fact]

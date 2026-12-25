@@ -24,6 +24,7 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-13) `shade-kit-refine` (B3.1) is finished; 5 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-15) `shade-kit-spec` (B3.2) is finished; 4 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-23) `shade-kit-diagnose-bug` (B4) is finished; 3 of the 12 skills in `skills/` are still skeletons.
+- **FACT** (2026-12-24) `shade-kit-plan` (B5) is finished; 2 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
 - **FACT** (2026-12-23) Two shipped templates are still marked "Skeleton template" (only the section headings are
   fixed): `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`, `review.md` (A5),
@@ -47,9 +48,9 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FR-72 of `cli-phase-commands`.** The CLI calls tables of the skills stay as they are until the skills get their
   own spec. So each skill package below starts with a spec in `docs/specs/<name>.md` (for example
   `skill-research.md`), like the CLI features did.
-- **Approval TODOs are already answered.** The TODO "how the approval is passed to the CLI" in `shade-kit-plan`
-  and `shade-kit-done` is answered by `cli-phase-commands` FR-44: the call `phase enter implement|done` itself is
-  the record of the human's approval (P3). `plan approve` records the plan approval.
+- **Approval TODOs are already answered.** The TODO "how the approval is passed to the CLI" in `shade-kit-done`
+  (removed from `shade-kit-plan` by B5) is answered by `cli-phase-commands` FR-44: the call `phase enter
+  implement|done` itself is the record of the human's approval (P3). `plan approve` records the plan approval.
 - **Skills are code too.** The Core project embeds every file of `skills/`, so a changed skill changes the CLI and
   reaches the agents with the next release and `shade-kit update`.
 - **Skills are tested by the build only for their shape.** Since A1, unit tests read `skills/` and check the names, the
@@ -337,6 +338,15 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B5 – `shade-kit-plan`
 
+- **Status:** done 2026-12-24. Spec `docs/specs/skill-plan.md`, report `docs/implementation/skill-plan.md`. Gate and
+  plan approval may happen in one call, as two questions; "Later" leaves the approval to the next call, which asks
+  only for it. An approved plan is changed only after the skill explained the reset; finished tasks stay, and changed
+  work becomes a new task. The quality commands are taken from the repository and run once (columns "Source" and
+  "Baseline" in `plan.md`); a red one goes under "Risks". The human decides what is hard to undo, fundamental, or may
+  affect something that exists; every `D-nnn` says who decided. A gap in the spec is asked and closed in `spec.md`. A
+  subagent checks the plan, read only, with one correction. The template `plan.md` got "Code-base analysis"; in
+  `bugfix` the fix option is `D-001`; DOD-01, DOD-02, and DOD-10 accept what an approved plan allows. Scenario tests
+  (16) run with and without the skill.
 - **Goal:** gate into Implement, the dev plan, and the plan approval.
 - **Scope:** DoR check via A4 (result block `## Checklist result`; every `fail` ends the gate); on "yes" from the
   human `phase enter implement` (the call is the approval record, FR-44); code-base analysis (architecture, affected
@@ -346,8 +356,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   plan chooses from "Fix options".
 - **Notes:** a rerun after approval triggers the reset (`plan-approval-reset` warning, §4.4); the skill must
   explain it to the human. Remove the approval TODO (answered by FR-44).
-- **Decisions:** how the quality commands are proposed (detected from the repository or asked); whether the DoR
-  and the plan approval may happen in one session.
+- **Decisions (resolved in the spec `skill-plan`):** the quality commands are detected and run once (D-3); the DoR and
+  the plan approval may happen in one session, as two questions (D-2).
 - **Concept:** §4.2 Implement, §4.3, §4.4, §6.3.
 - **Depends on:** A2, A4.
 
@@ -361,9 +371,12 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   (an open `Critical` finding or an unreadable report) ask the human; the rounds and the commands that ran go to
   `verification.md`; verification: quality commands from `plan.md`, AC → test → result, coverage value, manual check
   items in `verification.md`; spec changes go into `spec.md` and a deviation into `plan.md` (P4); finish the
-  `verification.md` template; `step done implement-dev-plan`.
+  `verification.md` template; `step done implement-dev-plan`. `plan.md` names a baseline per quality command (B5), and
+  checks can be `n/a` there (DOD-01, DOD-02); without a possible automated regression test `T-001` is a manual check
+  whose two results `verification.md` must hold (DOD-10).
 - **Decisions:** how "simplify" is done (own pass or a helper); how coverage is read when the quality commands
-  do not print a number; whether `coverageThreshold` is checked here or only in the DoD.
+  do not print a number; whether `coverageThreshold` is checked here or only in the DoD; how a check that was already
+  red in the baseline is judged.
 - **Concept:** §4.2 Implement, DOD-01…DOD-07, DOD-10.
 - **Size:** may need a split: B6a task loop and verification, B6b review loop integration.
 - **Depends on:** A5, B5.
@@ -450,8 +463,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B8 fits into any gap. B4 is done (2026-12-23), A0 is done (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done
-   (2026-12-22).
+3. B8 fits into any gap. B4 is done (2026-12-23), B5 is done (2026-12-24), A0 is done (2026-12-06), C1 is done
+   (2026-12-17), C3 and C4 are done (2026-12-22).
 4. C2 is no longer needed for `install`, so it has no place in this order.
 
 ```mermaid

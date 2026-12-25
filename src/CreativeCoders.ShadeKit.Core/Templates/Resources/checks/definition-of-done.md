@@ -14,8 +14,8 @@ Feature: `{{feature-id}}`
 
 | ID | Criterion | Result | Evidence |
 |---|---|---|---|
-| DOD-01 | Build, test, and lint pass with the quality commands approved in `plan.md`, as recorded in `verification.md`. | pending | |
-| DOD-02 | Coverage was measured and recorded in `verification.md`. If a coverage threshold is set (`coverageThreshold` in `config.json`), the value reaches it. | pending | |
+| DOD-01 | Build, test, and lint pass with the quality commands approved in `plan.md`, as recorded in `verification.md`. A check that the approved `plan.md` marks `n/a` with a reason counts as passed. | pending | |
+| DOD-02 | Coverage was measured and recorded in `verification.md`. If a coverage threshold is set (`coverageThreshold` in `config.json`), the value reaches it. Without a threshold, it also passes when the approved `plan.md` says `n/a` with a reason for the coverage command. | pending | |
 | DOD-03 | Every acceptance criterion is covered by a passing test, or is marked manual and has an item in `verification.md`. | pending | |
 | DOD-04 | Every task in `plan.md` is done, or has a "Not done" reason that the human accepted. | pending | |
 | DOD-05 | The newest review report (`reviews/review-<n>.md` with the highest `n`) has no open `Critical` finding; a finding the human marked `not an issue` does not count. | pending | |
@@ -23,7 +23,7 @@ Feature: `{{feature-id}}`
 | DOD-07 | Every deviation from the plan is recorded in `plan.md` with a reason, and every migration or rollout step is done or handed over. | pending | |
 | DOD-08 | The documentation matches the change (for example README, changelog, API docs), or Evidence states why no update is needed. | pending | |
 | DOD-09 | Every manual check item in `verification.md` is checked off by a human. | pending | |
-| DOD-10 | `bugfix`: the regression test exists, was seen failing for the diagnosed reason before the fix (recorded in `verification.md`), and passes now. | pending | |
+| DOD-10 | `bugfix`: the regression test exists, was seen failing for the diagnosed reason before the fix (recorded in `verification.md`), and passes now. When the approved `plan.md` says why no automated test is possible, a manual check of the reproduction takes its place: it showed the bug before the fix and no longer shows it now, both recorded in `verification.md`. | pending | |
 
 ## Check runs
 

@@ -32,6 +32,12 @@ public partial class SkillCliCallsTests
     private static readonly string[] DiagnoseBugCommands =
         ["version", "status", "feature list", "phase enter spec", "step done diagnose-bug"];
 
+    private const string PlanSkillName = "shade-kit-plan";
+
+    // The reading commands plus the three writing calls of the Create Dev Plan step (spec skill-plan FR-3).
+    private static readonly string[] PlanCommands =
+        ["version", "status", "feature list", "phase enter implement", "step done create-dev-plan", "plan approve"];
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-3")]
     public void CliCalls_StatusSkill_CallOnlyReadingCommands()
@@ -115,10 +121,12 @@ public partial class SkillCliCallsTests
     [Trait("Requirement", "skill-refine:FR-3")]
     [Trait("Requirement", "skill-create-spec:FR-3")]
     [Trait("Requirement", "skill-diagnose-bug:FR-3")]
+    [Trait("Requirement", "skill-plan:FR-3")]
     [InlineData(ResearchSkillName)]
     [InlineData(RefineSkillName)]
     [InlineData(SpecSkillName)]
     [InlineData(DiagnoseBugSkillName)]
+    [InlineData(PlanSkillName)]
     public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
@@ -238,6 +246,40 @@ public partial class SkillCliCallsTests
         calls.Should().Contain("shade-kit step done diagnose-bug --json");
         calls.Should().NotContain("shade-kit feature current --json",
             "status --json resolves the current feature itself (spec skill-diagnose-bug FR-3)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-3")]
+    public void CliCalls_PlanSkill_CallOnlyStatusPhaseEnterImplementStepDoneAndPlanApprove()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(PlanSkillName);
+
+        // Act
+        var commands = RepositorySkills.ExtractCliCalls(content).Select(RepositorySkills.GetCliCommand).ToList();
+
+        // Assert
+        commands.Should().NotBeEmpty("the CLI calls table must list the calls of the skill");
+        commands.Should().OnlyContain(command => PlanCommands.Contains(command),
+            "shade-kit-plan changes the workflow state only by entering implement, recording its step, and approving the plan");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-plan:FR-3")]
+    public void CliCalls_PlanSkill_NamePhaseEnterImplementStepDoneAndPlanApprove()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(PlanSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().Contain("shade-kit phase enter implement --json");
+        calls.Should().Contain("shade-kit step done create-dev-plan --json");
+        calls.Should().Contain("shade-kit plan approve --json");
+        calls.Should().NotContain("shade-kit feature current --json",
+            "status --json resolves the current feature itself (spec skill-plan FR-3)");
     }
 
     // A code span with a shade-kit call that the agent makes itself: it carries --json.

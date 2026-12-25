@@ -6,7 +6,8 @@ How to fill this template:
 - Describe HOW the spec is built and WHY this way. The order of work belongs in "Tasks", the requirement → test mapping in "Coverage matrix".
 - Take facts from the code base, research.md (feature), and diagnosis.md (bugfix). Mark anything that could not be verified as "unverified" and list it under "Risks".
 - Reference requirements by their REQ IDs from spec.md.
-- Profile bugfix (short plan): fill only Summary (the chosen fix option and why, with a link to diagnosis.md), Test strategy, Tasks (T-001 is always the regression test), Coverage matrix, Risks, and Deviations. Every other section says "n/a in bugfix".
+- Profile bugfix (short plan): fill only Summary (the chosen fix option and why, with a link to diagnosis.md), Design decisions (D-001 is the choice among the fix options of diagnosis.md), Test strategy, Tasks (T-001 is the regression test, see "Tasks"), Coverage matrix, Risks, and Deviations. Every other section says "n/a in bugfix".
+- When an existing plan changes, update it in place: IDs, finished tasks, and deviations stay.
 -->
 
 Feature: `{{feature-id}}`
@@ -32,6 +33,21 @@ Example:
 - Target platforms: {{platforms}}
 - Constraints: {{performance, compatibility, or platform constraints | n/a}}
 
+## Code-base analysis
+
+<!--
+What was found before planning, one line per finding, each with its source: path:line for the code base, a URL for official documentation. Mark a finding without a source as "unverified" and list it under "Risks".
+- Architecture: the structure and conventions the change has to fit into.
+- Affected code: what the change touches, with callers and tests.
+- Reuse: what the code base, its libraries, or the standard library already solve, so that nobody builds it again.
+- Best practice: what the documentation of the libraries in question recommends.
+- Security: where the change handles input, permissions, or secrets.
+Example:
+- **Reuse:** `HttpRetryHandler` already retries failed calls (source: `src/Http/HttpRetryHandler.cs:18`)
+-->
+
+- **{{Architecture | Affected code | Reuse | Best practice | Security}}:** {{finding}} (source: {{path:line | URL}})
+
 ## Approach
 
 <!-- How the feature is built: the main idea, the data flow, and the key interfaces. Reference REQ IDs where a part of the approach serves a specific requirement. -->
@@ -56,6 +72,7 @@ Example:
 <!--
 One subsection per decision that has a real alternative. ID D-nnn, stable.
 List every rejected alternative with the reason it was rejected.
+Decided by: the git user and the date when a human made the decision, otherwise "agent".
 Example:
 ### D-001 – Refresh tokens in the client, not in middleware
 
@@ -64,6 +81,7 @@ Example:
 - Rejected alternatives:
   - Retry in an HTTP middleware after a 401 – replays non-idempotent requests.
 - Consequences: SsoClient needs a clock abstraction for tests.
+- Decided by: Jane Doe, 2026-10-18
 -->
 
 ### D-001 – {{decision-title}}
@@ -73,12 +91,14 @@ Example:
 - Rejected alternatives:
   - {{alternative}} – {{reason for rejection}}
 - Consequences: {{consequences}}
+- Decided by: {{git user, yyyy-mm-dd | agent}}
 
 ## Test strategy
 
 <!--
 How the requirements are proven. The human approves the quality commands together with the plan; Implement Dev Plan runs them and records what actually ran in verification.md.
-Coverage is always measured. If config.json sets coverageThreshold, the value must reach it.
+Source: where the command comes from (path:line or a URL). Baseline: the date and the result of one run before the implementation, so that Implement can tell an old failure from a new one; "not run: <reason>" when it could not run here. A command that failed is also listed under "Risks".
+A check the repository has no command for says "n/a: <reason>" in Command and "–" in the other columns. Coverage is measured unless a human accepted "n/a". If config.json sets coverageThreshold, the value must reach it.
 Criteria marked "(manual)" in spec.md become manual check items in verification.md.
 -->
 
@@ -90,12 +110,12 @@ Criteria marked "(manual)" in spec.md become manual check items in verification.
 
 Quality commands:
 
-| Check | Command |
-|---|---|
-| Build | `{{build command}}` |
-| Test | `{{test command}}` |
-| Lint | `{{lint command}}` |
-| Coverage | `{{coverage command}}` |
+| Check | Command | Source | Baseline |
+|---|---|---|---|
+| Build | `{{build command}}` | {{source}} | {{yyyy-mm-dd: result}} |
+| Test | `{{test command}}` | {{source}} | {{yyyy-mm-dd: result}} |
+| Lint | `{{lint command}}` | {{source}} | {{yyyy-mm-dd: result}} |
+| Coverage | `{{coverage command}}` | {{source}} | {{yyyy-mm-dd: result}} |
 
 ## Tasks
 
@@ -105,7 +125,8 @@ The order of work. One checkbox per task, ID T-nnn, stable and never renumbered.
 - Depends on: the T-IDs that must be done first, or "none".
 - Proving tests: every test the task writes, with the AC IDs it proves.
 Implement checks a task off when its code and proving tests are done and green. A task that is not done at the end keeps its open checkbox and gets "Not done: <reason>"; the human decides whether to accept the reason.
-Profile bugfix: T-001 is always the regression test. It is written first and must be seen failing for the diagnosed reason.
+When the plan changes, a finished task stays as it is, and changed work becomes a new task with the next free ID. An open task that is no longer needed keeps its checkbox and gets "Not done: <reason>".
+Profile bugfix: T-001 is always the regression test. It is written first and must be seen failing for the diagnosed reason. When no automated test is possible, T-001 is the reproduction as a manual check, with the reason.
 Example:
 - [ ] **T-001** Refresh the access token in SsoClient before it expires
   - Requirements: REQ-002
@@ -146,6 +167,7 @@ Example:
 
 <!--
 Technical risks, unverified assumptions, and dependencies on other teams or systems.
+A line "Change in progress: <what was asked for>" below the table stands here only while the plan is being changed; a plan with it is not finished.
 Example:
 | The identity provider's token lifetime is unverified | Refresh logic may fire too late | Read the lifetime from the token, not from config |
 -->
