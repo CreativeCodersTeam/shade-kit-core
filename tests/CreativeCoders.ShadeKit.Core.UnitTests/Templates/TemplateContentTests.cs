@@ -19,6 +19,8 @@ public class TemplateContentTests
 
     private const string PlanTemplatePath = "plan.md";
 
+    private const string VerificationTemplatePath = "verification.md";
+
     // The order of the sections is part of the contract with Create Spec, Create Dev Plan, and Implement.
     private static readonly string[] DiagnosisHeadings =
     [
@@ -33,6 +35,13 @@ public class TemplateContentTests
         "## Summary", "## Technical context", "## Code-base analysis", "## Approach", "## Affected components",
         "## Design decisions", "## Test strategy", "## Tasks", "## Coverage matrix", "## Migration and rollout",
         "## Risks", "## Deviations"
+    ];
+
+    // The Definition of Done reads its evidence under these headings (DOD-01 to DOD-03, DOD-09, DOD-10).
+    private static readonly string[] VerificationHeadings =
+    [
+        "## Run", "## Review rounds", "## Regression test", "## Commands", "## Coverage", "## Acceptance criteria",
+        "## Manual check items"
     ];
 
     public static TheoryData<string> ChecklistTemplatePaths =>
@@ -601,6 +610,156 @@ public class TemplateContentTests
 
         // Assert
         item.Criterion.Should().Contain(allowance, "a state the human approved with the plan must not end at the last gate");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_TopComment_HasNoSkeletonBanner()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().NotContainEquivalentOf("Skeleton template",
+            "the verification template is final and carries the guidance for the agent and the team");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Headings_AreTheFixedSectionsInOrder()
+    {
+        // Act
+        var headings = RemoveComments(ReadContent(VerificationTemplatePath)).Split('\n')
+            .Where(line => line.StartsWith("## ", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        headings.Should().Equal(VerificationHeadings);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_CommandsTable_HasBaselineColumn()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+        var section = ReadVerificationSection("## Commands");
+
+        // Assert
+        section.Should().Contain("| Check | Command | Baseline | Result |",
+            "the result of a check is read against its baseline from plan.md");
+
+        foreach (var check in new[] { "Build", "Test", "Lint", "Coverage" })
+        {
+            section.Should().MatchRegex($@"(?m)^\| {check} \| `\{{\{{[^}}]+\}}\}}` \| \{{\{{[^}}]+\}}\}} \| \{{\{{[^}}]+\}}\}} \|$");
+        }
+
+        topComment.Should().Contain("Baseline").And.Contain("\"passed\"")
+            .And.Contain("\"red, as in baseline: <names>\"")
+            .And.Contain("\"n/a (approved plan: <reason>)\"",
+                "the guidance names the result forms, so that an old failure is told apart from a new one");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_NamesNotRunAndTaskNotDoneResults()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("\"not run: <reason>\"",
+            "a command that may not run here is no regression and is visible before Done (DOD-01)");
+        topComment.Should().Contain("\"red, task not done: <T-nnn> (<names>)\"",
+            "the red regression test of a fix that is not done is no regression");
+        topComment.Should().Contain("joined with \"; \"",
+            "every failure is judged on its own, so one row can hold several forms");
+        topComment.Should().Contain("\"not proven: <T-nnn> not done\"",
+            "a criterion whose task is not done has no passing test (DOD-03)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_NamesModeReportAndBlockingOfARound()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("main agent | subagent per task", "the round entry records who built the code");
+        topComment.Should().Contain("simplify result", "the round entry records what the simplification changed");
+        topComment.Should().Contain("reviews/review-<n>.md", "the round entry names the report of its review");
+        topComment.Should().Contain("Blocking:", "the round entry records whether the review blocks");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_NamesCoverageSourceAndThreshold()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("output | report file <path>", "the value names where it was read");
+        topComment.Should().Contain("coverageThreshold").And.Contain("\"reaches\"").And.Contain("\"does not reach\"",
+            "the Definition of Done reads the comparison with the threshold (DOD-02)");
+        topComment.Should().Contain("\"not measured: <reason>\"", "a missing value is visible before Done");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_NamesWhoLeftAFailingCheck()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("\"red, as in baseline: <names> (left by <git user>, <yyyy-mm-dd>)\"",
+            "the file says who left a failure of the baseline");
+        topComment.Should().Contain("\"does not reach (left by <git user>, <yyyy-mm-dd>)\"",
+            "the file says who left a coverage below the threshold");
+        topComment.Should().Contain("DOD-01 still fails").And.Contain("DOD-02 still fails",
+            "the note is a record and no approval");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_NamesRegressionTestBeforeAndAfter()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+
+        // Assert
+        topComment.Should().Contain("Before the first production change").And.Contain("diagnosed reason",
+            "the failing run before the fix proves the test (DOD-10)");
+        topComment.Should().Contain("After the fix", "the passing run after the fix is recorded too (DOD-10)");
+        topComment.Should().Contain("T-001 is a manual check").And.Contain("both manual results",
+            "a manual check of the reproduction takes the place of the test (DOD-10)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-40")]
+    public void VerificationTemplate_Guidance_SaysAgentNeverChecksManualItems()
+    {
+        // Act
+        var topComment = ReadTopComment(VerificationTemplatePath);
+        var section = ReadVerificationSection("## Manual check items");
+
+        // Assert
+        topComment.Should().Contain("The agent never checks a manual check item",
+            "only a human checks them off at Done (DOD-09)");
+        section.Should().Contain("- [ ] {{AC-nnn.n}} {{what the human checks}}",
+            "every manual criterion starts as an unchecked item");
+    }
+
+    private static string ReadVerificationSection(string heading)
+    {
+        return string.Join('\n', ReadSectionLines(ReadContent(VerificationTemplatePath).Split('\n'), heading));
+    }
+
+    private static string RemoveComments(string content)
+    {
+        return Regex.Replace(content, "<!--.*?-->", string.Empty, RegexOptions.Singleline);
     }
 
     private static string ReadPlanSection(string heading)

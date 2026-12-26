@@ -1,0 +1,20 @@
+# Orders delivered by the warehouse system.
+defaults: &defaults
+  currency: EUR
+  note: ""
+orders:
+  - <<: *defaults
+    id: 1
+    total: 1000
+  - <<: *defaults
+    id: 2
+    total: 250
+    note: |
+      Deliver to the back door.
+      Ring twice.
+  - <<: *defaults
+    id: 3
+    total: 990
+    note: >-
+      Gift wrap,
+      no invoice in the parcel.

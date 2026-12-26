@@ -38,6 +38,18 @@ public partial class SkillCliCallsTests
     private static readonly string[] PlanCommands =
         ["version", "status", "feature list", "phase enter implement", "step done create-dev-plan", "plan approve"];
 
+    private const string ImplementSkillName = "shade-kit-implement";
+
+    // The reading commands plus the one writing call of the Implement Dev Plan step (spec skill-implement FR-4).
+    private static readonly string[] ImplementCommands =
+        ["version", "status", "feature list", "step done implement-dev-plan"];
+
+    private const string SimplifySkillName = "shade-kit-simplify";
+
+    // The contract check and the reading call of a direct call; the helper changes no workflow state
+    // (spec skill-simplify FR-20).
+    private static readonly string[] SimplifyCommands = ["version", "feature current"];
+
     [Fact]
     [Trait("Requirement", "skill-status:FR-3")]
     public void CliCalls_StatusSkill_CallOnlyReadingCommands()
@@ -122,11 +134,13 @@ public partial class SkillCliCallsTests
     [Trait("Requirement", "skill-create-spec:FR-3")]
     [Trait("Requirement", "skill-diagnose-bug:FR-3")]
     [Trait("Requirement", "skill-plan:FR-3")]
+    [Trait("Requirement", "skill-implement:FR-4")]
     [InlineData(ResearchSkillName)]
     [InlineData(RefineSkillName)]
     [InlineData(SpecSkillName)]
     [InlineData(DiagnoseBugSkillName)]
     [InlineData(PlanSkillName)]
+    [InlineData(ImplementSkillName)]
     public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
@@ -280,6 +294,65 @@ public partial class SkillCliCallsTests
         calls.Should().Contain("shade-kit plan approve --json");
         calls.Should().NotContain("shade-kit feature current --json",
             "status --json resolves the current feature itself (spec skill-plan FR-3)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-4")]
+    public void CliCalls_ImplementSkill_CallOnlyStatusFeatureListAndStepDoneImplementDevPlan()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(ImplementSkillName);
+
+        // Act
+        var commands = RepositorySkills.ExtractCliCalls(content).Select(RepositorySkills.GetCliCommand).ToList();
+
+        // Assert
+        commands.Should().NotBeEmpty("the CLI calls table must list the calls of the skill");
+        commands.Should().OnlyContain(command => ImplementCommands.Contains(command),
+            "shade-kit-implement changes the workflow state only by recording the implement-dev-plan step");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-4")]
+    public void CliCalls_ImplementSkill_NameStepDoneImplementDevPlanAndNoPlanOrPhaseCall()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(ImplementSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+
+        // Assert
+        calls.Should().Contain("shade-kit step done implement-dev-plan --json");
+        calls.Should().NotContain(
+            call => call.StartsWith("shade-kit step done create-dev-plan", StringComparison.Ordinal),
+            "a plan record would reset the plan approval, and the CLI would then refuse implement-dev-plan (concept §4.4)");
+        calls.Should().NotContain(call => call.StartsWith("shade-kit phase enter", StringComparison.Ordinal),
+            "Implement Dev Plan moves no phase (spec skill-implement FR-4)");
+        calls.Should().NotContain(call => call.StartsWith("shade-kit plan approve", StringComparison.Ordinal),
+            "the skill records no approval (P3, spec skill-implement FR-36)");
+        calls.Should().NotContain("shade-kit feature current --json",
+            "status --json resolves the current feature itself (spec skill-implement FR-4)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-simplify:FR-20")]
+    public void CliCalls_SimplifyHelper_MakesNoStateChangingCall()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(SimplifySkillName);
+
+        // Act
+        var commands = JsonCallRegex().Matches(content)
+            .Select(match => RepositorySkills.GetCliCommand(match.Groups["call"].Value))
+            .Distinct()
+            .ToList();
+
+        // Assert
+        commands.Should().Contain("feature current",
+            "a direct call reads the current feature to find the test command in plan.md");
+        commands.Should().OnlyContain(command => SimplifyCommands.Contains(command),
+            "shade-kit-simplify reads the contract and the current feature and changes no workflow state (P2)");
     }
 
     // A code span with a shade-kit call that the agent makes itself: it carries --json.

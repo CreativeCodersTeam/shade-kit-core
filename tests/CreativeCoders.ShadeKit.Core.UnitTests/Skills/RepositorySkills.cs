@@ -23,7 +23,8 @@ internal static partial class RepositorySkills
     public static readonly IReadOnlyList<string> FinishedSkillNames =
     [
         "shade-kit-interview", "shade-kit-checklist", "shade-kit-review", "shade-kit-new", "shade-kit-status",
-        "shade-kit-research", "shade-kit-refine", "shade-kit-spec", "shade-kit-diagnose-bug", "shade-kit-plan"
+        "shade-kit-research", "shade-kit-refine", "shade-kit-spec", "shade-kit-diagnose-bug", "shade-kit-plan",
+        "shade-kit-simplify", "shade-kit-implement"
     ];
 
     /// <summary>

@@ -68,11 +68,13 @@ Terms used below:
 
 - **FR-1** The callers are `shade-kit-refine` (mode `focused`: research findings, assumptions, open questions),
   `shade-kit-diagnose-bug` (mode `focused`: the right behaviour, open questions, and assumptions of a bug fix),
-  `shade-kit-plan` (mode `focused`: design decisions and gaps in the spec, not the approvals), `shade-kit-discuss`
-  (mode `open`, not written yet), and the human by name. `shade-kit-done` is not a caller. The section "Used by" lists
+  `shade-kit-plan` (mode `focused`: design decisions and gaps in the spec, not the approvals), `shade-kit-implement`
+  (mode `focused`: a gap in the spec found while building, spec `skill-implement` FR-20), `shade-kit-discuss` (mode
+  `open`, not written yet), and the human by name. `shade-kit-done` is not a caller. The section "Used by" lists
   exactly these.
-- **FR-2** The description ends with: "Use only when shade-kit-refine, shade-kit-diagnose-bug, shade-kit-plan, or
-  shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start it on your own."
+- **FR-2** The description ends with: "Use only when shade-kit-refine, shade-kit-diagnose-bug, shade-kit-plan,
+  shade-kit-implement, or shade-kit-discuss loads it or the user calls it by name (/shade-kit-interview). Never start
+  it on your own."
   (decision Q-18).
 - **FR-3** The helper never asks for an approval in the sense of P3, and a caller never uses an interview decision as
   an approval record. Step skills ask approvals themselves (decision Q-1).
@@ -261,13 +263,14 @@ How the callers map the result block (for B3, B4, B5, B8; not changed in this pa
 | `shade-kit-refine` | `research.md`, section `refine / decisions` (decided in B3.1, spec `skill-refine` FR-13) | the same section, `### Open topics`; Create Spec turns them into `spec.md` Open questions |
 | `shade-kit-diagnose-bug` | `diagnosis.md`, section `Decisions` (spec `skill-diagnose-bug` FR-19) | the same section, `### Open topics` |
 | `shade-kit-plan` | `plan.md`, section `Design decisions`, with "Decided by"; a gap in the spec: `spec.md`, section `Decisions` (spec `skill-plan` FR-16, FR-17) | `plan.md`, section `Risks`; a design topic also gets the agent's proposal as its decision |
+| `shade-kit-implement` | `spec.md`, section `Decisions`, and the statements the answer makes wrong; a deviation in `plan.md` (spec `skill-implement` FR-20) | `spec.md` stays as it is; named in the report |
 | `shade-kit-discuss` | `discussion.md` Conclusions; Context and Options 1:1 | `discussion.md` Open questions |
 
 ## 7. Acceptance Criteria
 
 - **AC-1** (FR-24) `skills/shade-kit-interview/SKILL.md` contains neither `TODO` nor `Skeleton.`.
-- **AC-2** (FR-1, FR-2) The description ends with the sentence of FR-2; "Used by" lists refine, plan, discuss, and
-  the human, and not done.
+- **AC-2** (FR-1, FR-2) The description ends with the sentence of FR-2; "Used by" lists the callers of
+  FR-1, and not done.
 - **AC-3** (FR-5 to FR-9) "Input from the caller" lists both modes and the topic fields of FR-6, including "no
   proposal".
 - **AC-4** (FR-10 to FR-16, FR-18, FR-27 scenario 1) Given a direct call in mode `focused` with three topics and the

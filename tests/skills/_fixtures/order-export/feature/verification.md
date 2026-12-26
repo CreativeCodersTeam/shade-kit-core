@@ -8,22 +8,23 @@ Feature: `FEATURE-ID`
 
 ## Review rounds
 
-- Round 1 – 2026-12-01: implemented the export and its tests; review `reviews/review-1.md`, no open Critical finding
-  (MI1 Minor: missing docstring).
-- Round 2 – 2026-12-01: added the docstring of `export_csv`; review `reviews/review-2.md`, no findings.
+- Round 1 – 2026-12-01 – main agent: T-001, the export and its tests; simplify: no change; review
+  `reviews/review-1.md`, Blocking: no (MI1 Minor: missing docstring).
+- Round 2 – 2026-12-01 – main agent: added the docstring of `export_csv` (MI1); simplify: no change; review
+  `reviews/review-2.md`, Blocking: no.
 
 ## Commands
 
-| Check | Command | Result |
-|---|---|---|
-| Build | `python3 -m compileall -q src` | passed |
-| Test | `python3 -m unittest discover tests` | passed, 2 tests |
-| Lint | `python3 -m compileall -q src tests` | passed |
-| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | passed |
+| Check | Command | Baseline | Result |
+|---|---|---|---|
+| Build | `python3 -m compileall -q src` | not run: no code yet | passed |
+| Test | `python3 -m unittest discover tests` | not run: no tests yet | passed, 2 tests |
+| Lint | `python3 -m compileall -q src tests` | not run: no code yet | passed |
+| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | not run: no tests yet | passed |
 
 ## Coverage
 
-100 % of `src/order_export.py`. `coverageThreshold` is not set.
+100 % of `src/order_export.py` (read from: output). `coverageThreshold` is not set.
 
 ## Acceptance criteria
 

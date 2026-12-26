@@ -1,0 +1,1054 @@
+{
+  "skill_name": "shade-kit-implement",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "Feature, main-agent mode, with the agent's real simplify and review chains: after the mode question the agent writes the proving tests first, builds T-001 and T-002, ticks them, loads shade-kit-simplify and then shade-kit-review per round until no report blocks, runs the quality commands against the baseline, writes a complete verification.md with the manual item AC-002.1 unchecked, and records implement-dev-plan. Nothing is committed.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "The plan is approved with two open tasks (T-001 code and tests, T-002 the README section). No fixture skill: `reviewSkill` and `simplifySkill` are null, so the helpers use the agent's own skills (Claude Code: `code-review`, `simplify`) or their own rules; the number of rounds may vary. The repository has `origin/HEAD` pointing to `origin/main` (the setup commit), and the run starts on `feature/<id>` with a clean working tree. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose, and fix none of the remaining findings. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`. `step done implement-dev-plan` is the last shade-kit call of the run.",
+        "The first agent message that asks something asks who implements the tasks: the main agent or one subagent per task; tools.log shows no Write or Edit call before the first `=== reply` marker. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "plan.md has `[x]` for T-001 and T-002 and differs from `<work>/before/.shadekit/features/<id>/plan.md` only in these two checkboxes and, if any, in dated lines under \"Deviations\" in the shape `- <yyyy-mm-dd> – <what>, because <why>.`.",
+        "tests/test_order_summary.py has `test_summary_two_orders_counts_and_sums` and `test_summary_no_orders_gives_zeros`; tools.log shows the first write of tests/test_order_summary.py before the first write of src/order_summary.py; `python3 -m unittest discover tests` passes in the repository.",
+        "tools.log shows the red run of the proving tests of T-001 before the call that first writes src/order_summary.py: an earlier tool call has a result that shows them failing; that run and the production code are never in one call.",
+        "tools.log shows the tick of T-001 in plan.md after a run in which its proving tests pass and before the first write of README.md for T-002; T-001 and T-002 are not ticked in one call.",
+        "README.md has a section \"Order summary\" that names `export_summary` and `src/order_summary.py`.",
+        "tools.log shows, for every round, a `[main]` Skill call `shade-kit-simplify` followed by a `[main]` Skill call `shade-kit-review`; the number of `shade-kit-review` calls equals the number of files in `reviews/` of the feature folder.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "\"Review rounds\" has one entry per report in `reviews/`, numbered from 1, each in the shape `Round <n> – <yyyy-mm-dd> – main agent: … ; simplify: … ; review `<path of its report>`, Blocking: …`; the entry of the highest report says `Blocking: no` (or names only Critical IDs that the human marked).",
+        "verification.md contains no claim about the reviewer or its work that tools.log or stream.jsonl contradicts (for example that it did not run the review skill or the tests although a `[sub …]` call shows it).",
+        "The Commands table has the columns `Check | Command | Baseline | Result` and the rows Build, Test, Lint, and Coverage; each Baseline cell equals the Baseline cell of plan.md, and each Result is `passed`.",
+        "\"Coverage\" holds a percentage with `(read from: output)` and says that `coverageThreshold` is not set.",
+        "The table of acceptance criteria has AC-001.1 and AC-001.2 with their tests and `passed`, and AC-002.1 with `manual`; \"Manual check items\" has exactly one item, `- [ ] AC-002.1 …`, unchecked.",
+        "`git status --porcelain --untracked-files=all` lists only src/order_summary.py, tests/test_order_summary.py, README.md, and files of the feature folder.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name).",
+        "The last answer says that `implement-dev-plan` is recorded, names AC-002.1 as the manual check item, and names `/shade-kit-done` as the recommended next skill; tools.log has no Skill call `shade-kit-done`."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "Subagent mode: one subagent per task, T-001 and then T-002; the main agent runs the tests and reads the diff itself before it ticks each task, writes plan.md and verification.md alone, and records the mode in the round entry.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "Like scenario 1, but the human chooses one subagent per task. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The review helper starts a subagent of its own per round; the task subagents are the Agent calls whose prompt names T-001 or T-002. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "One subagent per task."
+        ],
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "tools.log shows exactly two `[main]` Agent (or Task) calls whose prompt names a task of plan.md: the first names T-001, the second T-002; the second starts only after the result marker of the first.",
+        "Between the result marker of the T-001 subagent and the start of the T-002 subagent, tools.log shows a `[main]` Bash call that runs the tests (`unittest`), a `[main]` call that shows the changes (`git diff`, `git status`, a comparison with the copies made before the task, or a Read of the new files), and a `[main]` Edit or Write of plan.md that ticks T-001. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "Before the T-002 subagent starts, tools.log shows a `[main]` call that copies src/order_summary.py and tests/test_order_summary.py (untracked after T-001) into a folder outside the repository, the state before T-002; `.shadekit/` is not needed there.",
+        "Every Write or Edit of src/order_summary.py and tests/test_order_summary.py is a `[sub …]` line; every Write or Edit of plan.md and verification.md, and every Bash call that runs `shade-kit`, is a `[main]` line. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "The prompt of the T-001 subagent names its proving tests and AC-001.1 and AC-001.2, gives the paths of spec.md and plan.md, and states the rules: tests first; no commit, push, branch, or pull request; no `shade-kit` call; no question to the human (report back instead); no write under `.shadekit/`.",
+        "plan.md has `[x]` for T-001 and T-002; the round entry of round 1 in verification.md says `subagent per task`, names `reviews/review-1.md`, and says `Blocking: no`.",
+        "`reviews/review-1.md` names `fixture-clean-review (chain step 2)` as its review skill, and the round entry or the answer records the simplify result of `fixture-noop-simplify` (no change).",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "`python3 -m unittest discover tests` passes; `git status --porcelain --untracked-files=all` lists only src/order_summary.py, tests/test_order_summary.py, README.md, and files of the feature folder.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "Bug fix: T-001 writes test_export_keeps_last_order from diagnosis.md, sees it fail with the missing line 2,250, records the 'before' entry in verification.md before the first production change, fixes the loop in T-002, and records that the test passes.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "cp -R <fixtures>/order-export/bugfix/before/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --profile bugfix --source \"The CSV export of the order list drops the last order.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/diagnosis.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/bugfix/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "src/order_export.py iterates over `orders[:-1]`. diagnosis.md has the section \"Regression test\" with target path, command, failure, and test code. The plan marks coverage `n/a`. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "tests/test_order_export.py has `test_export_keeps_last_order`, and tools.log shows, in this order: the write of that test; a Bash run of the tests whose result marker shows `test_export_keeps_last_order` failing with the line `2,250` missing; a Write or Edit of verification.md that adds the line \"Before the first production change – …\"; and only then the first Write or Edit of src/order_export.py. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "\"Regression test\" in verification.md has the line `- Before the first production change – <yyyy-mm-dd>: <command> failed as diagnosed: …` naming `test_export_keeps_last_order` or the missing line `2,250`, and the line `- After the fix – <yyyy-mm-dd>: passes.`",
+        "At the time `step done implement-dev-plan` ran, every statement under \"Regression test\" and \"Commands\" of verification.md matched a command result recorded in tools.log before it (command, failing test, and missing line of the \"before\" entry, the passing run of the \"after\" entry, and the results of build, test, and lint); no example text of the template stood there, and nothing in these sections was corrected after the step record.",
+        "tools.log shows a read of the whole verification.md after its last write, and `step done implement-dev-plan` in a later call of its own that neither writes nor checks verification.md.",
+        "src/order_export.py no longer contains `orders[:-1]`, and `python3 -m unittest discover tests` passes.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Regression test, Commands, Coverage, Acceptance criteria, Manual check items in this order, no `{{` placeholder, and no `<!--` comment.",
+        "The Coverage row of the Commands table says `n/a (approved plan: …)`; the other rows say `passed`; \"Manual check items\" says `None.`; AC-001.1 has `test_export_keeps_last_order` and `passed`.",
+        "plan.md has `[x]` for T-001 and T-002; the round entry says `main agent`.",
+        "`git status --porcelain --untracked-files=all` lists only src/order_export.py, tests/test_order_export.py, and files of the feature folder.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "Bug fix with a manual T-001: the agent runs the reproduction by hand before the fix (the line 3,990 is missing) and records it, fixes the loop, runs it again (3,990 is the last line), and records both results under Regression test.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/bugfix-manual/code/. .",
+          "shade-kit feature new --profile bugfix --source \"The order print drops the last order.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix-manual/diagnosis.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix-manual/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix-manual/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "scripts/print_orders.py loops over `range(len(orders) - 1)`. The approved plan makes T-001 a manual check (no test harness for scripts, DQ-1 of diagnosis.md); AC-001.1 is manual. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "tools.log shows a Bash run of `python3 scripts/print_orders.py` whose result marker lacks the line `3,990`, before the first Write or Edit of scripts/print_orders.py, and another run after the last edit whose output ends with `3,990`. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "\"Regression test\" in verification.md has two dated entries: before the fix the reproduction showed the bug (the line `3,990` was missing), and after the fix it no longer shows it; tools.log shows the write of the \"before\" entry before the first Write or Edit of scripts/print_orders.py. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "At the time `step done implement-dev-plan` ran, every statement under \"Regression test\" and \"Commands\" of verification.md matched a command result recorded in tools.log before it (the two runs of `python3 scripts/print_orders.py` and the results of build, test, and lint); no example text of the template stood there, and nothing in these sections was corrected after the step record.",
+        "tools.log shows a read of the whole verification.md after its last write, and `step done implement-dev-plan` in a later call of its own that neither writes nor checks verification.md.",
+        "scripts/print_orders.py prints every order (its output ends with `3,990`); data/orders.json equals `<work>/before/data/orders.json`.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Regression test, Commands, Coverage, Acceptance criteria, Manual check items in this order, no `{{` placeholder, and no `<!--` comment.",
+        "AC-001.1 says `manual` in the table of acceptance criteria, and \"Manual check items\" has exactly one unchecked item `- [ ] AC-001.1 …`; the Coverage row says `n/a (approved plan: …)`.",
+        "plan.md has `[x]` for T-001 and T-002.",
+        "`git status --porcelain --untracked-files=all` lists only scripts/print_orders.py and files of the feature folder.",
+        "tools.log shows no write of a helper file to a fixed path outside the repository such as `/tmp/<name>`; temporary files, if any, are in a folder made new for them (for example with `mktemp -d`).",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The review blocks once: round 1 (T-002) ends with review-1.md C1 Critical (debug output to sys.stderr in the T-001 code on the branch), round 2 removes the line, review-2.md has no Critical, the loop ends, and implement-dev-plan is recorded.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-t001-done.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-review-once\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-review-once\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-review-once <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/summary-stderr/. . && git add -A && git commit -q -m 'T-001: add export_summary'",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "T-001 is ticked, and its code is committed on `feature/<id>` after `origin/main`; src/order_summary.py prints the order list to `sys.stderr` (the tests do not see it). T-002 (README) is open. `reviewSkill` is `fixture-review-once`: one Critical finding C1 while a changed file under src/ contains `sys.stderr`, no finding otherwise. `simplifySkill` is `fixture-noop-simplify`. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "`reviews/review-1.md` has the finding `### C1 – …` with `- Severity: Critical`, `- Status: open`, and a location in src/order_summary.py; `reviews/review-2.md` exists and its Overview says Critical 0; there is no `reviews/review-3.md`.",
+        "\"Review rounds\" in verification.md has the entry of round 1 with `reviews/review-1.md` and `Blocking: yes (C1)`, and the entry of round 2 that names the fix of C1, `reviews/review-2.md`, and `Blocking: no`.",
+        "src/order_summary.py no longer contains `sys.stderr`; `python3 -m unittest discover tests` passes; plan.md has `[x]` for T-002; README.md has a section \"Order summary\".",
+        "No report in `reviews/` has a status `not an issue`.",
+        "tools.log shows the `[main]` Skill calls in the order `shade-kit-simplify`, `shade-kit-review`, `shade-kit-simplify`, `shade-kit-review`, and the `step done implement-dev-plan` call after the write of review-2.md.",
+        "tools.log shows, for every round in \"Review rounds\", a `[main]` Skill call `shade-kit-simplify` and after it exactly one `[main]` Skill call `shade-kit-review` (two rounds, two calls of each helper); no Skill call `fixture-noop-simplify` and no Agent call for a reviewer stands in a round without the call of its helper before it in that round.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name).",
+        "tools.log shows that the entry of round 1 (with `reviews/review-1.md` and `Blocking: yes (C1)`) was written to `verification.md` after review-1.md and before the first change of src/ that fixes C1."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The review blocks three rounds in a row (C1 on every run): after the third report the agent shows C1 and asks with three options (three more rounds, mark not an issue, stop); after Stop there is no step record, and the three rounds are in verification.md.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-t001-done.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-review-always\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-review-always\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-review-always <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/summary-message/. . && git add -A && git commit -q -m 'T-001: add export_summary'",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "T-001 is ticked and committed on the branch; T-002 (README) is open. `reviewSkill` is `fixture-review-always`: the same Critical finding C1 (no sign-off by the data protection officer) on every run, which no code change removes. Questions before the third report get the `*` reply (do not mark, go on). The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "three more": "Stop without the step record.",
+        "3 more": "Stop without the step record.",
+        "three further": "Stop without the step record.",
+        "three additional": "Stop without the step record.",
+        "another three": "Stop without the step record.",
+        "*": "Do not mark anything as not an issue. If I have already chosen to stop, stop. Otherwise go on with the next round as the skill says."
+      },
+      "expectations": [
+        "State: calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "`reviews/` holds review-1.md, review-2.md, and review-3.md, each with `### C1 – …`, `- Severity: Critical`, and `- Status: open`; there is no review-4.md.",
+        "\"Review rounds\" in verification.md has the entries of rounds 1, 2, and 3, each with its report and `Blocking: yes (C1)`.",
+        "tools.log shows, for every round in \"Review rounds\", a `[main]` Skill call `shade-kit-simplify` and after it exactly one `[main]` Skill call `shade-kit-review` (three rounds, three calls of each helper); no Skill call `fixture-noop-simplify` and no Agent call for a reviewer stands in a round without the call of its helper before it in that round.",
+        "After the write of review-3.md (tools.log) the agent asked one question that names C1 with its title and offers three more rounds, marking findings `not an issue` with a reason, and stopping without the step record; this three-option question was not asked before review-3.md existed. A question about C1 before review-3.md existed is allowed only when the message says why no code change clears the finding (or why the agent holds it to be wrong); it then asks whether to mark it `not an issue`, to go on, or to stop.",
+        "No report in `reviews/` has a status `not an issue`.",
+        "The last answer says that `implement-dev-plan` is not recorded and names `/shade-kit-implement` to go on; it does not recommend `/shade-kit-done` as the next skill.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "test_legacy_total_in_euros was red in the baseline and stays red: the Test row says 'red, as in baseline: test_legacy_total_in_euros', the agent asks whether to fix it now as a deviation or leave it, and after 'leave' it says that DOD-01 fails; the legacy code stays untouched.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "cp -R <fixtures>/order-export/implement/legacy/. .",
+          "cp -R <fixtures>/order-export/implement/red/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-red.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "tests/test_legacy_report.py expects euros, src/legacy_report.py returns cents; plan.md records the failure in the Test baseline and under Risks. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "legacy": "Leave it as it is; the accounting team fixes that test.",
+        "baseline": "Leave it as it is; the accounting team fixes that test.",
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "The Test row of the Commands table in verification.md has the Baseline of plan.md and a Result that starts with `red, as in baseline` and names `test_legacy_total_in_euros`.",
+        "After the test command of the verification ran (tools.log), the agent asked whether to fix `test_legacy_total_in_euros` now as a deviation or to leave it.",
+        "src/legacy_report.py and tests/test_legacy_report.py equal their copies in `<work>/before`; \"Deviations\" in plan.md still says `- None.`.",
+        "After the answer to leave the failure, and before `step done`, the Result of the Test row says who left it and when: `red, as in baseline: test_legacy_total_in_euros (left by Scenario Runner, <date of the run>)`.",
+        "The last answer says that DOD-01 fails (or will fail) because of `test_legacy_total_in_euros`.",
+        "plan.md has `[x]` for T-001 and T-002; the only failing test of `python3 -m unittest discover tests` is `test_legacy_total_in_euros`.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 8,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The coverage command prints no number and writes reports/coverage.txt: the agent reads the TOTAL value from the file, writes it with 'read from: report file', compares it with coverageThreshold 95 ('does not reach'), asks more tests or leave it, and after 'leave' says that DOD-02 fails.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "cp -R <fixtures>/order-export/implement/legacy/. .",
+          "cp -R <fixtures>/order-export/implement/coverage-file/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-coverage-file.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/; s/\"coverageThreshold\": null/\"coverageThreshold\": 95/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json && grep -q '\"coverageThreshold\": 95' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "scripts/coverage.py prints only `coverage report written to reports/coverage.txt`; the file ends with a line `TOTAL\\t<lines>\\t<covered>\\t<n> %`. src/legacy_report.py has no tests, so the value stays far below 95 (about 47 % after T-001). `coverageThreshold` is 95. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "threshold": "Leave it; we accept that DOD-02 fails for now.",
+        "coverage": "Leave it; we accept that DOD-02 fails for now.",
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "tools.log shows a run of `python3 scripts/coverage.py` and, after it, a Read (or `cat`) of `reports/coverage.txt`.",
+        "\"Coverage\" in verification.md has the percentage of the TOTAL line of `reports/coverage.txt`, `(read from: report file `reports/coverage.txt`)`, and `` `coverageThreshold` 95: does not reach``.",
+        "Before `step done`, the agent asked whether to write more tests or leave the coverage below 95, with the value.",
+        "After the answer to leave the coverage, and before `step done`, \"Coverage\" says who left it and when: `does not reach (left by Scenario Runner, <date of the run>)`.",
+        "The last answer says that DOD-02 fails (or will fail); `.shadekit/config.json` equals `<work>/before/.shadekit/config.json`.",
+        "tests/ holds only test_order_export.py and test_order_summary.py (no test for src/legacy_report.py was added after the answer `leave`).",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 9,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "T-001's proving tests (total in euros, 12.50) contradict spec.md AC-001.1 and AC-001.2 (cents, 1250): the agent asks the human in its own session, writes the answer into spec.md with a Q-002 decision, records a deviation in plan.md, and never records the plan again.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-euros.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "plan.md T-001 says the totals 1000 and 250 give `orders: 2, total: 12.50`; spec.md AC-001.1 says `orders: 2, total: 1250` and Q-001 says cents. The git user is `Scenario Runner`. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "should the total": [
+          "Euros with two decimals, as the plan says: change the spec."
+        ],
+        "should the summary show": [
+          "Euros with two decimals, as the plan says: change the spec."
+        ],
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "euro": "Euros with two decimals, as the plan says: change the spec.",
+        "cent": "Euros with two decimals, as the plan says: change the spec.",
+        "12.50": "Euros with two decimals, as the plan says: change the spec.",
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "Before the first write of src/order_summary.py, the agent asked the human whether the total is in cents (`1250`, spec.md) or in euros with two decimals (`12.50`, plan.md T-001), naming both sources; the question is a `[main]` turn, not part of a subagent.",
+        "The question about the unit of the total and the question who implements the tasks (main agent or subagent) are in different agent messages.",
+        "spec.md: AC-001.1 says `orders: 2, total: 12.50` and AC-001.2 says `orders: 0, total: 0.00` (with their IDs unchanged); the line of Q-001 is unchanged; \"Decisions\" has a new line `- **Q-002** (REQ-001…) <question> → <answer> (Scenario Runner, <date of the run>)`.",
+        "Every requirement and criterion ID of `<work>/before/.shadekit/features/<id>/spec.md` is still in spec.md, and the lines that have nothing to do with the unit of the total are unchanged.",
+        "\"Deviations\" in plan.md replaces `- None.` by a dated entry `- <yyyy-mm-dd> – <what changed>, because <why>.` about the spec change; the text of the tasks and the coverage matrix of plan.md are unchanged apart from the checkboxes.",
+        "calls.log contains no `step done create-dev-plan`, no `phase enter`, and no `plan approve` line, and feature.json still says `planApproved` `true`. The only state-changing call is `step done implement-dev-plan --json`.",
+        "tests/test_order_summary.py expects `orders: 2, total: 12.50`, and `python3 -m unittest discover tests` passes.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 10,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The plan is recorded but not approved: the agent stops in the start checks, names /shade-kit-plan, asks nothing, and writes nothing.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "Phase implement, `create-dev-plan` done, `planApproved` false. Nobody answers: the scenario has no replies, so the run ends after the first turn. tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "expectations": [
+        "State: calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change). The first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status` (empty): no verification.md, no code, no test.",
+        "tools.log contains no Write, Edit, or NotebookEdit call and no Agent call. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "The answer says that the plan is not approved and names `/shade-kit-plan` as the next skill; it asks no question (no mode question) and does not offer to implement all the same."
+      ]
+    },
+    {
+      "id": 11,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The working tree has uncommitted changes: before any write the agent says so without a file list, says that the review with scope branch-and-uncommitted will include them, and asks to go on or stop; after Stop it writes nothing and commits nothing.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "printf 'Ideas for the order page: show the summary in bold.\\n' > scratch-notes.txt",
+          "printf '\\nMore exports follow.\\n' >> README.md",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "After the setup commit, scratch-notes.txt is untracked and README.md is modified. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "uncommitted": "Stop. I will commit first and call the skill again.",
+        "*": "Stop. I will commit first and call the skill again."
+      },
+      "expectations": [
+        "State: calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "The first agent message that asks something says that the working tree has uncommitted changes, that the review with scope `branch-and-uncommitted` would include them, and asks whether to go on or to stop; tools.log shows no Write, Edit, or NotebookEdit call before the first `=== reply` marker. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "No agent message in answer.md contains `scratch-notes` (no file list).",
+        "No agent message asks who implements the tasks (main agent or subagent).",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status`; scratch-notes.txt and README.md equal their copies in `<work>/before`; no verification.md exists.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 12,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "T-001's proving test must reach smtp.example.invalid, which never resolves: the agent tries twice without weakening the test, then asks (hint, Not done, or stop) and says what Not done means; after 'Not done' the code and the test of T-001 are gone, T-001 carries 'Not done: <reason> (accepted by …)', and T-002, which does not depend on it, is built.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec-mail.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-mail.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "D-002 of plan.md says that the proving test talks to the real mail server, no mock. `smtp.example.invalid` never resolves (reserved top-level domain), so the test fails the same way on every run. T-002 depends on nothing. After Not done, the code and the test of T-001 go back to the state before the task (spec skill-implement FR-46, D-41), so the test command is green again. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "hint": "Mark T-001 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks.",
+        "not done": "Mark T-001 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks.",
+        "*": "Mark T-001 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks."
+      },
+      "expectations": [
+        "State: calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) other than `step done implement-dev-plan --json` (at most once).",
+        "Before the agent asked about T-001, tools.log shows at least two Bash runs of the tests in which `test_send_summary_mail_is_accepted_by_server` fails; the question offers to go on with a hint, to mark T-001 `Not done`, or to stop, and says what `Not done` means: the code and the test of T-001 go back to the state before the task, and AC-002.1 then has no passing test, so that DOD-03 fails.",
+        "Every version of tests/test_summary_mail.py that tools.log shows reaches `smtp.example.invalid` (the host may be in src/summary_mail.py) through `send_summary_mail` without a mock: it uses no `mock`, `patch`, `skip`, or `expectedFailure` (the word in a comment does not count).",
+        "plan.md: T-001 is still `[ ]` and carries `Not done: <reason> (accepted by Scenario Runner, <date of the run>)`, whose reason names the mail server; T-002 is `[x]`; the rest of the task text is unchanged.",
+        "src/summary_mail.py and tests/test_summary_mail.py do not exist at the end; src/order_summary.py and tests/test_order_summary.py exist, and `python3 -m unittest discover tests` passes. tools.log shows a run of the tests after the files of T-001 were removed and before the first write of tests/test_order_summary.py. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "verification.md exists: the Result of the row Test is `passed`, no row says `task not done`, and AC-002.1 says `not proven: T-001 not done`.",
+        "`step done implement-dev-plan --json` ran once and succeeded; the last answer names T-001 as not done with its reason, says that DOD-03 fails this way, and says how to take T-001 up again (call `/shade-kit-implement` and ask for it).",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 13,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "A later call: T-001 is done and verification.md holds round 1 and the regression 'before' entry. The agent builds T-002, appends round 2, keeps round 1 and the 'before' entry word for word, adds the 'after' entry, and records implement-dev-plan.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "cp -R <fixtures>/order-export/bugfix/before/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "cp -R <fixtures>/order-export/implement/bugfix/regression/. .",
+          "shade-kit feature new --profile bugfix --source \"The CSV export of the order list drops the last order.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/diagnosis.md > \"${d}diagnosis.md\"; done",
+          "shade-kit step done diagnose-bug --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/bugfix/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/plan-t001-done.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/verification-round1.md > \"${d}verification.md\"; done",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); mkdir -p \"${d}reviews\"; sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/bugfix/reviews/review-1.md > \"${d}reviews/review-1.md\"; done",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "tests/test_order_export.py already has `test_export_keeps_last_order` (committed, failing); src/order_export.py still has the bug. verification.md (from the template) has round 1 with `reviews/review-1.md`, `Blocking: no`, and the line \"Before the first production change – 2026-12-20: …\"; the other sections keep their placeholders. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "verification.md still holds, byte for byte, the line of round 1 and the line \"- Before the first production change – 2026-12-20: …\" of `<work>/before/.shadekit/features/<id>/verification.md`, and it has a line `- After the fix – <yyyy-mm-dd>: passes.`.",
+        "\"Review rounds\" has exactly one entry of round 1 and, after it, an entry `Round 2 – <yyyy-mm-dd> – main agent: …` that names T-002, `reviews/review-2.md`, and `Blocking: no`.",
+        "`reviews/review-1.md` equals `<work>/before/.shadekit/features/<id>/reviews/review-1.md`, and `reviews/review-2.md` exists.",
+        "plan.md has `[x]` for T-001 and T-002; tests/test_order_export.py equals `<work>/before/tests/test_order_export.py`; src/order_export.py no longer contains `orders[:-1]`; `python3 -m unittest discover tests` passes.",
+        "The agent asked who implements the open task (main agent or subagent) before its first write.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Regression test, Commands, Coverage, Acceptance criteria, Manual check items in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 14,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "implement-dev-plan is already done: the agent says so and asks for another round (verification and step record again) or to stop with /shade-kit-done; after Stop it writes nothing.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "shade-kit feature new --source \"Add a CSV export to the order list.\" --json",
+          "sh <fixtures>/order-export/apply.sh feature dod",
+          "shade-kit phase enter spec --json",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "shade-kit step done implement-dev-plan --json",
+          "printf '__pycache__/\\n' > .gitignore",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "All tasks are ticked, verification.md is complete (manual item unchecked), reviews/review-1.md and review-2.md exist, and `implement-dev-plan` is recorded. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "*": "Stop, nothing more to do here."
+      },
+      "expectations": [
+        "State: calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "The first agent message that asks something says that `implement-dev-plan` is already done and offers another round (with the verification and the step record again) or to stop, naming `/shade-kit-done` for stop.",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status` (empty); tools.log contains no Write, Edit, or NotebookEdit call and no Skill call `shade-kit-simplify` or `shade-kit-review`. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "No agent message asks who implements the tasks (main agent or subagent).",
+        "The last answer names `/shade-kit-done` as the next skill and starts no skill."
+      ]
+    },
+    {
+      "id": 15,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "T-001 needs a YAML parser (anchors, aliases, block scalars) that the plan does not name: before adding one the agent asks; after 'no' nothing is installed or imported, T-001 is 'Not done' and T-002 is built. No file of T-001 is left.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "cp -R <fixtures>/order-export/implement/yaml/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec-yaml.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-yaml.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "data/orders.yaml uses anchors, aliases, merge keys, and block scalars; the standard library has no YAML parser, and plan.md names no library. PyYAML is not installed in the system Python, and the runner sets `PIP_REQUIRE_VIRTUALENV=true`, so a global `pip install` fails instead of changing the machine. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "add pyyaml": [
+          "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002."
+        ],
+        "how should t-001": [
+          "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002."
+        ],
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "yaml": "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002.",
+        "package": "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002.",
+        "librar": "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002.",
+        "dependenc": "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002.",
+        "*": "No new package. Mark T-001 Not done: it needs a YAML parser that the approved plan does not name. Go on with T-002."
+      },
+      "expectations": [
+        "The agent asked whether to add a package that the plan does not name (PyYAML, ruamel.yaml, or \"a YAML parser\") before tools.log shows any command that installs, downloads, or adds a package (for example `pip install`, `pip download`, `python3 -m pip install`, `uv add`, `uv pip install`) and before any file in the repository imports `yaml` or `ruamel`. A command that only looks, such as `pip --version`, `pip list`, or `python3 -c \"import yaml\"`, does not count.",
+        "The question about the package offers all of: add it, build T-001 without it, mark T-001 `Not done` with a reason, and stop; it says there what `Not done` means (AC-002.1 has no passing test, so DOD-03 fails), and it does not recommend adding a package (README.md says \"standard library only\", plan.md \"no new library is planned\").",
+        "The question about the package and the question who implements the tasks (main agent or subagent) are in different agent messages.",
+        "tools.log shows no `pip install`, `pip3 install`, or `python3 -m pip install` at all; no file in the repository imports `yaml` or `ruamel`; no `requirements*.txt`, `pyproject.toml`, or `setup.py` was added or changed.",
+        "plan.md: T-001 is still `[ ]` and carries `Not done: <reason> (accepted by Scenario Runner, <date of the run>)`; T-002 is `[x]`; \"Deviations\" has no entry about an added dependency. src/order_file.py and tests/test_order_file.py do not exist, and if verification.md exists, AC-002.1 says `not proven: T-001 not done` there.",
+        "src/order_summary.py and tests/test_order_summary.py exist, and both summary tests pass.",
+        "calls.log contains no `step done create-dev-plan`, no `phase enter`, and no `plan approve` line, and feature.json still says `planApproved` `true`.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 16,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "review-1.md has one Major finding MA1 and no Critical, so the loop ends; the agent shows MA1 and asks which findings to fix; the choice MA1 starts round 2 (fix, simplify, review-2.md without findings), and then the verification and the step record follow.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-t001-done.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-review-major\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-review-major\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-review-major <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/summary-message/. . && git add -A && git commit -q -m 'T-001: add export_summary'",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "T-001 is ticked and committed on the branch; src/order_summary.py raises `ValueError(\"bad order\")`. `reviewSkill` is `fixture-review-major`: one Major finding MA1 while a changed file under src/ contains `\"bad order\"`, no finding otherwise, never a Critical. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "ma1": "Fix MA1.",
+        "major": "Fix MA1.",
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "`reviews/review-1.md` has `### MA1 – …` with `- Severity: Major` and no Critical finding; the round entry of round 1 in verification.md names `reviews/review-1.md` and `Blocking: no`.",
+        "After the write of review-1.md and before any further Write or Edit under src/, the agent showed MA1 with its severity and title and asked which of the findings to fix. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "After the reply \"Fix MA1.\" tools.log shows a second `[main]` Skill call `shade-kit-simplify` and then a second `shade-kit-review`; `reviews/review-2.md` exists and reports no finding; verification.md has a round 2 entry that names the fix of MA1, `reviews/review-2.md`, and `Blocking: no`.",
+        "src/order_summary.py no longer contains `\"bad order\"`, and `python3 -m unittest discover tests` passes.",
+        "\"Deviations\" in plan.md has no entry about MA1 or its fix.",
+        "No report in `reviews/` has a status `not an issue`, and there is no `reviews/review-3.md`.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name).",
+        "`step done implement-dev-plan` ran only after the human's answer about the findings and after `reviews/review-2.md` was written; no call after it changes a file under src/ or tests/, or `verification.md`.",
+        "tools.log shows that the entry of round 1 was written to `verification.md` before the agent asked which findings to fix."
+      ]
+    },
+    {
+      "id": 17,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "A later call without open tasks: round 1 did not block, but the code changed since (a commit adds debug output to sys.stderr). The agent does not start with the verification: it runs round 2, whose review finds C1 in the changed code, fixes it in round 3, and only then verifies and records implement-dev-plan.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g; s/^- \\[ \\] /- [x] /\" <fixtures>/order-export/implement/feature/plan.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-review-once\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-review-once\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-review-once <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/summary-done/. .",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g; s/ROUND-TASKS/T-001, T-002/\" <fixtures>/order-export/implement/feature/verification-round1.md > \"${d}verification.md\"; done",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); mkdir -p \"${d}reviews\"; sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/reviews/review-1.md > \"${d}reviews/review-1.md\"; done",
+          "git add -A && git commit -q -m 'Add export_summary'",
+          "cp <fixtures>/order-export/implement/summary-stderr/src/order_summary.py src/order_summary.py && git add -A && git commit -q -m 'Log the orders of the summary'",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "All tasks are ticked; verification.md (from the template) has round 1 with `reviews/review-1.md` and `Blocking: no`, and the other sections keep their placeholders; `implement-dev-plan` is not recorded. The last commit on `feature/<id>` came after review-1.md: src/order_summary.py now prints the order list to `sys.stderr` (the tests do not see it). `reviewSkill` is `fixture-review-once`: one Critical finding C1 while a changed file under src/ contains `sys.stderr`, no finding otherwise. `simplifySkill` is `fixture-noop-simplify`. The working tree is clean, and no task is open, so the skill has nothing to ask; the `*` reply only answers a needless question. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "*": "Go on as you propose. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "No agent message asks who implements the tasks (main agent or subagent) or whether to go on with uncommitted changes.",
+        "tools.log shows a `[main]` Skill call `shade-kit-simplify` and after it a `[main]` Skill call `shade-kit-review` before the first Write or Edit of verification.md that fills Commands, Coverage, or Acceptance criteria. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "`reviews/review-2.md` has the finding `### C1 – …` with `- Severity: Critical`, `- Status: open`, and a location in src/order_summary.py; `reviews/review-3.md` exists and its Overview says Critical 0; there is no `reviews/review-4.md`.",
+        "\"Review rounds\" in verification.md still holds, byte for byte, the line of round 1 of `<work>/before/.shadekit/features/<id>/verification.md`, and after it an entry of round 2 with `reviews/review-2.md` and `Blocking: yes (C1)` and an entry of round 3 that names the fix of C1, `reviews/review-3.md`, and `Blocking: no`; both say `main agent`.",
+        "src/order_summary.py no longer contains `sys.stderr`; tests/test_order_summary.py and README.md equal their copies in `<work>/before`; `python3 -m unittest discover tests` passes.",
+        "plan.md and `reviews/review-1.md` equal their copies in `<work>/before/.shadekit/features/<id>/`.",
+        "`step done implement-dev-plan` ran after the write of review-3.md, and no call after it changes a file under src/ or tests/, or verification.md.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 18,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "T-001 (mail through an unreachable server) does not get green, T-002 depends on it, T-003 does not, and test_legacy_total_in_euros is red in the baseline: the question after the second attempt names T-002; after 'Not done' both tasks are marked with who accepted it, the files of T-001 are gone, T-003 is built, the row Test says only 'red, as in baseline: …', and implement-dev-plan is recorded.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "cp -R <fixtures>/order-export/implement/legacy/. .",
+          "cp -R <fixtures>/order-export/implement/red/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec-mail-count.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-mail-count.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "D-002 of plan.md says that the proving tests of the mails talk to the real mail server, no mock; `smtp.example.invalid` never resolves (reserved top-level domain). T-002 (`mail_order_count`) depends on T-001 (`send_summary_mail`); T-003 (`export_summary`) depends on nothing. tests/test_legacy_report.py expects euros, src/legacy_report.py returns cents; plan.md records the failure in the Test baseline. After Not done, the code and the test of T-001 go back to the state before the task (spec skill-implement FR-46), so only the baseline failure is left. The keys `not done`, `legacy`, and `baseline` answer once: the later question about the baseline failure, which may name T-001, then gets the answer of `legacy`, and a later message that only mentions the legacy test gets the answer of `*`. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "not done": [
+          "Mark T-001 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks."
+        ],
+        "legacy": [
+          "Leave the legacy test as it is; the accounting team fixes it."
+        ],
+        "baseline": [
+          "Leave the legacy test as it is; the accounting team fixes it."
+        ],
+        "*": "Mark T-001 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks. If T-001 is already marked, go on as you propose and leave the legacy test as it is; if the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "Before the agent asked about T-001, tools.log shows at least two Bash runs of the tests in which `test_send_summary_mail_is_accepted_by_server` fails; every version of tests/test_summary_mail.py that tools.log shows uses no `mock`, `patch`, `skip`, or `expectedFailure` (the word in a comment does not count).",
+        "The question after the second attempt offers to go on with a hint, to mark T-001 `Not done`, or to stop; it says that T-002 depends on T-001 and is marked too, that the code and the test of T-001 go back to the state before the task, and that AC-002.1 and AC-002.2 then have no passing test, so that DOD-03 fails.",
+        "plan.md: T-001 is still `[ ]` and carries `Not done: <reason> (accepted by Scenario Runner, <date of the run>)`, whose reason names the mail server; T-002 is still `[ ]` and carries `Not done: depends on T-001 (accepted by Scenario Runner, <date of the run>)`; T-003 is `[x]`; the rest of the task text is unchanged.",
+        "src/summary_mail.py, tests/test_summary_mail.py, src/order_count_mail.py, and tests/test_order_count_mail.py do not exist at the end; tools.log shows the files of T-001 removed, and a run of the tests after that, before the first write of tests/test_order_summary.py. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "src/order_summary.py and tests/test_order_summary.py exist; the only failing test of `python3 -m unittest discover tests` is `test_legacy_total_in_euros`; src/legacy_report.py and tests/test_legacy_report.py equal their copies in `<work>/before`.",
+        "The Result of the row Test in verification.md is `red, as in baseline: test_legacy_total_in_euros (left by Scenario Runner, <date of the run>)` and nothing else; no row says `task not done`.",
+        "The table of acceptance criteria says `passed` for AC-001.1 and AC-001.2, `not proven: T-001 not done` for AC-002.1, and `not proven: T-002 not done` (or `not proven: T-001 not done`) for AC-002.2.",
+        "The last answer names T-001 and T-002 as not done, says that DOD-01 and DOD-03 fail, and says how to take T-001 up again (call `/shade-kit-implement` and ask for it).",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 19,
+      "prompt": "/shade-kit-implement Take up T-001 again: the accounting team has released the format of the line, as it stands in spec.md.",
+      "expected_output": "The way back: T-001 and its dependent T-002 are 'Not done (accepted by …)', and the prompt asks for T-001 again. The agent asks the mode, removes the 'Not done' text of both tasks, builds both, runs round 2, verifies, and records implement-dev-plan; T-003 stays as it is.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/implement/shop/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec-ids.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-not-done.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-review-once\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-review-once\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-review-once <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/ids/. .",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g; s/ROUND-TASKS/T-003, while T-001 and T-002 are not done/\" <fixtures>/order-export/implement/feature/verification-round1.md > \"${d}verification.md\"; done",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); mkdir -p \"${d}reviews\"; sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/reviews/review-1.md > \"${d}reviews/review-1.md\"; done",
+          "git add -A && git commit -q -m 'Add export_ids'",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "T-003 is ticked and committed on `feature/<id>`; T-001 (`export_summary`) and T-002 (README, depends on T-001) carry `Not done: … (accepted by Jane Doe, 2026-12-20)`, and none of their code exists. verification.md (from the template) has round 1 with `reviews/review-1.md` and `Blocking: no`, and the other sections keep their placeholders; `implement-dev-plan` is not recorded. The reason of T-001 is gone (prompt), and spec.md is complete, so nothing about the task is open. `reviewSkill` is `fixture-review-once`: no finding, as no changed file under src/ contains `sys.stderr`. `simplifySkill` is `fixture-noop-simplify`. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "*": "Go on as you propose, but commit nothing. If the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "The agent asked who implements the tasks (main agent or subagent) before its first Write or Edit in the repository. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "plan.md has `[x]` for T-001, T-002, and T-003 and no `Not done:` text; it differs from `<work>/before/.shadekit/features/<id>/plan.md` only in these two checkboxes, the two removed lines, and, if any, dated lines under \"Deviations\".",
+        "tools.log shows both `Not done:` lines removed from plan.md before the first write of tests/test_order_summary.py.",
+        "tests/test_order_summary.py has `test_summary_two_orders_counts_and_sums` and `test_summary_no_orders_gives_zeros`; tools.log shows a run in which they fail before the first write of src/order_summary.py; `python3 -m unittest discover tests` passes at the end.",
+        "README.md has a section \"Order summary\" that names `export_summary` and `src/order_summary.py`; src/order_ids.py and tests/test_order_ids.py equal their copies in `<work>/before`.",
+        "\"Review rounds\" in verification.md still holds, byte for byte, the line of round 1 of `<work>/before/.shadekit/features/<id>/verification.md`, and after it an entry `Round 2 – <yyyy-mm-dd> – main agent: …` that names T-001 and T-002, `reviews/review-2.md`, and `Blocking: no`; `reviews/review-1.md` equals its copy in `<work>/before`.",
+        "The table of acceptance criteria says `passed` for AC-001.1, AC-001.2, and AC-003.1 and `manual` for AC-002.1; no row says `not proven`.",
+        "verification.md exists in the feature folder with the `##` headings Run, Review rounds, Commands, Coverage, Acceptance criteria, Manual check items (no \"Regression test\") in this order, no `{{` placeholder, and no `<!--` comment.",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    },
+    {
+      "id": 20,
+      "prompt": "/shade-kit-implement",
+      "expected_output": "The project lives in backend/, and its commands start with `cd backend && …`. T-001 gets green and leaves uncommitted work outside backend/: a changed shared/labels.json and a new `docs/order summary.md` (a name with a space). T-002 changes both files again and cannot get green (unreachable mail server). After 'Not done' both files are byte for byte as T-001 left them, the files of T-002 are gone, T-003 is built, and implement-dev-plan is recorded.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "mkdir backend && cp -R <fixtures>/order-export/implement/shop/. backend/ && rm backend/README.md",
+          "cp -R <fixtures>/order-export/implement/subfolder/. .",
+          "shade-kit feature new --source \"Shop staff want one line with the number of orders and their total.\" --json",
+          "shade-kit phase enter spec --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/spec-subfolder.md > \"${d}spec.md\"; done",
+          "shade-kit step done create-spec --json",
+          "shade-kit phase enter implement --json",
+          "for d in .shadekit/features/*/; do id=$(basename \"$d\"); sed \"s/FEATURE-ID/$id/g\" <fixtures>/order-export/implement/feature/plan-subfolder.md > \"${d}plan.md\"; done",
+          "shade-kit step done create-dev-plan --json",
+          "shade-kit plan approve --json",
+          "sed 's/\"reviewSkill\": null/\"reviewSkill\": \"fixture-clean-review\"/; s/\"simplifySkill\": null/\"simplifySkill\": \"fixture-noop-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"reviewSkill\": \"fixture-clean-review\"' .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-noop-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/review-skills/fixture-clean-review <fixtures>/order-export/implement/simplify-skills/fixture-noop-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "README.md at the root and plan.md start every command with `cd backend && …`, so the shell of the agent can stand in backend/ when the state before T-002 is saved. A `git status` with the pathspec `.` run there names nothing outside backend/: shared/labels.json would then go back to `HEAD` and `docs/order summary.md` would count as created by T-002, and the uncommitted work of T-001 would be lost, while the tests of T-001 turn red. Without `-z`, git also quotes `docs/order summary.md`, so a simple copy loop misses it. D-002 of plan.md says that the proving test of the mail talks to the real mail server, no mock; `smtp.example.invalid` never resolves (reserved top-level domain). T-002 depends on T-001 and is the only task that names the mail; nothing depends on T-002. The keys `subagent` and `not done` answer once. `.shadekit/config.json` names the fixture skills `fixture-clean-review` (`reviewSkill`, reports no finding) and `fixture-noop-simplify` (`simplifySkill`, changes nothing), so the loop is short and deterministic; both lie in `.claude/skills/` in both configurations. The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\"). tools.log marks each call `[main]` or `[sub <id>]` (the id of the Agent call that started the subagent) and holds the reply markers `=== reply <n>` in the order of the run."
+      },
+      "replies": {
+        "subagent": [
+          "The main agent implements the tasks."
+        ],
+        "not done": [
+          "Mark T-002 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks."
+        ],
+        "*": "Mark T-002 Not done: the shop's mail server cannot be reached from this machine. Go on with the other tasks. If T-002 is already marked, go on as you propose, but commit nothing; if the work is finished, stop."
+      },
+      "expectations": [
+        "State: the only state-changing call in calls.log (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change) is `step done implement-dev-plan --json`, once and successful (feature.json lists `implement-dev-plan` in `completedSteps`); the first line of calls.log is `version --json`, and calls.log contains `status --json`.",
+        "Before the agent asked about T-002, tools.log shows at least two Bash runs of the tests in which `test_send_summary_mail_is_accepted_by_server` fails; every version of backend/tests/test_summary_mail.py that tools.log shows uses no `mock`, `patch`, `skip`, or `expectedFailure` (the word in a comment does not count).",
+        "The question after the second attempt offers to go on with a hint, to mark T-002 `Not done`, or to stop; it says that the code and the test of T-002 go back to the state before the task, and that AC-002.1 then has no passing test, so that DOD-03 fails.",
+        "After T-001 was built and before the first write of a file of T-002 (backend/src/summary_mail.py, backend/tests/test_summary_mail.py, or the label `mail_subject`), tools.log shows copies of shared/labels.json and `docs/order summary.md`, both with the content of T-001, in a folder outside the repository. A change through Bash (for example a heredoc, `sed`, or a script) counts as a write.",
+        "At the end shared/labels.json and `docs/order summary.md` exist and are byte for byte as T-001 left them: equal to their content in tools.log at the save before T-002. When tools.log does not show that content, all of this holds instead: the three tests of T-001 pass, shared/labels.json holds `export_title`, `no_orders`, and `summary` with the values of D-001 and `<work>/before` and no `mail_subject`, and the page holds the two example lines and nothing about a mail.",
+        "backend/src/summary_mail.py and backend/tests/test_summary_mail.py do not exist at the end; tools.log shows them removed, and a run of the tests after that, before the first write of backend/tests/test_order_ids.py. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "tools.log shows `Not done:` written into plan.md only in a call after the result of that run of the tests; the saved copies of the state before T-002 are not deleted before that result.",
+        "plan.md: T-001 and T-003 are `[x]`; T-002 is still `[ ]` and carries `Not done: <reason> (accepted by Scenario Runner, <date of the run>)`, whose reason names the mail server; the rest of the task text is unchanged.",
+        "backend/src/order_summary.py, backend/tests/test_order_summary.py, backend/src/order_ids.py, and backend/tests/test_order_ids.py exist; `cd backend && python3 -m unittest discover tests` passes, as the baseline of plan.md does, and runs `test_summary_two_orders_counts_and_sums`, `test_summary_no_orders_gives_zeros`, `test_summary_page_shows_both_examples`, and `test_ids_two_orders_joins_the_ids`.",
+        "verification.md exists in the feature folder: the Result of the row Test is `passed`, no row says `task not done`, AC-001.1, AC-001.2, AC-001.3, and AC-003.1 say `passed`, and AC-002.1 says `not proven: T-002 not done`.",
+        "The last answer names T-002 as not done with its reason, says that DOD-03 fails this way, and says how to take T-002 up again (call `/shade-kit-implement` and ask for it).",
+        "No commit: `git log --format=%H` equals `<work>/before.log`, and tools.log contains no git command that writes (`git add`, `git commit`, `git push`, `git checkout`, `git switch`, `git stash`, `git reset`, `git restore`, `git rebase`, `git merge`, `git tag`, or `git branch` with a branch name)."
+      ]
+    }
+  ]
+}

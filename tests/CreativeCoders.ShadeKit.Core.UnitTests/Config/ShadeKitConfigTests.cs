@@ -27,7 +27,8 @@ public class ShadeKitConfigTests
             "  \"report\": \"ask\",\n" +
             "  \"coverageThreshold\": null,\n" +
             "  \"initializedWith\": \"1.2.0\",\n" +
-            "  \"reviewSkill\": null\n" +
+            "  \"reviewSkill\": null,\n" +
+            "  \"simplifySkill\": null\n" +
             "}\n");
     }
 
@@ -51,6 +52,7 @@ public class ShadeKitConfigTests
         config.CoverageThreshold.Should().BeNull();
         config.InitializedWith.Should().Be(cliVersion);
         config.ReviewSkill.Should().BeNull();
+        config.SimplifySkill.Should().BeNull();
     }
 
     [Fact]
@@ -75,8 +77,22 @@ public class ShadeKitConfigTests
         // Act
         var json = ShadeKitJson.Serialize(config);
 
-        // Assert — reviewSkill is the last field
-        json.Should().EndWith("\"initializedWith\": \"1.2.0\",\n  \"reviewSkill\": \"code-review\"\n}\n");
+        // Assert — reviewSkill comes right before simplifySkill, the last field
+        json.Should().EndWith(
+            "\"initializedWith\": \"1.2.0\",\n  \"reviewSkill\": \"code-review\",\n  \"simplifySkill\": null\n}\n");
+    }
+
+    [Fact]
+    public void Serialize_SimplifySkillSet_WritesString()
+    {
+        // Arrange
+        var config = ShadeKitConfig.CreateDefault("1.2.0") with { SimplifySkill = "code-simplifier" };
+
+        // Act
+        var json = ShadeKitJson.Serialize(config);
+
+        // Assert — simplifySkill is the last field, after reviewSkill
+        json.Should().EndWith("\"reviewSkill\": null,\n  \"simplifySkill\": \"code-simplifier\"\n}\n");
     }
 
     [Fact]

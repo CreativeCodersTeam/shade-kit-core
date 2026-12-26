@@ -19,6 +19,13 @@ namespace CreativeCoders.ShadeKit.Core.Config;
 /// helper takes precedence over this value. The CLI writes <see langword="null" /> when it creates the file, checks
 /// only the type of the value when it reads the file, and does not interpret the value.
 /// </param>
+/// <param name="SimplifySkill">
+/// The name of the simplify skill that the helper skill <c>shade-kit-simplify</c> uses, or <see langword="null" /> if
+/// none is set. If none is set, the helper uses the agent's own simplify skill where one exists, or else its own
+/// simplification rules. A skill named for a single call of the helper takes precedence over this value. The CLI
+/// writes <see langword="null" /> when it creates the file, checks only the type of the value when it reads the file,
+/// and does not interpret the value.
+/// </param>
 public sealed record ShadeKitConfig(
     int SchemaVersion,
     string DefaultProfile,
@@ -26,7 +33,8 @@ public sealed record ShadeKitConfig(
     string Report,
     decimal? CoverageThreshold,
     string InitializedWith,
-    string? ReviewSkill)
+    string? ReviewSkill,
+    string? SimplifySkill)
 {
     /// <summary>
     /// Creates the configuration that <c>init</c> writes into a newly created <c>config.json</c>.
@@ -36,7 +44,7 @@ public sealed record ShadeKitConfig(
     /// </param>
     /// <returns>
     /// The default configuration, with <see cref="InitializedWith" /> set to <paramref name="cliVersion" /> and
-    /// <see cref="ReviewSkill" /> set to <see langword="null" />.
+    /// <see cref="ReviewSkill" /> and <see cref="SimplifySkill" /> set to <see langword="null" />.
     /// </returns>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="cliVersion" /> is <see langword="null" />.
@@ -52,6 +60,7 @@ public sealed record ShadeKitConfig(
             Report: "ask",
             CoverageThreshold: null,
             InitializedWith: cliVersion,
-            ReviewSkill: null);
+            ReviewSkill: null,
+            SimplifySkill: null);
     }
 }

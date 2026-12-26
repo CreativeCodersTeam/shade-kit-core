@@ -25,19 +25,24 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-15) `shade-kit-spec` (B3.2) is finished; 4 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-23) `shade-kit-diagnose-bug` (B4) is finished; 3 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-24) `shade-kit-plan` (B5) is finished; 2 of the 12 skills in `skills/` are still skeletons.
+- **FACT** (2026-12-26) `shade-kit-implement` (B6) is finished, together with the new helper `shade-kit-simplify`; 1 of
+  the 13 skills in `skills/` is still a skeleton (`shade-kit-done`).
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
-- **FACT** (2026-12-23) Two shipped templates are still marked "Skeleton template" (only the section headings are
-  fixed): `verification.md`, `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`, `review.md` (A5),
-  `diagnosis.md` (B4), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
+- **FACT** (2026-12-26) One shipped template is still marked "Skeleton template" (only the section headings are
+  fixed): `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`, `review.md` (A5), `diagnosis.md` (B4),
+  `verification.md` (B6), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
 - **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and `install` needs
   none: the release ships `skills/` inside the CLI.
 - **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
   no command for it (spec `checklist-copy`).
 - **FACT** `config.json` is read by `ShadeKitConfigReader`; `feature new` uses `defaultProfile` and `trackers`.
   `report` and `coverageThreshold` are not used by the CLI; the skills are meant to read them.
-- **FACT** (2026-12-12) `init` writes `"reviewSkill": null` as the last field of `config.json`;
-  `ShadeKitConfigReader` accepts a string or `null` and takes a missing field as `null` (spec `cli-init-command`
-  FR-9). The CLI does not use it; `shade-kit-review` reads it (spec `skill-review` FR-10).
+- **FACT** (2026-12-12) `init` writes `"reviewSkill": null` into `config.json`; `ShadeKitConfigReader`
+  accepts a string or `null` and takes a missing field as `null` (spec `cli-init-command` FR-9). The CLI does not use
+  it; `shade-kit-review` reads it (spec `skill-review` FR-10).
+- **FACT** (2026-12-26) `init` writes `"simplifySkill": null` as the last field of `config.json`, after `reviewSkill`,
+  with the same type check (spec `cli-init-command` FR-9). The CLI does not use it; `shade-kit-simplify` reads it (spec
+  `skill-simplify` FR-8). `shade-kit-implement` reads `coverageThreshold` (spec `skill-implement` FR-30).
 
 ## 2. Cross-cutting notes
 
@@ -361,8 +366,21 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 - **Concept:** §4.2 Implement, §4.3, §4.4, §6.3.
 - **Depends on:** A2, A4.
 
-#### B6 – `shade-kit-implement` and template `verification.md`
+#### B6 – `shade-kit-implement`, new helper `shade-kit-simplify`, and template `verification.md`
 
+- **Status:** done 2026-12-26. Specs `docs/specs/skill-implement.md` and `docs/specs/skill-simplify.md`, reports
+  `docs/implementation/skill-implement.md` and `docs/implementation/skill-simplify.md`. The human chooses on every call
+  with open tasks whether the main agent builds them or one subagent per task; the tasks run one after the other, and
+  only the main agent checks and ticks them. A task that stays red after a second attempt goes to the human, who can
+  accept "Not done": its code and tests then go back to the state before the task, the tasks that depend on it are
+  marked too, and a later call can take them up again. A call without open tasks starts with a round, never with the
+  verification. Every round loads both helpers, with exactly one review; after three blocking rounds, and for the
+  findings that do not block, the human decides. A spec change is decided through `shade-kit-interview` and recorded as
+  a deviation; the plan is never recorded again. A later call goes on from the artifacts. The new helper simplifies the
+  changed code in the caller's session, runs the tests after each change, and undoes the change that turned one red;
+  `init` writes `"simplifySkill": null`. The template `verification.md` is final. Both skills keep details in files
+  under `references/`. Scenario tests (20 for `shade-kit-implement`, 7 for `shade-kit-simplify`) run with and without
+  the skills: 233 of 233 expectations with, 132 of 233 without (limits: §7 of both specs).
 - **Goal:** the largest skill; turns the approved plan into code with evidence.
 - **Scope:** task by task with proving tests, tasks ticked in `plan.md`; `bugfix`: regression test (code in
   `diagnosis.md`, B4) first and seen failing for the diagnosed reason (recorded in `verification.md`); loop implement
@@ -374,11 +392,13 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   `verification.md` template; `step done implement-dev-plan`. `plan.md` names a baseline per quality command (B5), and
   checks can be `n/a` there (DOD-01, DOD-02); without a possible automated regression test `T-001` is a manual check
   whose two results `verification.md` must hold (DOD-10).
-- **Decisions:** how "simplify" is done (own pass or a helper); how coverage is read when the quality commands
-  do not print a number; whether `coverageThreshold` is checked here or only in the DoD; how a check that was already
-  red in the baseline is judged.
+- **Decisions (resolved in the spec `skill-implement`):** "simplify" is a helper of its own, `shade-kit-simplify`
+  (D-12, spec `skill-simplify`); coverage is read from the output, else from the report file of the command, else it is
+  "not measured: <reason>" (D-2); `coverageThreshold` is checked here too, and below it the human chooses more tests or
+  leaves it (D-3); a failure as in the baseline is no regression, and the human chooses to fix it as a deviation or to
+  leave it (D-4).
 - **Concept:** §4.2 Implement, DOD-01…DOD-07, DOD-10.
-- **Size:** may need a split: B6a task loop and verification, B6b review loop integration.
+- **Size:** one pull request, no split (D-9).
 - **Depends on:** A5, B5.
 
 #### B7 – `shade-kit-done` and template `report.md`
@@ -388,6 +408,13 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   manual check items in `verification.md` (the agent never ticks them); approval; optional `report.md` controlled by
   `report` in `config.json` (`ask`, `always`, `never`); `phase enter done` (approval record, FR-44); finish the
   `report.md` template.
+- **Notes:** B6 records in `verification.md` what a human left as it is; these are records, not approvals, so the gate
+  still fails. DOD-01 fails on "red, as in baseline: <names> (left by …)" and on "red, task not done: <T-nnn>
+  (<names>)", the regression test of a `bugfix` whose fix is "Not done" (DOD-10 then fails too); "not run: <reason>" is
+  a risk for DOD-01. DOD-02 fails on "does not reach (left by …)"; "not measured: <reason>" is a risk for DOD-02 and
+  fails it when a threshold is set. A criterion that only a "Not done" task proves says "not proven: <T-nnn> not done"
+  and fails DOD-03. DOD-04 reads "Not done: … (accepted by <git user>, <yyyy-mm-dd>)" in `plan.md`; the way back is
+  `/shade-kit-implement` with the wish to take the task up again (spec `skill-implement` FR-28 to FR-31, FR-46, FR-47).
 - **Decisions:** how the skill reads `config.json` (directly, read-only, or through a new CLI call such as
   `config show --json`); report content from `history` (approvals with `by` `null` need a visible note).
 - **Concept:** §4.2 Done, §4.3, §6.4, DOD-08, DOD-09.
@@ -463,8 +490,8 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B8 fits into any gap. B4 is done (2026-12-23), B5 is done (2026-12-24), A0 is done (2026-12-06), C1 is done
-   (2026-12-17), C3 and C4 are done (2026-12-22).
+3. B8 fits into any gap. B4 is done (2026-12-23), B5 is done (2026-12-24), B6 is done (2026-12-26), A0 is done
+   (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done (2026-12-22). The next one in the order is B7.
 4. C2 is no longer needed for `install`, so it has no place in this order.
 
 ```mermaid

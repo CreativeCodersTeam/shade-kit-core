@@ -20,7 +20,8 @@ public class ShadeKitConfigReaderTests
           "report": "always",
           "coverageThreshold": 80.5,
           "initializedWith": "1.2.0",
-          "reviewSkill": "code-review"
+          "reviewSkill": "code-review",
+          "simplifySkill": "code-simplifier"
         }
         """;
 
@@ -57,7 +58,7 @@ public class ShadeKitConfigReaderTests
             FullConfig,
             new ShadeKitConfig(1, "bugfix",
                 new Dictionary<string, string> { ["github.com"] = "gh", ["gitlab.com"] = "glab" }, "always", 80.5m,
-                "1.2.0", "code-review")
+                "1.2.0", "code-review", "code-simplifier")
         },
         // Valid: missing fields take the init defaults; defaultProfile values are not checked here (task #9)
         { """{ "schemaVersion": 1 }""", Defaults(initializedWith: "") },
@@ -89,21 +90,45 @@ public class ShadeKitConfigReaderTests
         }
     };
 
-    public static TheoryData<string, ShadeKitConfig?> ReviewSkillContents => new TheoryData<string, ShadeKitConfig?>
+    public static TheoryData<string, ShadeKitConfig?> SkillFieldContents => new TheoryData<string, ShadeKitConfig?>
     {
-        // Invalid: neither a string nor null
+        // reviewSkill — invalid: neither a string nor null
         { """{ "schemaVersion": 1, "reviewSkill": 5 }""", null },
         { """{ "schemaVersion": 1, "reviewSkill": true }""", null },
         { """{ "schemaVersion": 1, "reviewSkill": {} }""", null },
         { """{ "schemaVersion": 1, "reviewSkill": [] }""", null },
-        // Valid: any string is kept unchanged, including an empty one; null means that none is set
+        // reviewSkill — valid: any string is kept unchanged, including an empty one; null means that none is set
         {
             """{ "schemaVersion": 1, "reviewSkill": "code-review" }""",
             Defaults(initializedWith: "") with { ReviewSkill = "code-review" }
         },
         { """{ "schemaVersion": 1, "reviewSkill": "" }""", Defaults(initializedWith: "") with { ReviewSkill = "" } },
         { """{ "schemaVersion": 1, "reviewSkill": "  " }""", Defaults(initializedWith: "") with { ReviewSkill = "  " } },
-        { """{ "schemaVersion": 1, "reviewSkill": null }""", Defaults(initializedWith: "") }
+        { """{ "schemaVersion": 1, "reviewSkill": null }""", Defaults(initializedWith: "") },
+        // simplifySkill — invalid: neither a string nor null
+        { """{ "schemaVersion": 1, "simplifySkill": 5 }""", null },
+        { """{ "schemaVersion": 1, "simplifySkill": true }""", null },
+        { """{ "schemaVersion": 1, "simplifySkill": {} }""", null },
+        { """{ "schemaVersion": 1, "simplifySkill": [] }""", null },
+        // simplifySkill — valid: a missing field means null, so a file written before the field existed stays valid
+        {
+            """{ "schemaVersion": 1, "initializedWith": "1.0.0", "reviewSkill": null }""",
+            Defaults(initializedWith: "1.0.0")
+        },
+        // simplifySkill — valid: any string is kept unchanged, including an empty one; null means that none is set
+        {
+            """{ "schemaVersion": 1, "simplifySkill": "code-simplifier" }""",
+            Defaults(initializedWith: "") with { SimplifySkill = "code-simplifier" }
+        },
+        {
+            """{ "schemaVersion": 1, "simplifySkill": "" }""",
+            Defaults(initializedWith: "") with { SimplifySkill = "" }
+        },
+        {
+            """{ "schemaVersion": 1, "simplifySkill": "  " }""",
+            Defaults(initializedWith: "") with { SimplifySkill = "  " }
+        },
+        { """{ "schemaVersion": 1, "simplifySkill": null }""", Defaults(initializedWith: "") }
     };
 
     [Theory]
@@ -124,8 +149,8 @@ public class ShadeKitConfigReaderTests
 
     [Theory]
     [Trait("Requirement", "FR-9")]
-    [MemberData(nameof(ReviewSkillContents))]
-    public void Read_ReviewSkillField_ReturnsValueOrConfigInvalid(string content, ShadeKitConfig? expectedConfig)
+    [MemberData(nameof(SkillFieldContents))]
+    public void Read_SkillField_ReturnsValueOrConfigInvalid(string content, ShadeKitConfig? expectedConfig)
     {
         // Arrange
         var files = CreateFiles(Encoding.UTF8.GetBytes(content));
@@ -161,7 +186,9 @@ public class ShadeKitConfigReaderTests
     [Trait("Requirement", "FR-9")]
     [InlineData("""{ "schemaVersion": 1, "reviewSkill": 5 }""", "'reviewSkill' must be a string or null")]
     [InlineData("""{ "schemaVersion": 1, "reviewSkill": 5, "initializedWith": 1 }""", "'initializedWith'")]
-    public void Read_ReviewSkillWrongType_ErrorMessageNamesFirstWrongFieldInWriteOrder(string content,
+    [InlineData("""{ "schemaVersion": 1, "simplifySkill": 5 }""", "'simplifySkill' must be a string or null")]
+    [InlineData("""{ "schemaVersion": 1, "simplifySkill": 5, "reviewSkill": 5 }""", "'reviewSkill'")]
+    public void Read_SkillFieldWrongType_ErrorMessageNamesFirstWrongFieldInWriteOrder(string content,
         string expectedReason)
     {
         // Arrange

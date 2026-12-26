@@ -294,7 +294,7 @@ Scenario numbers are the IDs in `tests/skills/shade-kit-plan/evals.json`.
 - A repository that ran `init` before this change keeps its own copies of `plan.md` and
   `checks/definition-of-done.md`. The skill adds what the plan template lacks (FR-18), but the Definition of Done
   fails for the states of FR-29 until the team updates its copy.
-- How `shade-kit-implement` uses the baseline is decided in work package B6.
+- How `shade-kit-implement` uses the baseline is decided in spec `skill-implement` FR-28.
 
 ## 8. Decisions
 
