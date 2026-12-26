@@ -59,7 +59,8 @@ with `--json`) and P7 (the kit never commits, pushes, or creates branches, excep
   workflows call. Rules: write permissions only at job level and only in the job that needs them (never in
   `build.yml`); every checkout uses `persist-credentials: false`; every job has `timeout-minutes`; packages are pushed
   only by a separate job after the whole matrix, with `nugetpush --exclusive`; `concurrency` belongs in the calling
-  workflow, not in `build.yml`.
+  workflow, not in `build.yml`. `rerun-macos.yml` lists the callers of `build.yml` by their `name`; update the list when
+  a caller is added or renamed.
 - `CreativeCoders.ShadeKit.Core` holds all logic. Services return an `Envelope<T>` (`Output/`) and do not throw for
   domain errors. The CLI either serializes the envelope with `ShadeKitJson` (`--json`: exactly one envelope on stdout,
   nothing else) or renders it as text with Spectre.Console. Error and warning codes (kebab-case) are in
