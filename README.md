@@ -562,11 +562,12 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 
 | Workflow       | Trigger                          | What it does                                                                                              |
 |----------------|----------------------------------|-----------------------------------------------------------------------------------------------------------|
-| `build`        | Called by the other workflows    | The build matrix on Ubuntu, Windows, and macOS, without a token; the caller chooses the Cake targets and which artifacts are uploaded |
+| `build`        | Called by the next four workflows | The build matrix on Ubuntu, Windows, and macOS, without a token; the caller chooses the Cake targets and which artifacts are uploaded |
 | `pull-request` | Pull request to `main`           | `pack` and `smoketest`; a new push to the pull request cancels the previous run                          |
 | `integration`  | Push to `feature/**`, manual run | Also `createdistpackages`; after all three builds pass, a separate `nuget-push` job (the only one with `packages: write`) pushes the Ubuntu tool package to GitHub Packages; a new push to the branch cancels the previous run |
 | `main`         | Push to `main`, manual run       | Same as `integration`, but a running build is never cancelled; a newer push waits                        |
 | `release`      | Tag `v<SemVer>` on `main`        | Checks the tag, builds, smoke-tests, and archives on all three systems, pushes the tool package to nuget.org (NuGet trusted publishing), then creates the GitHub release with the archives and the tool package |
+| `rerun-macos`  | One of the four workflows above failed | Re-runs the macOS job if it got no runner and nothing else failed, up to three attempts per run; skips a run that a newer run on the same branch replaced |
 
 ## Documentation
 
