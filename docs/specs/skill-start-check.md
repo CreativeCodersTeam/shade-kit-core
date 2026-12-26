@@ -52,8 +52,9 @@ file from outside it. A unit test keeps the copies equal to the block in this sp
 - **FR-1** The skill names are **Decided**:
   - Step skills: `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`,
     `shade-kit-spec`, `shade-kit-plan`, `shade-kit-implement`, `shade-kit-done`.
-  - Skills outside the workflow steps: `shade-kit-discuss`, `shade-kit-status` (not written yet).
-  - Helper skills: `shade-kit-interview`, `shade-kit-review`, `shade-kit-checklist`.
+  - Skills outside the workflow steps: `shade-kit-discuss` (not written yet), `shade-kit-status`.
+  - Helper skills: `shade-kit-interview`, `shade-kit-review`, `shade-kit-checklist`, `shade-kit-simplify` (added by
+    spec `skill-simplify`).
 
   The directory name of a skill equals `name` in its frontmatter.
 - **FR-2** A skill is called by its name: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity,

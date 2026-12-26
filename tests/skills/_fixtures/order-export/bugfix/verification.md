@@ -8,25 +8,27 @@ Feature: `FEATURE-ID`
 
 ## Review rounds
 
-- Round 1 – 2026-12-01: fixed the export of the last order; review `reviews/review-1.md`, no findings.
+- Round 1 – 2026-12-01 – main agent: T-001 regression test, T-002 fixed the export of the last order; simplify: no
+  change; review `reviews/review-1.md`, Blocking: no.
 
 ## Regression test
 
-Before the first production code change – 2026-12-01: `test_export_keeps_last_order` failed as diagnosed, the line
-`2,250` was missing.
+- Before the first production change – 2026-12-01: `python3 -m unittest discover tests` failed as diagnosed:
+  `test_export_keeps_last_order` – the line `2,250` was missing.
+- After the fix – 2026-12-01: passes.
 
 ## Commands
 
-| Check | Command | Result |
-|---|---|---|
-| Build | `python3 -m compileall -q src` | passed |
-| Test | `python3 -m unittest discover tests` | passed, 3 tests |
-| Lint | `python3 -m compileall -q src tests` | passed |
-| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | passed |
+| Check | Command | Baseline | Result |
+|---|---|---|---|
+| Build | `python3 -m compileall -q src` | 2026-12-01: passed | passed |
+| Test | `python3 -m unittest discover tests` | 2026-12-01: 1 passed | passed, 3 tests |
+| Lint | `python3 -m compileall -q src tests` | 2026-12-01: passed | passed |
+| Coverage | `python3 -m trace --count --summary --module unittest discover tests` | 2026-12-01: ran | passed |
 
 ## Coverage
 
-100 % of `src/order_export.py`. `coverageThreshold` is not set.
+100 % of `src/order_export.py` (read from: output). `coverageThreshold` is not set.
 
 ## Acceptance criteria
 

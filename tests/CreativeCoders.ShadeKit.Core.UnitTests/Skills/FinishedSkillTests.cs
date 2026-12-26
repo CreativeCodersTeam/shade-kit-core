@@ -262,6 +262,85 @@ public partial class FinishedSkillTests
     }
 
     [Fact]
+    [Trait("Requirement", "skill-simplify:FR-22")]
+    public void UsedBySection_SimplifyHelper_NamesImplement()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-simplify");
+
+        // Act
+        var usedBy = RepositorySkills.ExtractSection(content, "Used by") ?? string.Empty;
+        var frontmatter = RepositorySkills.ExtractFrontmatter(content) ?? string.Empty;
+
+        // Assert
+        usedBy.Should().Contain("`shade-kit-implement`");
+        frontmatter.Should().Contain("shade-kit-implement",
+            "the description says that only the named skill loads the helper");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-41")]
+    public void UsedBySection_InterviewSkill_NamesImplement()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-interview");
+
+        // Act
+        var usedBy = RepositorySkills.ExtractSection(content, "Used by") ?? string.Empty;
+        var frontmatter = RepositorySkills.ExtractFrontmatter(content) ?? string.Empty;
+
+        // Assert
+        usedBy.Should().Contain("`shade-kit-implement`",
+            "a spec change found during Implement is decided through the interview (spec skill-implement FR-20)");
+        frontmatter.Should().Contain("shade-kit-implement",
+            "the description says that only the named skills load the helper");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-37")]
+    public void EndSection_ImplementSkill_NamesDoneAsRecommendedThenImplement()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-implement");
+
+        // Act
+        var end = RepositorySkills.ExtractSection(content, "End") ?? string.Empty;
+        var doneLine = end.Split('\n')
+            .FirstOrDefault(line => line.Contains("`/shade-kit-done`", StringComparison.Ordinal));
+        var doneIndex = end.IndexOf("`/shade-kit-done`", StringComparison.Ordinal);
+        var implementIndex = end.IndexOf("`/shade-kit-implement`", StringComparison.Ordinal);
+
+        // Assert
+        doneLine.Should().NotBeNull("End names /shade-kit-done, the gate into Done");
+        doneLine.Should().Contain("(recommended", "/shade-kit-done follows a recorded implement-dev-plan step");
+        implementIndex.Should().BeGreaterThan(doneIndex,
+            "End names /shade-kit-implement for open tasks or rounds after the recommended /shade-kit-done");
+        end.IndexOf("`/shade-kit-plan`", StringComparison.Ordinal).Should().BeGreaterThan(doneIndex,
+            "End names /shade-kit-plan for a change of the plan");
+        end.IndexOf("`/shade-kit-review`", StringComparison.Ordinal).Should().BeGreaterThan(doneIndex,
+            "End names /shade-kit-review for a review outside the loop");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-implement:FR-23")]
+    [Trait("Requirement", "skill-implement:FR-24")]
+    public void StepsSection_ImplementSkill_LoadsSimplifyBeforeReview()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill("shade-kit-implement");
+
+        // Act
+        var steps = RepositorySkills.ExtractSection(content, "Steps") ?? string.Empty;
+        var simplifyIndex = steps.IndexOf("`shade-kit-simplify`", StringComparison.Ordinal);
+        var reviewIndex = steps.IndexOf("`shade-kit-review`", StringComparison.Ordinal);
+
+        // Assert
+        simplifyIndex.Should().BeGreaterThanOrEqualTo(0, "every round loads the helper shade-kit-simplify");
+        reviewIndex.Should().BeGreaterThan(simplifyIndex,
+            "a round is implement → simplify → review, so the review sees the simplified code");
+    }
+
+    [Fact]
     [Trait("Requirement", "skill-plan:FR-27")]
     public void EndSection_PlanSkill_NamesImplementAsRecommendedThenPlan()
     {
