@@ -34,6 +34,7 @@ public partial class SkillStartCheckTests
         "shade-kit-interview",
         "shade-kit-review",
         "shade-kit-checklist",
+        "shade-kit-simplify",
         "shade-kit-status"
     ];
 
@@ -93,14 +94,16 @@ public partial class SkillStartCheckTests
 
     [Fact]
     [Trait("Requirement", "skill-start-check:FR-5")]
-    public void IsHelperSkill_Repository_FindsExactlyTheThreeHelpers()
+    [Trait("Requirement", "skill-simplify:FR-25")]
+    public void IsHelperSkill_Repository_FindsExactlyTheFourHelpers()
     {
         // Act
         var helperNames = RepositorySkills.DiscoverSkillNames()
             .Where(name => RepositorySkills.IsHelperSkill(RepositorySkills.ReadSkill(name)));
 
         // Assert
-        helperNames.Should().BeEquivalentTo("shade-kit-interview", "shade-kit-review", "shade-kit-checklist");
+        helperNames.Should().BeEquivalentTo("shade-kit-interview", "shade-kit-review", "shade-kit-checklist",
+            "shade-kit-simplify");
     }
 
     [Theory]

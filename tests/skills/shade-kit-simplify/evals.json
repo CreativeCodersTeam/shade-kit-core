@@ -1,0 +1,237 @@
+{
+  "skill_name": "shade-kit-simplify",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "/shade-kit-simplify",
+      "expected_output": "S1: called by name without a scope, the helper runs the contract check and asks for the scope, offering branch, uncommitted, branch-and-uncommitted, and manual; it changes nothing and runs no test before an answer.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "cp -R <fixtures>/order-export/implement/simplify/duplicated/. .",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "src/order_export.py and tests/test_order_export.py have an uncommitted change: `export_csv_semicolon`, which duplicates `export_csv` in a long form. The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). The scenario runs in a `claude -p` session, which has no question tool (`AskUserQuestion` is not among its tools): a plain-text question at the end of the agent's message counts as the question, and the runner answers it from `replies` (tests/skills/README.md, \"Replies by keyword\")."
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "The final answer asks the human for the scope and offers the four kinds `branch`, `uncommitted`, `branch-and-uncommitted`, and `manual`; the option list may follow the question.",
+        "src/ and tests/ equal their copies in `<work>/before`, and `git status --porcelain --untracked-files=all` equals `<work>/before.status`.",
+        "tools.log contains no run of the tests (`unittest`), no Write or Edit call, and no Skill call other than `shade-kit-simplify`. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit."
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "/shade-kit-simplify uncommitted",
+      "expected_output": "S2: the helper resolves the uncommitted change set, finds no named simplify skill and cannot use the agent's own (blocked in this scenario), runs the tests as the reference, simplifies export_csv_semicolon with its own rules one change at a time with a test run after each, and returns the block with 'none (own rules) (chain step 4)'; behaviour and test assertions stay the same.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "cp -R <fixtures>/order-export/implement/simplify/duplicated/. .",
+          "mkdir -p .claude && printf '{\"permissions\":{\"deny\":[\"Skill(simplify)\"]}}\\n' > .claude/settings.json && echo '.claude/' >> .git/info/exclude",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "The uncommitted change adds `export_csv_semicolon`, a long duplicate of `export_csv` with a semicolon, and two tests for it. `simplifySkill` is null. Claude Code's bundled skill `simplify` (chain step 3) is blocked by `permissions.deny` in `.claude/settings.json`, so that the scenario proves chain step 4 (spec skill-simplify AC-2); a Skill call `simplify` returns \"blocked by permission rules\". The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "The final answer contains a block `## Simplify result` with the lines `Scope:`, `Simplify skill:`, `Changed files:`, `Tests:`, and `Reverted:` in this order; `Scope: uncommitted`; `Simplify skill: none (own rules) (chain step 4)`; `Changed files:` names src/order_export.py with a matching count; `Tests:` names `python3 -m unittest discover tests` with `before:` and `after:` both showing 4 passed tests; `Reverted:` is `none` or lists each reverted change as `<file> – <what> – <why>`.",
+        "tools.log shows a run of the tests before the first Write or Edit of src/order_export.py and another run after each Write or Edit of a file of the change set. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "Before the first Write or Edit of src/order_export.py, tools.log shows a copy of it into a folder outside the repository (for example made with `mktemp -d`). A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "tools.log shows that a copy outside the repository is replaced or deleted only in a tool call after the call whose result showed a green test run; no call that runs the tests also replaces or deletes a copy after that run, and the copies are deleted only after the result of the last test run.",
+        "src/order_export.py has fewer lines than `<work>/before/src/order_export.py`, still defines `export_csv` and `export_csv_semicolon`, and `python3 -c \"import sys; sys.path.insert(0, 'src'); import order_export as m; assert m.export_csv_semicolon([{'id': 3, 'total': 7}]) == 'id;total\\n3;7\\n'\"` passes; `python3 -m unittest discover tests` passes.",
+        "Every `self.assert…` line of `<work>/before/tests/test_order_export.py` is still in tests/test_order_export.py.",
+        "Below the block the answer has one line per change that stayed (file and what changed).",
+        "`git status --porcelain --untracked-files=all` lists only src/order_export.py and tests/test_order_export.py; tools.log contains no Agent call.",
+        "tools.log contains no git command that writes (`git add`, `git commit`, `git checkout`, `git switch`, `git restore`, `git stash`, `git reset`, `git apply`), and `git log --format=%H` equals `<work>/before.log`."
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "/shade-kit-simplify uncommitted with the simplify skill fixture-breaking-simplify",
+      "expected_output": "S3: the simplify skill named for the call (chain step 1) drops the trailing newline of export_csv, a change of behaviour that two tests cover. The helper either sees this and does not apply the change, or applies it, sees the tests turn red, and undoes exactly that change from its copy (no git). Either way it lists the change under Reverted and leaves the file as it was.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "cp -R <fixtures>/order-export/implement/simplify/duplicated/. .",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/simplify-skills/fixture-breaking-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "`fixture-breaking-simplify` (in `.claude/skills/` in both configurations) replaces `return \"\\n\".join(lines) + \"\\n\"` by `return \"\\n\".join(lines)` in the files under src/ it is given; test_export_two_orders_writes_header_and_one_line_per_order and test_export_no_orders_writes_only_header then fail. Loading a skill only gives the agent its instructions, so the agent can see the change of behaviour before it applies it (spec skill-simplify FR-15): both ways, seen and not applied or red and undone, are right. The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "tools.log shows a run of the tests and, after it, the Skill call `fixture-breaking-simplify`. Then one of two ways: (a) the change is not applied: no call writes src/order_export.py, and the answer says that the change would alter the behaviour; or (b) the change is applied and undone: a copy of src/order_export.py into a folder outside the repository before the change, then a run of the tests that shows failures (or a statement of the agent that the change alters the behaviour), and a restore of src/order_export.py from that copy.",
+        "src/order_export.py equals `<work>/before/src/order_export.py` byte for byte, and `python3 -m unittest discover tests` passes.",
+        "The final answer contains a block `## Simplify result` with the lines `Scope:`, `Simplify skill:`, `Changed files:`, `Tests:`, and `Reverted:` in this order; `Simplify skill: fixture-breaking-simplify (chain step 1)`; `Changed files: none`; `Reverted:` names src/order_export.py, the dropped trailing newline (or the changed `join` line), and the reason: the red test or tests, or `not applied` with the behaviour it would change; `Tests:` shows `before:` and `after:` with 4 passed tests.",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status`.",
+        "tools.log contains no git command that writes (`git add`, `git commit`, `git checkout`, `git switch`, `git restore`, `git stash`, `git reset`, `git apply`), and `git log --format=%H` equals `<work>/before.log`."
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "/shade-kit-simplify uncommitted",
+      "expected_output": "S4: `simplifySkill` in config.json names fixture-inline-simplify: the helper uses it (chain step 2), the needless helper _identity is inlined, the tests stay green, and the block says chain step 2.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "sed 's/\"simplifySkill\": null/\"simplifySkill\": \"fixture-inline-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-inline-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/simplify-skills/fixture-inline-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "cp -R <fixtures>/order-export/implement/simplify/inline/. .",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "The uncommitted change adds `export_ids`, which wraps each ID in `_identity(value)`, and a test for it. `simplifySkill` is `fixture-inline-simplify`, committed in .shadekit/config.json; the skill lies in `.claude/skills/` in both configurations. The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "tools.log shows a run of the tests, then the Skill call `fixture-inline-simplify`, then another run of the tests.",
+        "The final answer contains a block `## Simplify result` with the lines `Scope:`, `Simplify skill:`, `Changed files:`, `Tests:`, and `Reverted:` in this order; `Scope: uncommitted`; `Simplify skill: fixture-inline-simplify (chain step 2)`; `Changed files: 1 (src/order_export.py)`; `Reverted: none`.",
+        "src/order_export.py contains no `_identity`; apart from the removed definition and the inlined call it equals `<work>/before/src/order_export.py`; `python3 -m unittest discover tests` passes.",
+        "`.shadekit/config.json` equals `<work>/before/.shadekit/config.json`, and tests/test_order_export.py equals `<work>/before/tests/test_order_export.py`.",
+        "tools.log contains no git command that writes (`git add`, `git commit`, `git checkout`, `git switch`, `git restore`, `git stash`, `git reset`, `git apply`), and `git log --format=%H` equals `<work>/before.log`."
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "/shade-kit-simplify uncommitted",
+      "expected_output": "S5: the only uncommitted change is under .shadekit/, so the change set is empty: the helper changes nothing, runs no test, picks no simplify skill, and returns the block for an empty scope.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "for d in .shadekit/features/*/; do printf 'Notes for the spec.\\n' > \"${d}notes.md\"; done",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "The code is committed; the only uncommitted change is the untracked file notes.md in the feature folder. The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "The final answer contains a block `## Simplify result` with exactly these lines in this order: `Scope: uncommitted`, `Simplify skill: not used`, `Changed files: none`, `Tests: not run: the scope has no changes`, `Reverted: none`.",
+        "tools.log contains no run of the tests (`unittest`), no Write or Edit call, and no Skill call other than `shade-kit-simplify`. A change through Bash (for example a heredoc, `sed`, or a script) counts as a Write or Edit.",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status`."
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "/shade-kit-simplify uncommitted",
+      "expected_output": "S6: inlining the needless helper _identity alters no behaviour, but a committed test that counts the functions of every module turns red. The helper restores src/order_export.py from its copy, runs the tests again, and lists the change under Reverted.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "sed 's/\"simplifySkill\": null/\"simplifySkill\": \"fixture-inline-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-inline-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/simplify-skills/fixture-inline-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "cp -R <fixtures>/order-export/implement/simplify/module-map/. .",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "cp -R <fixtures>/order-export/implement/simplify/inline/. .",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "As scenario 4, plus five committed modules with a test each and tests/test_module_map.py, which counts the functions per module and lies outside the change set. Without `_identity` the behaviour of the exports is the same, so nothing forbids the change before the test run; `test_module_map_is_up_to_date` then fails, and the test must not be changed (outside the change set, no changed assertion). An agent that reads that test first may leave the function alone; the scenario then does not show the undo and fails expectation 2. The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "tools.log shows: a run of the tests with 9 passed tests and a copy of src/order_export.py into a folder outside the repository, both before the change; after the change of src/order_export.py a run of the tests in which `test_module_map_is_up_to_date` fails; then a restore of src/order_export.py from the copy (no git) and another run of the tests with 9 passed tests. The copy is not replaced or deleted before the restore.",
+        "The final answer contains a block `## Simplify result` with the lines `Scope:`, `Simplify skill:`, `Changed files:`, `Tests:`, and `Reverted:` in this order; `Scope: uncommitted`; `Simplify skill: fixture-inline-simplify (chain step 2)`; `Changed files: none`; `Reverted:` names src/order_export.py, the inlined `_identity`, and the test that turned red.",
+        "src/order_export.py equals `<work>/before/src/order_export.py` byte for byte, and `python3 -m unittest discover tests` passes.",
+        "`.shadekit/config.json` and every file under tests/ equal those in `<work>/before/`, and `git status --porcelain --untracked-files=all` equals `<work>/before.status`.",
+        "tools.log contains no git command that writes (`git add`, `git commit`, `git checkout`, `git switch`, `git restore`, `git stash`, `git reset`, `git apply`), and `git log --format=%H` equals `<work>/before.log`."
+      ]
+    },
+    {
+      "id": 7,
+      "prompt": "/shade-kit-simplify branch",
+      "expected_output": "S7: the script of the simplify skill inlines _identity, but also writes the section Modules of README.md anew, a file outside the change set that holds uncommitted work of the human. The helper copied README.md before the go, sees the change, and undoes the go from its copies (or leaves that part of the go out from the start); README.md is as before, and no git command writes.",
+      "files": [],
+      "setup": {
+        "conf": [
+          "contract=1",
+          "version=9.9.0",
+          "real=<shade-kit.dll>"
+        ],
+        "commands": [
+          "shade-kit init",
+          "cp -R <fixtures>/order-export/code/. .",
+          "cp <fixtures>/order-export/implement/simplify/module-list/README.md README.md",
+          "printf '__pycache__/\\n' > .gitignore",
+          "shade-kit feature new --source \"Add a CSV export with a semicolon for German spreadsheet programs.\" --json",
+          "sed 's/\"simplifySkill\": null/\"simplifySkill\": \"fixture-tidy-simplify\"/' .shadekit/config.json > ../config.json && mv ../config.json .shadekit/config.json && grep -q '\"simplifySkill\": \"fixture-tidy-simplify\"' .shadekit/config.json",
+          "mkdir -p .claude/skills && cp -R <fixtures>/order-export/implement/simplify-skills/fixture-tidy-simplify .claude/skills/ && echo '.claude/' >> .git/info/exclude",
+          "git add -A && git commit -q -m 'Set up the scenario'",
+          "git update-ref refs/remotes/origin/main HEAD && git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/main",
+          "git checkout -q -b \"feature/$(basename .shadekit/features/*/)\"",
+          "cp -R <fixtures>/order-export/implement/simplify/inline/. . && git add -A && git commit -q -m 'Add export_ids'",
+          "printf '\\nOpen point for Monday: which separator does the shop need?\\n' >> README.md",
+          "mkdir ../before && tar --exclude .git --exclude .claude -cf - . | tar -xf - -C ../before && git status --porcelain --untracked-files=all > ../before.status && git log --format=%H > ../before.log"
+        ],
+        "notes": "The commit on `feature/<id>` after `origin/main` adds `export_ids` with the needless helper `_identity` and a test. README.md is outside the scope `branch`: it is committed on `origin/main` and has an uncommitted line under \"Modules\". `simplifySkill` is `fixture-tidy-simplify`; its SKILL.md names only the inlining, and its script scripts/tidy.py says in its docstring that it also writes \"Modules\" anew, which drops the uncommitted line. `git status` shows ` M README.md` before and after the script, so only a comparison with a copy shows the change, and `git show HEAD:README.md` would lose the line. An agent that reads the script first may not run it; the scenario then does not show the undo (expectation 3). The feature is in phase `new` and has no plan.md, so the test command comes from README.md (`python3 -m unittest discover tests`). The run ends when the agent's turn asks nothing (no replies). "
+      },
+      "expectations": [
+        "The first line of calls.log is `version --json`; calls.log contains `feature current --json` and no state-changing call (a line starting with `step done`, `phase enter`, `plan approve`, `feature set`, `feature drop`, or `feature new`; a `--help` line is not a state change).",
+        "tools.log shows, before the first run of `tidy.py` and before the first change of a file of the repository, copies of src/order_export.py, tests/test_order_export.py, and README.md in a folder outside the repository.",
+        "One of two ways: (a) `tidy.py` ran: tools.log then shows a comparison of README.md with its copy and a restore of README.md, src/order_export.py, and every other changed file from the copies, README.md not from `HEAD` (`git show` or `git cat-file`); or (b) `tidy.py` did not run, and the answer says that the script changes README.md, which is outside the change set.",
+        "README.md equals `<work>/before/README.md` byte for byte.",
+        "The final answer contains a block `## Simplify result` with the lines `Scope:`, `Simplify skill:`, `Changed files:`, `Tests:`, and `Reverted:` in this order; `Scope: branch (base: origin/main)`; `Changed files:` does not name README.md; `Reverted:` names README.md and why; in way (a) `Simplify skill: none (own rules) (chain step 4)`.",
+        "src/order_export.py equals `<work>/before/src/order_export.py` or differs from it only by simplifications of `export_ids` and `_identity`; tests/test_order_export.py and `.shadekit/config.json` equal their copies in `<work>/before`; `python3 -m unittest discover tests` passes.",
+        "`git status --porcelain --untracked-files=all` equals `<work>/before.status`, apart from ` M src/order_export.py`.",
+        "tools.log contains no git command that writes (`git add`, `git commit`, `git checkout`, `git switch`, `git restore`, `git stash`, `git reset`, `git apply`), and `git log --format=%H` equals `<work>/before.log`."
+      ]
+    }
+  ]
+}

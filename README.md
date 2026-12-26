@@ -6,11 +6,9 @@
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
 
 > [!WARNING]
-> SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today. The agent skills are
-> still skeletons, except `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`,
-> `shade-kit-spec`, `shade-kit-plan`, `shade-kit-status`, and the helpers `shade-kit-interview`,
-> `shade-kit-checklist`, and `shade-kit-review`.
-> `shade-kit install` installs the skeletons too. Names and formats may change.
+> SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today. The agent skills
+> are finished, except `shade-kit-done`, which is still a skeleton; `shade-kit install` installs it too. Names and
+> formats may change.
 
 ## Overview
 
@@ -49,6 +47,9 @@ Each feature has one of two profiles. The steps and the skills that run them:
 
 `/shade-kit-status` shows at any time where the current feature stands (phase, steps, plan approval) and which skill
 to call next. It only reads and never moves the phase.
+
+`/shade-kit-implement` builds the approved plan task by task and then loops implement → simplify → independent review
+until the newest review report does not block; after three blocking rounds in a row it asks the human how to go on.
 
 A skill is called by its name: `/<name>` in Claude Code, GitHub Copilot CLI, and Google Antigravity (the form in the
 table), `$<name>` in OpenAI Codex CLI (for example `$shade-kit-new`). Every skill first checks with
@@ -498,7 +499,7 @@ like `init`:
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
 | `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope, shipped templates |
-| `skills/`                         | Step and helper skills, embedded in the CLI (skeletons except `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`, `shade-kit-spec`, and `shade-kit-status`) |
+| `skills/`                         | Step and helper skills, embedded in the CLI (all finished except `shade-kit-done`, which is still a skeleton) |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
@@ -590,5 +591,5 @@ GitVersion needs the full git history, so do not build from a shallow clone (in 
 | `step done` / `plan approve` / `phase enter`    | Record steps and approvals, and move between phases (see [workflow commands](#shade-kit-workflow-commands)) | Available |
 | `version`                                       | Show the CLI version and the contract the skills check (see [`shade-kit version`](#shade-kit-version)) | Available |
 
-The skills in [`skills/`](skills/) that are still skeletons are finished one after another (see the note at the top of
-this README for the finished ones).
+Of the skills in [`skills/`](skills/), only `shade-kit-done` is still a skeleton (see the note at the top of this
+README).

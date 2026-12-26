@@ -27,7 +27,8 @@ final `review.md` template with its severity rubric.
 - No CLI command, and no change of `CliContract.Current`. The only CLI change of A5 is the `config.json` field
   `reviewSkill`, already specified in `cli-init-command` FR-9.
 - The loop logic of `shade-kit-implement` (rounds, simplify, the question after three rounds, what goes into
-  `verification.md`) stays with B6. Only what it passes to the helper and reads from it is part of this contract.
+  `verification.md`) is in spec `skill-implement`. Only what it passes to the helper and reads from it is part of
+  this contract.
 - No automatic fix of findings. Neither the helper nor the subagent changes code.
 - No scenario tests for GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity; they need a manual walk-through
   (§7).
@@ -47,7 +48,8 @@ final `review.md` template with its severity rubric.
 - **Code base (FACT, verified 2026-12-12):**
   - `feature current --json` returns `ok: true` with `data.feature` `null` when there is no current feature, and
     otherwise `data.feature` with `id`, `title`, `profile`, and `phase` (`cli-feature-commands` FR-31, decision Q-14).
-  - `init` writes `"reviewSkill": null` as the last field of `config.json`; `ShadeKitConfigReader` accepts a string or
+  - `init` writes `"reviewSkill": null` as the last field of `config.json` (on that day; since 2026-12-26
+    `simplifySkill` follows it, spec `skill-simplify`); `ShadeKitConfigReader` accepts a string or
     `null`, takes a missing field as `null`, and reports a config error for any other type
     (`cli-init-command` FR-9, `ShadeKitConfigReader.ReadNullableString`).
   - The shipped `review.md` before this spec has the banner "Skeleton template" and the report layout of A5 (header
@@ -248,7 +250,7 @@ final `review.md` template with its severity rubric.
 - **FR-30** Called by the human, the helper shows the result block, the report's Summary, and one line per finding
   (ID, severity, title, status). It moves no phase and starts no other skill.
 - **FR-31** Loaded by `shade-kit-implement`, the helper returns the block and nothing else. The caller decides from
-  `Blocking` whether the loop goes on (B6).
+  `Blocking` whether the loop goes on (spec `skill-implement` FR-24).
 
 ### 4.10 Skill text
 
@@ -387,7 +389,8 @@ walk-through of A5 covers them (§7).
   fallback is proven, not the question tool of FR-4 and FR-12; and the run was graded by the main agent of the session
   that wrote the skill. Re-run S1 and S5 in a top-level session, and have someone other than the author grade them,
   before B6 relies on the question flow.
-- B6 decides how `shade-kit-implement` reads `Blocking` and what it records in `verification.md`.
+- How `shade-kit-implement` reads `Blocking` and what it records in `verification.md` is decided in spec
+  `skill-implement` (FR-24, FR-34).
 
 ## 8. Decisions
 

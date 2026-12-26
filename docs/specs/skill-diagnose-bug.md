@@ -313,7 +313,8 @@ Scenario numbers are the IDs in `tests/skills/shade-kit-diagnose-bug/evals.json`
 - A repository that ran `init` before this change keeps its own copies of `diagnosis.md` and
   `checks/definition-of-ready.md`. The skill adds missing sections (FR-20), but DOR-10 fails for an accepted suspected
   cause until the team updates its copy.
-- How `shade-kit-plan` and `shade-kit-implement` use "Regression test" is decided in work packages B5 and B6.
+- How `shade-kit-plan` and `shade-kit-implement` use "Regression test" is decided in the specs `skill-plan` and
+  `skill-implement` (FR-17, FR-18).
 
 ## 8. Decisions
 
