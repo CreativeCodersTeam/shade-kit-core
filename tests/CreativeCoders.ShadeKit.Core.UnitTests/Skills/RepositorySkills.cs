@@ -24,7 +24,7 @@ internal static partial class RepositorySkills
     [
         "shade-kit-interview", "shade-kit-checklist", "shade-kit-review", "shade-kit-new", "shade-kit-status",
         "shade-kit-research", "shade-kit-refine", "shade-kit-spec", "shade-kit-diagnose-bug", "shade-kit-plan",
-        "shade-kit-simplify", "shade-kit-implement"
+        "shade-kit-simplify", "shade-kit-implement", "shade-kit-done"
     ];
 
     /// <summary>

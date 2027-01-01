@@ -6,7 +6,7 @@ namespace CreativeCoders.ShadeKit.Core.Skills;
 public interface ISkillSource
 {
     /// <summary>
-    /// Gets all shipped skills, including those that are still skeletons.
+    /// Gets all shipped skills.
     /// </summary>
     /// <returns>
     /// The shipped skills in ordinal order of their names, each with its files in ordinal order of their relative

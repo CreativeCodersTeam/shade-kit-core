@@ -9,7 +9,8 @@ tests, report number, and report format are the helper's rules.
 ## One round
 
 1. **Implement.** The open `Critical` findings of the newest report first, also when a review outside the loop wrote
-   it; then the open tasks (`SKILL.md`, steps 5 to 10), the findings the human chose, regressions of the verification,
+   it; then the work the call names (`references/tasks.md`, "Work from the call"), the open tasks (`SKILL.md`, steps 5
+   to 10), the findings the human chose, regressions of the verification,
    or more tests. A call without open tasks can have nothing to fix: then what changed since the last round, for example
    by hand, is the implement part, and the entry says so.
 
@@ -53,11 +54,11 @@ tests, report number, and report format are the helper's rules.
 - `Blocking: yes (<IDs>)`: an open `Critical` finding, or a report the helper could not read. The loop goes on: the
   next round fixes the open `Critical` findings. A report that could not be read has nothing to fix: show its
   `Template deviations` line, and the next round runs simplify and review again.
-- **A finding that a fix cannot clear.** Fixing is the normal way, so do not offer a mark for a finding you can fix.
-  Only when you see that no code change can clear an open `Critical` finding, or hold the finding to be wrong, say why
-  and ask right away, before the next round: mark it `not an issue` with a reason, go on, or stop without a step record.
-  On "go on" the next round runs as usual, and you do not ask about this finding again before the question of the next
-  section.
+- **A finding that a fix cannot clear.** Fixing is the normal way, so do not offer a mark for a finding you can fix. A
+  mark that the call brings is no offer of yours: follow it (`references/tasks.md`, "Work from the call"). Only when
+  you see that no code change can clear an open `Critical` finding, or hold the finding to be wrong, say why and ask
+  right away, before the next round: mark it `not an issue` with a reason, go on, or stop without a step record. On "go
+  on" the next round runs as usual, and you do not ask about this finding again before the question of the next section.
 - **`not an issue`.** Only the human marks a finding `not an issue`, always with a reason. Show the finding (ID, title,
   location); without a reason, ask for one and write nothing. Write `- Status: not an issue: <reason>` into the report
   that holds the finding only after the human said so (P3), as `shade-kit-review` step 8 says. Change nothing else in

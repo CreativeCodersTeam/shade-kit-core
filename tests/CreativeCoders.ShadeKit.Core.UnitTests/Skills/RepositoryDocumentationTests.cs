@@ -75,7 +75,7 @@ public partial class RepositoryDocumentationTests
 
         // Assert
         overview.Should().Contain($"`{skillName}`",
-            "the overview of CLAUDE.md names every finished skill as an exception to the skeletons");
+            "the overview of CLAUDE.md names every finished skill");
     }
 
     [Fact]

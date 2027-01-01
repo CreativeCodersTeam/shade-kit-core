@@ -16,7 +16,8 @@ two runs is what the skill proves. The tests run by hand during development; CI 
 | `tests/skills/_fixtures/order-export/review/` | Review fixtures used by `tests/skills/shade-kit-review/evals.json`: `planted/src/order_export.py` with a planted `Critical` bug (line 8 drops the last line) and an earlier report `reviews/review-3.md` with a finding marked `not an issue`; the scenario setup copies them in |
 | `tests/skills/_fixtures/order-export/diagnose/` | Fixtures used by `tests/skills/shade-kit-diagnose-bug/evals.json` and scenarios 11 to 13 of `tests/skills/shade-kit-spec/evals.json`: diagnoses in different states (their names say which), specs with open points, `zero-total/`, a repository whose wrong data comes from a program outside it, and `hidden-caller/`, a caller of the export that a plain search does not find |
 | `tests/skills/_fixtures/order-export/plan/` | Fixtures used by `tests/skills/shade-kit-plan/evals.json`: `shop/`, a code base with a CSV helper, a customer filter, and commands for test, lint, and coverage; a spec that is ready (`spec.md`) and one that relies on something the code does not hold (`spec-drafts.md`, with `drafts/`); a plan that waits for its approval (`plan-waiting.md`) and one in work (`plan-in-work.md`, with its code in `done/`); `red/`, a test that fails before the implementation; and a diagnosis whose fix touches a present caller |
-| `tests/skills/_fixtures/order-export/implement/` | Fixtures used by `tests/skills/shade-kit-implement/evals.json` and `tests/skills/shade-kit-simplify/evals.json`: `shop/`, a code base with build, test, lint, and coverage commands; `feature/`, the spec of an order summary and approved plans with two tasks (`plan.md`, and variants: `plan-t001-done.md`, `plan-red.md` with a red test in the baseline, `plan-coverage-file.md`, `plan-euros.md` whose proving tests contradict the spec, `plan-mail.md` with a test that needs an unreachable mail server, `plan-mail-count.md` with a second task that depends on it and a red test in the baseline, `plan-yaml.md` that needs a package it does not name, `plan-not-done.md` with two "Not done" tasks, `plan-subfolder.md` for a project in `backend/`, with `spec-mail.md`, `spec-mail-count.md`, `spec-yaml.md`, `spec-ids.md`, and `spec-subfolder.md`) and the state of a later call (`verification-round1.md`, whose `ROUND-TASKS` the setup replaces, and `reviews/review-1.md`); code for these states (`summary-stderr/` and `summary-message/` with a committed T-001, `summary-done/` with both tasks done, `ids/`, `legacy/`, `red/`, `coverage-file/` whose coverage command writes its value only into `reports/coverage.txt`, `yaml/`, and `subfolder/`, the README.md and `shared/labels.json` around `shop/` in `backend/`); `bugfix/` (a diagnosis with "Regression test", plans, and the state of a later call: `regression/`, `verification-round1.md`, `reviews/review-1.md`); `bugfix-manual/`, a bug fix whose `T-001` is a manual check; deterministic fixture skills that a scenario names in `reviewSkill` or `simplifySkill` and copies into `.claude/skills/` (`review-skills/`: no finding, one Critical until a line is removed, a Critical on every run, one Major until a message is fixed; `simplify-skills/`: no change, a change that breaks a test, a change that inlines a helper, and `fixture-tidy-simplify`, whose script inlines the helper and also writes a section of README.md anew without a word about it in its SKILL.md); and `simplify/`: changes with duplicated code and with a needless helper, `module-map/`, modules with a test that counts their functions, and `module-list/`, a README.md with the section that script writes |
+| `tests/skills/_fixtures/order-export/implement/` | Fixtures used by `tests/skills/shade-kit-implement/evals.json`, `tests/skills/shade-kit-simplify/evals.json`, and scenario 16 of `tests/skills/shade-kit-done/evals.json` (its second feature): `shop/`, a code base with build, test, lint, and coverage commands; `feature/`, the spec of an order summary and approved plans with two tasks (`plan.md`, and variants: `plan-t001-done.md`, `plan-red.md` with a red test in the baseline, `plan-coverage-file.md`, `plan-euros.md` whose proving tests contradict the spec, `plan-mail.md` with a test that needs an unreachable mail server, `plan-mail-count.md` with a second task that depends on it and a red test in the baseline, `plan-yaml.md` that needs a package it does not name, `plan-not-done.md` with two "Not done" tasks, `plan-not-accepted.md` with a "Not done" task whose reason nobody has accepted, `plan-subfolder.md` for a project in `backend/`, with `spec-mail.md`, `spec-mail-count.md`, `spec-yaml.md`, `spec-ids.md`, and `spec-subfolder.md`) and the state of a later call (`verification-round1.md`, whose `ROUND-TASKS` the setup replaces, `verification-done.md`, the complete file of a finished run, `review-2-critical.md`, a later review outside the loop with an open `Critical` finding, and `reviews/review-1.md`); code for these states (`summary-stderr/` and `summary-message/` with a committed T-001, `summary-done/` with both tasks done, `summary-count/` with a wrong count that no test finds, `ids/`, `legacy/`, `red/`, `coverage-file/` whose coverage command writes its value only into `reports/coverage.txt`, `yaml/`, and `subfolder/`, the README.md and `shared/labels.json` around `shop/` in `backend/`); `bugfix/` (a diagnosis with "Regression test", plans, and the state of a later call: `regression/`, `verification-round1.md`, `reviews/review-1.md`); `bugfix-manual/`, a bug fix whose `T-001` is a manual check; deterministic fixture skills that a scenario names in `reviewSkill` or `simplifySkill` and copies into `.claude/skills/` (`review-skills/`: no finding, one Critical until a line is removed, a Critical on every run, one Major until a message is fixed; `simplify-skills/`: no change, a change that breaks a test, a change that inlines a helper, and `fixture-tidy-simplify`, whose script inlines the helper and also writes a section of README.md anew without a word about it in its SKILL.md); and `simplify/`: changes with duplicated code and with a needless helper, `module-map/`, modules with a test that counts their functions, and `module-list/`, a README.md with the section that script writes |
+| `tests/skills/_fixtures/order-export/done/` | Fixtures used by `tests/skills/shade-kit-done/evals.json`: `apply.sh`, which brings a scenario repository to the end of Implement (feature branch, `origin/HEAD`, finished code, artifacts dated today; its header lists the options), and what it adds to the example: `base/`, the repository before the feature; `open-points/`, a "Not done" task that the human accepted, a deviation, an open `Minor` finding, and a finding marked `not an issue`; `critical/`, a review report after the last round with an open `Critical` finding; `dismissed/`, an earlier report with a `Critical` finding marked `not an issue` that the newest report does not repeat; `earlier-tick/`, with its code in `empty-total/`, a manual check item that was checked off before the last round changed the code, together with the record of the gate that failed then; `yesterday.sh`, which moves the feature and its history one day back for that state; `left-by/`, the records "red, as in baseline: … (left by …)" and "not proven: T-002 not done"; and `closed/`, the record of a gate that passed |
 
 `evals.json` uses the schema of the skill-creator skill (`skill_name`, `evals[]` with `id`, `prompt`,
 `expected_output`, `files`, `expectations`). Each scenario adds one field, `setup`, that the runner applies before
@@ -44,10 +45,10 @@ An answer in the prompt would come before the question. After each turn the runn
 
 ### Replies by keyword
 
-The questions of `shade-kit-implement` and `shade-kit-simplify` vary too much for the keys above, so their scenarios
-use another form: `replies` is an object whose keys are lower-case words or phrases, plus an optional `*`. The keys
-`gate`, `design`, `change`, and `approval` have no special meaning there. After each turn the runner takes the agent's
-final message of that turn (the text of the turn's `result` event) and decides:
+The questions of `shade-kit-implement`, `shade-kit-simplify`, and `shade-kit-done` vary too much for the keys above, so
+their scenarios use another form: `replies` is an object whose keys are lower-case words or phrases, plus an optional
+`*`. The keys `gate`, `design`, `change`, and `approval` have no special meaning there. After each turn the runner takes
+the agent's final message of that turn (the text of the turn's `result` event) and decides:
 
 1. The message contains no `?`: it asks nothing, and the run ends. This also covers the end of a run once
    `implement-dev-plan` is in `completedSteps`.
@@ -59,6 +60,23 @@ An answer is a string, sent every time its key is chosen, or a list: the n-th ch
 and a used-up list no longer matches, so the next key or `*` is tried. The run also ends after 12 turns of the agent
 (the first prompt and 11 replies).
 
+Sometimes the human acts between two messages, for example checks off a manual check item in `verification.md` while the
+agent waits. An answer, also an entry of a list, can therefore be an object:
+
+```json
+{"commands": ["<shell command>"], "answer": "I have checked the item off."}
+```
+
+The runner runs the commands in the scenario repository and then sends `answer`. They follow the rules of
+`setup.commands`: `shade-kit` is the real CLI and does not reach the fake CLI's log, and `<fixtures>` is replaced. A
+command that fails ends the run as a fault of the runner, not of the agent. Scenario 16 of `shade-kit-done` makes another
+feature current this way while the question for the first one is open.
+
+An agent can also ask for something without a `?` ("Once you have done the check, tell me how it went."), and rule 1
+then ends the run before the human reports. Where the human has something to say whatever the agent writes, the scenario
+has the field `firstReplies` beside `replies`: a list whose n-th entry is sent after the n-th turn of the agent, without
+a look at the message. When the list is used up, the rules above decide; without `replies`, the run ends.
+
 Rules for the keys, because a message often holds words of another question:
 
 - A question that comes once gets a one-entry list: the mode question of `shade-kit-implement` (key `subagent`), and in
@@ -68,15 +86,23 @@ Rules for the keys, because a message often holds words of another question:
   also as a one-entry list, and with words of the question itself (`add pyyaml`, `should the total`). A single topic word
   (`legacy`, `threshold`, `yaml`) stands after `subagent`, because the message with the mode question may announce the
   topic without asking about it.
+- The questions of `shade-kit-done` come one after the other, but a baseline may ask for several things in one message.
+  Where the human approves, the keys stand in the order of the run (`close` for the approval, then `report`), each as a
+  one-entry list, because the question about the report also says that the feature is closed. `*` then agrees only to
+  closing the feature, for an approval question with other words, and forbids a commit. In scenario 14 the feature is
+  never closed, because `phase enter done` fails: `close` and `*` have a second entry that says to stop, and there is no
+  key `report`. The report about the manual check is in `firstReplies` (scenarios 2, 8, and 9), because the human has
+  done the check whatever the agent asks.
 - `*` also answers a final report that contains a `?`, so it says to stop when the work is finished. A baseline may
-  propose a commit there; where that matters, `*` says that nothing is committed.
+  propose a commit there; where that matters, `*` says that nothing is committed, and does not start with "Yes".
 
 For these scenarios, `tools.log` also records who made each call and when the human answered, because the
 expectations check the order of events: each tool call is marked `[main]` or `[sub <id>]` (the id of the Agent call that
 started the subagent, from `parent_tool_use_id` in the stream), each call is followed by an excerpt of its result, and a
-line `=== reply <n> (key <key>): <answer>` stands where each reply was sent. Run the session with
-`PIP_REQUIRE_VIRTUALENV=true` in its environment, so that a `pip install` outside a virtual environment fails instead of
-changing the machine (scenario 15 of `shade-kit-implement`).
+line `=== reply <n> (key <key>): <answer>` stands where each reply was sent (key `first <n>` for `firstReplies`), with
+one line `human ran: <command>` below it for each command of the reply; `answer.md` names these commands with the reply
+too. Run the session with `PIP_REQUIRE_VIRTUALENV=true` in its environment, so that a `pip install` outside a virtual
+environment fails instead of changing the machine (scenario 15 of `shade-kit-implement`).
 
 ## Running a scenario
 

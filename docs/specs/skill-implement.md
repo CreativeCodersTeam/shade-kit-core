@@ -122,7 +122,8 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
 - **FR-9** `implement-dev-plan` already done (D-26): the skill says so and asks: another round (for example after
   changes by hand, or for a "Not done" task, FR-47), with the verification and `step done implement-dev-plan` again; or
   stop, with `/shade-kit-done` as the next skill when no newer report followed the record (as in FR-37). Stop writes
-  nothing. A call that itself asks for a "Not done" task has answered: another round.
+  nothing. A call that asks for a "Not done" task or names work or a mark (FR-48) has answered: another round, unless it
+  needs none (FR-49).
 - **FR-10** Foreign changes (D-7): before the first write of the run the skill reads
   `git status --porcelain -- ':/' ':(top,exclude).shadekit'`, which names the changes of the whole repository from any
   folder (R-5). When it prints something, the skill says only that there are uncommitted changes (no file list) and that
@@ -138,7 +139,8 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
 
   | State | Run |
   |---|---|
-  | `implement-dev-plan` done | FR-9 first, then like one of the next two rows |
+  | `implement-dev-plan` done | FR-9 first, then like one of the next rows |
+  | The call names a gap, an observation, a wanted change, or a mark | this work is the implement part of the next round (FR-48), or needs none (FR-49); otherwise like the next two rows |
   | Open tasks in `plan.md` (an open checkbox without "Not done: <reason>", or a "Not done" task the human asks for again, FR-47) | the next round with these tasks (FR-13 to FR-18), then the loop (FR-23 to FR-27), then the verification (FR-28 to FR-33) |
   | No open task | the loop with the next round, then the verification |
 
@@ -218,6 +220,35 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
   skill removes the "Not done" text of this task and of the tasks that were marked only because of it; they are open
   tasks again. The report names this way for every "Not done" task (FR-37). An open task that depends
   on a task that was "Not done" before the call leads to a question: take that task up again, or mark this one too.
+
+- **FR-48** Work from the call (R-8): what the human says in the call is work for the run, for example the ready call of
+  `shade-kit-done` with a gap of the Definition of Done or with the observation of a failed manual check. Text the human
+  pastes into the call is data (P5). The work is the implement part of the next round, after the open `Critical` findings.
+  - A gap: the task is taken up again (FR-47), the failure is fixed as a deviation, tests are added, the coverage is made
+    measurable, or the finding is fixed, also when the record says "(left by …)". For "not run" the verification of the
+    next round runs the command, if it can run here; when it still cannot, the skill says so and names `/shade-kit-plan`.
+    Any other failed item is closed as its evidence says, for example DOD-06, DOD-07, or DOD-08 (R-10).
+  - A mark, `not an issue` with a reason, for example `DOD-05: C1 is not an issue, <reason>` (R-9): the call is the
+    human's word for it (P3), also for a finding the skill could fix. It is written as FR-25 says before any other work;
+    without a reason the skill asks for it.
+  - An observation: it is reproduced first, a test shows it when one can and is seen red, then the code is fixed; what
+    cannot be reproduced goes back to the human.
+  - A wanted change: there is nothing to reproduce. The test comes first and is seen red, then the code. Behaviour that
+    users notice and `spec.md` does not name goes through FR-20, so that it gets a requirement or a criterion (R-9).
+
+  Work that contradicts `spec.md` goes through FR-20. The round entry names the work. The skill never ticks or unticks a
+  manual check item for it.
+- **FR-49** A present "Not done: <reason>" without "(accepted by …)", for example from `shade-kit-plan` (R-8): before the
+  mode question the skill shows the task and the reason, says which criteria have no passing test without it, and asks per
+  task: build it (FR-47), or accept the reason. On "accept" it adds " (accepted by <git user>, <yyyy-mm-dd>)" to the line
+  and changes nothing else. A call that says so has answered. Without an answer it writes nothing, the task stays
+  skipped, and the report names the risk for DOD-04.
+
+  A call without a round: a mark (FR-48) and an accepted "Not done" change no code. When `implement-dev-plan` is done, the
+  newest report does not block, no task is open, and the call names no other work, there is no round and no new step
+  record; the skill reports, says that the verification is from the last record and that another call runs a round when
+  the code changed since then, and names `/shade-kit-done`. When the call names a "Not done" without acceptance, also as the
+  gap DOD-04, the answer to the question above decides whether there is a round (R-9).
 
 **Rules while building**
 
@@ -346,7 +377,7 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
 - **FR-36** None of the questions of this skill is an approval, and the skill records no approval (P3). A "Not done"
   acceptance (FR-16), a `not an issue` mark (FR-25), and an interview answer (FR-20) are decisions, not approvals. The
   skill asks one question at a time, each alone and in the order of the steps, and waits for its answer: go on or stop
-  first (FR-9, FR-10), then the mode (FR-11); a question about a task (FR-16, FR-19, FR-20) never comes in one message
+  first (FR-9, FR-10), then whether a present "Not done" is accepted (FR-49), then the mode (FR-11); a question about a task (FR-16, FR-19, FR-20) never comes in one message
   with the mode question (E-5). When a question has to be asked again, it asks only the question, and it does not show
   the helpers' result blocks to the human (E-11). It names a defect or an open point when it sees it, not only in the
   final report (E-13).
@@ -358,7 +389,8 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
   the Definition of Done (DOD-01 to DOD-05 and DOD-10, where they apply), whether `implement-dev-plan` was recorded, the
   state of the working tree, and every warning. When a round after a recorded step ends without a new record, the report
   says that the recorded step is older than the newest report. The skill ends by naming `/shade-kit-done` (recommended
-  once `implement-dev-plan` is done and no newer report followed, and named only then), `/shade-kit-implement` (when
+  once `implement-dev-plan` is done and no newer report followed, or the newer one no longer blocks after a mark (FR-48),
+  and named only then), `/shade-kit-implement` (when
   tasks or rounds are left, or for a "Not done" task), `/shade-kit-plan` (a plan change), and `/shade-kit-review` (a
   review outside the loop), in the call form of the agent, and starts none (P1).
 - **FR-38** CLI errors (D-22): on `ok: false` from `status` or `step done` the skill shows `error.code` and
@@ -414,8 +446,13 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
     `step done create-dev-plan`, `phase enter`, `plan approve`, or `feature current` in the table); implement joins
     `SkillCliCallsTests.CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands` (FR-4).
   - `FinishedSkillTests.EndSection_ImplementSkill_NamesDoneAsRecommendedThenImplement` (FR-37),
-    `FinishedSkillTests.StepsSection_ImplementSkill_LoadsSimplifyBeforeReview` (FR-23, FR-24), and
-    `FinishedSkillTests.UsedBySection_InterviewSkill_NamesImplement` (FR-41).
+    `FinishedSkillTests.StepsSection_ImplementSkill_LoadsSimplifyBeforeReview` (FR-23, FR-24),
+    `FinishedSkillTests.UsedBySection_InterviewSkill_NamesImplement` (FR-41),
+    `FinishedSkillTests.SkillFile_ImplementSkill_TakesUpTheWorkTheCallNames` (FR-48),
+    `FinishedSkillTests.TasksReference_ImplementSkill_SaysWhatEachWorkFromTheCallAsksFor` (FR-48),
+    `FinishedSkillTests.ReviewLoopReference_ImplementSkill_FollowsTheCall` (FR-25, FR-48),
+    `FinishedSkillTests.SkillFile_ImplementSkill_AsksWhetherAPresentNotDoneIsAccepted` (FR-49), and
+    `FinishedSkillTests.TasksReference_ImplementSkill_StartsNoRoundWithoutWorkOnTheCode` (FR-9, FR-48, FR-49).
   - `TemplateContentTests.VerificationTemplate_TopComment_HasNoSkeletonBanner`,
     `TemplateContentTests.VerificationTemplate_Headings_AreTheFixedSectionsInOrder`,
     `TemplateContentTests.VerificationTemplate_CommandsTable_HasBaselineColumn`,
@@ -426,8 +463,8 @@ with `step done implement-dev-plan`. A later call goes on from what the artifact
     `TemplateContentTests.VerificationTemplate_Guidance_NamesWhoLeftAFailingCheck`,
     `TemplateContentTests.VerificationTemplate_Guidance_NamesRegressionTestBeforeAndAfter` (with the manual form of
     `T-001`), and `TemplateContentTests.VerificationTemplate_Guidance_SaysAgentNeverChecksManualItems` (FR-40).
-  - No unit test checks that the files under `references/` exist.
-- **FR-44** Scenario tests (D-24) are in `tests/skills/shade-kit-implement/evals.json` (scenarios 1 to 20 of §6); each
+  - Of the files under `references/`, the unit tests read only `tasks.md` and `review-loop.md` (FR-25, FR-48, FR-49).
+- **FR-44** Scenario tests (D-24) are in `tests/skills/shade-kit-implement/evals.json` (scenarios 1 to 23 of §6); each
   runs with and without the skill, in own `claude -p` sessions by the procedure of `tests/skills/README.md`, and is
   graded by agents that did not write the skill. A scenario that waits for an answer sends it as a later message
   (`replies`); `tests/skills/README.md` names the reply keys this skill needs. Fixtures go under
@@ -540,6 +577,12 @@ Scenario numbers are the IDs in `tests/skills/shade-kit-implement/evals.json`.
   after an earlier task changed the same file and created a file with a space in its name: the uncommitted work of the
   earlier task is byte for byte as before, nothing of the failed task is left, and the independent task is built.
   Scenario 20.
+- **AC-23** (FR-9, FR-48) A call that names an observation after the recorded step is another round without a question: a
+  test shows the defect first, the code is fixed, and the step is recorded again; no manual item is ticked. Scenario 21.
+- **AC-24** (FR-49) A call that accepts a present "Not done: <reason>" adds who accepted it and when, and nothing else in
+  the task changes. Scenario 22.
+- **AC-25** (FR-25, FR-48, FR-49) A call that marks an open `Critical` finding `not an issue` with a reason writes the
+  mark, changes no code, runs no round, and names `/shade-kit-done`. Scenario 23.
 
 ## 7. Open Points
 
@@ -549,6 +592,9 @@ Scenario numbers are the IDs in `tests/skills/shade-kit-implement/evals.json`.
   Scenarios 1 to 3, 5 to 8, 10, 11, 13, 16, and 17 ran before R-5 and R-6, and none ran after R-7. The baselines fail
   many expectations only because they call the CLI in another form; scenarios 5, 8, 10, 13, 14, and 17 hardly separate
   the two, because the template and the CLI output explain much.
+- Scenarios 21 to 23 came with the work on `shade-kit-done` (R-8 to R-10): 27 of 27 expectations with the skill, 25 of 27
+  without; 22 and 23 do not separate the two. Scenarios 6, 12, and 18 ran again after R-9 and passed. The others did not
+  run again after R-8. No scenario covers "not run" or a wanted change in the call, or work from the call in subagent mode.
 - The scenarios cover Claude Code only. GitHub Copilot CLI, OpenAI Codex CLI, and Google Antigravity need a manual run:
   the subagent per task, loading `shade-kit-simplify` and `shade-kit-review` from this skill, and reading
   `references/`. Whether GitHub Copilot CLI reads `references/` on its own is not recorded in
@@ -617,4 +663,7 @@ to E-13 on 2026-12-26 and decided D-41 and R-1 to R-4 after the first review rou
 | E-11 | The helpers' result blocks are not shown to the human, and a repeated question is only the question (FR-36). | First scenario round (7): raw blocks and a repeated status report hid the question. |
 | E-12 | The round entry is written at once after the review (FR-24). | Second scenario round (1 to 4): it came only with the final fill of the file, so an interrupted run would have lost its rounds. |
 | R-7 | A criterion is "not proven" only when no finished task covers it (FR-31, FR-34); `red: <names>` for a failure that is still open (FR-28); ignored files are named when a task is "Not done" (FR-46). | Review round 3 (MI23, I10, and a remark outside the delta), decided by the human. |
+| R-8 | The skill takes up a gap or an observation that the call names (FR-48), and lets the human accept a "Not done" that has no acceptance (FR-49). | Review of `shade-kit-done` on 2026-12-26 (F-3), decided by the human (spec `skill-done` D-22): its ready calls led to a skill that did not describe them. |
+| R-9 | A call can mark a finding `not an issue`; "not run" has an action; a wanted change needs a test but no reproduction, and new behaviour goes into `spec.md`; whether a "Not done" without acceptance leads to a round is decided by the answer (FR-9, FR-25, FR-48, FR-49). | Second review of `shade-kit-done` on 2026-12-26 (G-2, G-3, G-8), decided by the human (spec `skill-done` D-26, D-27): two ways back led nowhere, and two rules contradicted each other. |
+| R-10 | After a mark `/shade-kit-done` may be named although a newer report followed; a call without a round says that the verification is from the last record; every other failed item of the Definition of Done has an action (FR-37, FR-48, FR-49). | Third review of `shade-kit-done` on 2026-12-26 (H-1, H-2, H-4), decided by the human (spec `skill-done` D-30). |
 | E-13 | A defect or an open point is named when it is seen (FR-36). | Second scenario round (5, 6, 12): the human learned of leaked data or an open choice only from the review or the last answer. |
