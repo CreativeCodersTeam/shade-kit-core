@@ -17,7 +17,7 @@
 
     <!-- The shipped template sources, copied as test content so tests can compare the embedded bytes with them. -->
     <ItemGroup>
-        <None Include="..\..\src\CreativeCoders.ShadeKit.Core\Templates\Resources\**\*.md"
+        <None Include="..\..\templates\**\*.md"
               Link="ShippedTemplateSources\%(RecursiveDir)%(Filename)%(Extension)"
               CopyToOutputDirectory="PreserveNewest" />
     </ItemGroup>

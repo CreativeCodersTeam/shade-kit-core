@@ -510,8 +510,9 @@ like `init`:
 | Path                              | Contents                                                          |
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
-| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope, shipped templates |
+| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope |
 | `skills/`                         | Step and helper skills, embedded in the CLI |
+| `templates/`                      | Shipped artifact and checklist templates, embedded in the CLI |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
@@ -529,7 +530,8 @@ dotnet test
 - The build treats warnings as errors, including the .NET analyzers and SonarAnalyzer.
 - Package versions are managed centrally in `Directory.Packages.props`.
 - The build embeds the files of `skills/` in the CLI (hidden files excepted), so a changed skill needs a new build
-  before `shade-kit install` or `update` writes it.
+  before `shade-kit install` or `update` writes it. The same applies to the Markdown files of `templates/`, which
+  `shade-kit init` copies.
 - The tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that runs the
   scenario without the skill, and tests that run it with the skill. They run by hand, not in CI; see
   `tests/skills/README.md`. The unit tests check that every skill carries the same start-check block as

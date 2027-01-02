@@ -79,7 +79,7 @@ it.
   (`.shadekit/features/<id>/checks/<name>`) and whether this run created it. After a stop by FR-2, FR-6, or FR-7 the
   output is the reason of the stop instead.
 - **FR-9** The comment at the top of `checks/definition-of-ready.md` and `checks/definition-of-done.md` in
-  `src/CreativeCoders.ShadeKit.Core/Templates/Resources/` says: "The agent copies this template into the feature folder
+  `templates/` says: "The agent copies this template into the feature folder
   as checks/<name> when the gate is first checked, and replaces the feature-id placeholder with the feature ID. An
   existing copy is never overwritten." The comment names no skill (decision D-8) and does not write the placeholder
   itself, so that the replacement of FR-5 leaves the comment readable.

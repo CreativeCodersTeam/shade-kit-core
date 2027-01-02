@@ -12,7 +12,7 @@
 
     <!-- The shipped templates. The fixed prefix is read by EmbeddedTemplateSource; keep both in sync. -->
     <ItemGroup>
-        <EmbeddedResource Include="Templates/Resources/**/*.md"
+        <EmbeddedResource Include="../../templates/**/*.md"
                           LogicalName="ShadeKit.Templates/%(RecursiveDir)%(Filename)%(Extension)" />
     </ItemGroup>
 

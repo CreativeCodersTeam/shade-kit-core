@@ -49,8 +49,8 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 
 ## 2. Cross-cutting notes
 
-- **Templates are code.** They are embedded resources under `src/CreativeCoders.ShadeKit.Core/Templates/Resources/`
-  that `init` copies to `.shadekit/templates/`. Changing a shipped template is a change in the Core project
+- **Templates are code.** They are embedded resources under `templates/` (repository root)
+  that `init` copies to `.shadekit/templates/`. Changing a shipped template changes the CLI
   (build, tests, LF via `.gitattributes`), not only a docs change. A package that needs a template change makes it in
   the same PR.
 - **Spec first.** Each skill package below starts with a spec in `docs/specs/<name>.md` (for example

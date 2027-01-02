@@ -182,7 +182,7 @@ The checklist skill copies the template from `.shadekit/templates/checks/` (`def
 
 Who makes the copy, and how: the checklist skill, not the CLI. It resolves the feature itself (`feature current --json`; the details, also without a current feature, are in the spec), copies the template with the shell, and replaces `{{feature-id}}` with the feature ID. An existing copy is never overwritten; a missing template stops the skill with a pointer to `shade-kit init`; once the gate has passed no copy is made. The CLI has no command for the copy. **Decided** (spec `checklist-copy`, the passed gate: spec `skill-checklist`).
 
-The items are in the shipped templates `checks/definition-of-ready.md` and `checks/definition-of-done.md` (`src/CreativeCoders.ShadeKit.Core/Templates/Resources/`) and nowhere else, so that they cannot drift apart. Their IDs (`DOR-nn`, `DOD-nn`) are stable. **Decided** (spec `skill-checklist`).
+The items are in the shipped templates `checks/definition-of-ready.md` and `checks/definition-of-done.md` (`templates/`) and nowhere else, so that they cannot drift apart. Their IDs (`DOR-nn`, `DOD-nn`) are stable. **Decided** (spec `skill-checklist`).
 
 ## 6. Data and artifacts
 

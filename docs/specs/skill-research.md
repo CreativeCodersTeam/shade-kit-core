@@ -31,7 +31,7 @@ as an assumption. It writes `research.md` from the repository template and recor
 
 - **Concept** (`docs/shade-kit-initial-concept.md`): §4.2 Spec – `feature`, step 1; §4.3 (New → Spec without
   approval); §4.4 (`phase enter spec` only in phase `new`; `step done research` needs `research.md`); P2, P5, P6.
-- **Template** `src/CreativeCoders.ShadeKit.Core/Templates/Resources/research.md` (copied by `init` to
+- **Template** `templates/research.md` (copied by `init` to
   `.shadekit/templates/research.md`): one section per step and focus, headed `<step> / <focus>`; the date of the run;
   findings with ID and source; a rerun of a section replaces it in place; a dismissed finding is carried with its
   note; a skipped focus may get a `<step> / <focus> skipped` section. The rerun behaviour that work package B2 lists
