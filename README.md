@@ -2,8 +2,13 @@
 
 **Smart Harness for AI Driven Engineering** — a gated, traceable workflow that guides AI coding agents through a feature or a bug fix.
 
+[![Build](https://img.shields.io/github/actions/workflow/status/CreativeCodersTeam/shade-kit-core/main.yml?branch=main&label=build)](https://github.com/CreativeCodersTeam/shade-kit-core/actions/workflows/main.yml)
+[![Release build](https://img.shields.io/github/actions/workflow/status/CreativeCodersTeam/shade-kit-core/release.yml?label=release%20build)](https://github.com/CreativeCodersTeam/shade-kit-core/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/CreativeCodersTeam/shade-kit-core)](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
+[![NuGet version](https://img.shields.io/nuget/v/CreativeCoders.ShadeKitCore.Cli)](https://www.nuget.org/packages/CreativeCoders.ShadeKitCore.Cli)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
 
 > [!WARNING]
 > SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today, and all agent
