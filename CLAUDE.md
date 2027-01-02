@@ -74,7 +74,7 @@ commits, pushes, or creates branches, except the feature branch of `shade-kit-ne
   `ShadeKitStructureWriter` then creates the missing `.shadekit/` files and never overwrites existing ones. Last,
   `AgentFilesWriter` writes the managed section (`AgentFiles/ManagedSection*`) into AGENTS.md and CLAUDE.md and keeps
   their existing line endings. There is no rollback: a later run fills in what is missing.
-- Shipped templates are embedded resources from `Core/Templates/Resources/**/*.md` with the logical-name prefix
+- Shipped templates are embedded resources from `templates/**/*.md` (repository root) with the logical-name prefix
   `ShadeKit.Templates/`. That prefix is in the Core csproj and in `EmbeddedTemplateSource`, so keep the two in sync.
   `.gitattributes` forces the templates to LF.
 - Skill installation (`Core/Skills/`, spec cli-skill-install): the services for `install`, `update`, and `uninstall`
@@ -152,7 +152,7 @@ commits, pushes, or creates branches, except the feature branch of `shade-kit-ne
     every skill.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and
     `implement-dev-plan` (concept §4).
-  - Template paths in skills must match `Core/Templates/Resources/`, which `init` copies to `.shadekit/templates/`.
+  - Template paths in skills must match `templates/`, which `init` copies to `.shadekit/templates/`.
     The checklist templates are `checks/definition-of-ready.md` and `checks/definition-of-done.md`; they are the only
     source of the checklist items (spec skill-checklist).
   - When a skill or step is renamed, merged, or added, also update concept §3.2/§4, the workflow table in README.md,

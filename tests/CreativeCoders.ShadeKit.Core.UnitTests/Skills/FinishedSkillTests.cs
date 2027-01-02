@@ -210,8 +210,7 @@ public partial class FinishedSkillTests
         // Arrange
         string[] requiredSections =
             ["Reproduction", "Observed and expected behaviour", "Root cause", "Affected code"];
-        var templateLines = RepositorySkills.ReadRepositoryFile("src", "CreativeCoders.ShadeKit.Core", "Templates",
-            "Resources", "diagnosis.md").Split('\n');
+        var templateLines = RepositorySkills.ReadRepositoryFile("templates", "diagnosis.md").Split('\n');
         var content = NormalizeWhitespace(RepositorySkills.ReadSkill(skillName));
 
         // Act
@@ -397,8 +396,7 @@ public partial class FinishedSkillTests
     public void SkillFile_PlanSkill_UsesTheFormsOfThePlanTemplate(string form)
     {
         // Arrange
-        var template = RepositorySkills.ReadRepositoryFile("src", "CreativeCoders.ShadeKit.Core", "Templates",
-            "Resources", "plan.md");
+        var template = RepositorySkills.ReadRepositoryFile("templates", "plan.md");
 
         // Act
         var steps = RepositorySkills.ExtractSection(RepositorySkills.ReadSkill("shade-kit-plan"), "Steps")
@@ -636,8 +634,7 @@ public partial class FinishedSkillTests
     public void GapsReference_DoneSkill_NamesTheRecordsOfTheVerificationTemplate(string record)
     {
         // Arrange
-        var template = RepositorySkills.ReadRepositoryFile("src", "CreativeCoders.ShadeKit.Core", "Templates",
-            "Resources", "verification.md");
+        var template = RepositorySkills.ReadRepositoryFile("templates", "verification.md");
 
         // Act
         var rows = RepositorySkills.ReadRepositoryFile("skills", "shade-kit-done", "references", "gaps.md").Split('\n')
@@ -744,8 +741,7 @@ public partial class FinishedSkillTests
     public void ReportReference_DoneSkill_NamesTheSectionsOfTheTemplate()
     {
         // Arrange
-        var headings = RepositorySkills.ReadRepositoryFile("src", "CreativeCoders.ShadeKit.Core", "Templates",
-                "Resources", "report.md").Split('\n')
+        var headings = RepositorySkills.ReadRepositoryFile("templates", "report.md").Split('\n')
             .Where(line => line.StartsWith("## ", StringComparison.Ordinal))
             .Select(line => line["## ".Length..])
             .ToList();

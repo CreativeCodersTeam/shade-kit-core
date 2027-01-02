@@ -2,8 +2,13 @@
 
 **Smart Harness for AI Driven Engineering** — a gated, traceable workflow that guides AI coding agents through a feature or a bug fix.
 
+[![Build](https://img.shields.io/github/actions/workflow/status/CreativeCodersTeam/shade-kit-core/main.yml?branch=main&label=build)](https://github.com/CreativeCodersTeam/shade-kit-core/actions/workflows/main.yml)
+[![Release build](https://img.shields.io/github/actions/workflow/status/CreativeCodersTeam/shade-kit-core/release.yml?label=release%20build)](https://github.com/CreativeCodersTeam/shade-kit-core/actions/workflows/release.yml)
+[![Latest release](https://img.shields.io/github/v/release/CreativeCodersTeam/shade-kit-core)](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
+[![NuGet version](https://img.shields.io/nuget/v/CreativeCoders.ShadeKitCore.Cli)](https://www.nuget.org/packages/CreativeCoders.ShadeKitCore.Cli)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![.NET 10](https://img.shields.io/badge/.NET-10-512BD4.svg)](global.json)
+[![Platforms: Linux, macOS, Windows](https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-lightgrey.svg)](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
 
 > [!WARNING]
 > SHADE Kit Core is in early development. All CLI commands in the [Roadmap](#roadmap) work today, and all agent
@@ -65,35 +70,24 @@ feature folder under `.shadekit/features/<feature-id>/`. These files are committ
 
 ## Getting started
 
-**Prerequisites:** [.NET SDK 10](https://dotnet.microsoft.com/download) and `git`.
+**Prerequisites:** `git`, and the [.NET SDK 10](https://dotnet.microsoft.com/download) for the .NET tool or a build from
+source. The self-contained binaries need no .NET installation.
 
-> [!NOTE]
-> Releases are published as the .NET tool `CreativeCoders.ShadeKitCore.Cli` on nuget.org and as self-contained
-> single-file binaries on [GitHub releases](https://github.com/CreativeCodersTeam/shade-kit-core/releases), starting
-> with the first `v<SemVer>` release tag. No release has been tagged yet, so for now build the CLI from source as
-> shown below.
-
-Once a release is out, install the tool, which provides the `shade-kit` command:
+Install the [.NET tool](https://www.nuget.org/packages/CreativeCoders.ShadeKitCore.Cli), which provides the `shade-kit`
+command:
 
 ```sh
 dotnet tool install --global CreativeCoders.ShadeKitCore.Cli
 ```
 
 Or download `shade-kit-<rid>.tar.gz` (`shade-kit-<rid>.zip` on Windows) for `linux-x64`, `linux-arm64`, `osx-arm64`,
-`win-x64`, or `win-arm64` from the release and put the `shade-kit` binary on your `PATH`.
-
-To build from source:
-
-```sh
-git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
-cd shade-kit-core
-dotnet build
-```
+`win-x64`, or `win-arm64` from the [latest release](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
+and put the `shade-kit` binary on your `PATH`.
 
 Then install the skills for the agents you use. This works in any directory and is needed once per user:
 
 ```sh
-dotnet run --project /path/to/shade-kit-core/src/CreativeCoders.ShadeKit.Cli -- install --agent claude,codex
+shade-kit install --agent claude,codex
 ```
 
 The agents are `claude`, `copilot`, `codex`, and `antigravity`. After every update of the CLI, run `shade-kit update` to
@@ -103,6 +97,20 @@ Run `init` inside the git repository you want to set up:
 
 ```sh
 cd /path/to/your/repo
+shade-kit init
+```
+
+### Build from source
+
+```sh
+git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
+cd shade-kit-core
+dotnet build
+```
+
+Run the CLI from any directory with `dotnet run`, and put its arguments after `--`:
+
+```sh
 dotnet run --project /path/to/shade-kit-core/src/CreativeCoders.ShadeKit.Cli -- init
 ```
 
@@ -502,8 +510,9 @@ like `init`:
 | Path                              | Contents                                                          |
 |-----------------------------------|-------------------------------------------------------------------|
 | `src/CreativeCoders.ShadeKit.Cli` | The `shade-kit` command-line application                          |
-| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope, shipped templates |
+| `src/CreativeCoders.ShadeKit.Core`| Workflow logic, skill installation, git abstraction, JSON envelope |
 | `skills/`                         | Step and helper skills, embedded in the CLI |
+| `templates/`                      | Shipped artifact and checklist templates, embedded in the CLI |
 | `tests/`                          | xUnit v3 unit tests and CLI integration tests                     |
 | `tests/skills/<skill-name>/`      | Scenario tests of a skill (`evals.json`): a baseline run without the skill and runs with it |
 | `tests/skills/_fixtures/`         | Fixtures shared by the scenario tests, for example a fake `shade-kit` CLI |
@@ -521,7 +530,8 @@ dotnet test
 - The build treats warnings as errors, including the .NET analyzers and SonarAnalyzer.
 - Package versions are managed centrally in `Directory.Packages.props`.
 - The build embeds the files of `skills/` in the CLI (hidden files excepted), so a changed skill needs a new build
-  before `shade-kit install` or `update` writes it.
+  before `shade-kit install` or `update` writes it. The same applies to the Markdown files of `templates/`, which
+  `shade-kit init` copies.
 - The tests of a skill are in `tests/skills/<skill-name>/`. Every skill has at least one baseline test that runs the
   scenario without the skill, and tests that run it with the skill. They run by hand, not in CI; see
   `tests/skills/README.md`. The unit tests check that every skill carries the same start-check block as
