@@ -7,14 +7,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 SHADE Kit Core: the `shade-kit` CLI (.NET 10) plus agent skills (`skills/*/SKILL.md`) that take an AI agent through
 New → Spec → Implement → Done. All commands are implemented: `shade-kit init`, `install`, `update`, `uninstall`,
 `feature …` (`new`, `list`, `current`, `show`, `set`, `drop`), `status`, `step done`, `plan approve`, `phase enter`,
-and `version`. The skills are finished, except the skill of the step Done, which is still a skeleton: finished are
-`shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`, `shade-kit-spec`,
-`shade-kit-plan`, `shade-kit-implement`, `shade-kit-status`, and the helpers `shade-kit-interview`,
-`shade-kit-checklist`, `shade-kit-review`, and `shade-kit-simplify`. All skills carry the shared contract check
-(`version --json`, spec skill-start-check). `docs/shade-kit-initial-concept.md` is the behavior source for the
-unfinished skill. Its principles P1–P8 are binding design rules, for example P2 (workflow state changes only through
-the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branches, except the feature branch of
-`shade-kit-new`).
+and `version`. All skills are finished: `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`,
+`shade-kit-diagnose-bug`, `shade-kit-spec`, `shade-kit-plan`, `shade-kit-implement`, `shade-kit-done`,
+`shade-kit-status`, and the helpers `shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, and
+`shade-kit-simplify`. All skills carry the shared contract check (`version --json`, spec skill-start-check). The
+behavior source of a skill is its spec in `docs/specs/`. The principles P1–P8 of `docs/shade-kit-initial-concept.md` are
+binding design rules, for example P2 (workflow state changes only through the CLI with `--json`) and P7 (the kit never
+commits, pushes, or creates branches, except the feature branch of `shade-kit-new`).
 
 ## Commands
 
@@ -96,7 +95,7 @@ the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branche
 - References: a skill may have `skills/<skill-name>/references/*.md` for text that only one step needs. The agent reads
   such a file on demand, so `SKILL.md` names it at the step that needs it. Keep `SKILL.md` below 24,000 bytes, because
   Google Antigravity cuts a preloaded `SKILL.md` there (a unit test checks the size of the finished skills, none checks
-  the references).
+  the size of the references).
 - The skills are not part of `ShadeKitCore.slnx`, but the Core build embeds every file below `skills/<skill-name>/`
   except hidden ones (name starts with `.`), so changing a skill changes the CLI. The unit tests in
   `tests/CreativeCoders.ShadeKit.Core.UnitTests/Skills/` read them from the checkout and check the skill names, the
@@ -107,15 +106,15 @@ the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branche
   runs the scenario without the skill, and tests that run it with the skill. The baseline shows what the agent does
   without the skill, so the tests with the skill prove the difference the skill makes. Scenarios are
   `tests/skills/<skill-name>/evals.json` (schema of the skill-creator skill plus a `setup` field and, for a skill that
-  waits for answers, `replies`); shared fixtures, such as the fake `shade-kit` CLI, are in `tests/skills/_fixtures/`.
-  They run by hand, not in CI; `tests/skills/README.md` describes a run.
-- Behavior source: `docs/shade-kit-initial-concept.md` §3.2 (skill list), §4 (steps, gates, CLI preconditions), §5
-  (checklists), §6 (artifacts). The skeleton banner of the unfinished skill (`shade-kit-done`) names its
-  sections; a finished skill (`shade-kit-interview`, `shade-kit-checklist`, `shade-kit-review`, `shade-kit-simplify`,
-  `shade-kit-new`, `shade-kit-research`, `shade-kit-refine`, `shade-kit-diagnose-bug`, `shade-kit-spec`,
-  `shade-kit-plan`, `shade-kit-implement`, `shade-kit-status`) has no banner, and its spec in `docs/specs/` is its
-  behavior source (for `shade-kit-spec`: `docs/specs/skill-create-spec.md`). The skill names are Decided there (spec
-  skill-start-check). Concept §3.2 also lists `shade-kit-discuss`, which does not exist yet.
+  waits for answers, `replies` and `firstReplies`); shared fixtures, such as the fake `shade-kit` CLI, are in
+  `tests/skills/_fixtures/`. They run by hand, not in CI; `tests/skills/README.md` describes a run.
+- Behavior source: the spec of the skill in `docs/specs/` (for `shade-kit-spec`: `docs/specs/skill-create-spec.md`).
+  `docs/shade-kit-initial-concept.md` describes the whole workflow: §3.2 (skill list with the Decided names, spec
+  skill-start-check), §4 (steps, gates, CLI preconditions), §5 (checklists), §6 (artifacts). Concept §3.2 also lists
+  `shade-kit-discuss`, which does not exist yet.
+- Unfinished skills: there is none today. A new skill that is not finished carries a banner that starts with
+  `> **Skeleton.**` below its heading, and `TODO:` at every unwritten part. When it is finished, remove both and add its
+  name to `RepositorySkills.FinishedSkillNames` (unit tests) and to "What this is".
 - Two kinds:
   - Step skills (`new`, `research`, `refine`, `diagnose-bug`, `spec`, `plan`, `implement`, `done`): only the human
     calls them (P1). The description ends with "Use only when the user calls it by name (/<name>). Never start it
@@ -124,10 +123,10 @@ the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branche
     description and in "Used by", or called by the human by name. The description ends with "Use only when <skills>
     loads it or the user calls it by name (/<name>). Never start it on your own." A direct call gets its inputs from
     the current feature or by asking the human, shows its output in the conversation, and never moves the phase.
-- Section order of a step skill: frontmatter (`name`, `description`) · `# <name>` · skeleton banner · Purpose ·
-  When to run · Inputs · Start checks · Steps · CLI calls (table `Call | When`) · Artifacts · Rules ·
-  Agent-specific notes (P8) · End. Helper skills use Used by, Input from the caller, and Output to the caller instead
-  of When to run, Inputs, CLI calls, Artifacts, and End, and put Start checks between Input from the caller and Steps.
+- Section order of a step skill: frontmatter (`name`, `description`) · `# <name>` · Purpose · When to run ·
+  Inputs · Start checks · Steps · CLI calls (table `Call | When`) · Artifacts · Rules · Agent-specific notes (P8) ·
+  End. Helper skills use Used by, Input from the caller, and Output to the caller instead of When to run, Inputs, CLI
+  calls, Artifacts, and End, and put Start checks between Input from the caller and Steps.
 - Content rules:
   - A skill ends by naming the skills the human can call next (End). It never starts another step skill (P1).
   - Workflow state changes only through `shade-kit … --json` (P2). Skills write the Markdown artifacts in
@@ -144,12 +143,11 @@ the CLI with `--json`) and P7 (the kit never commits, pushes, or creates branche
     the marker comments `shade-kit:start-check:begin` and `shade-kit:start-check:end`. Change the block in the spec
     and in all copies in one change; the unit tests fail otherwise. A step skill starts its Start checks with the
     block and lists its own checks after "Then:"; a helper runs the block only when the human calls it by name.
-  - Unwritten parts are marked `TODO:` inline. Open design questions belong in concept §9, not only in a skill.
+  - Open design questions belong in concept §9, not only in a skill.
 - Keep in sync with the CLI and the templates:
   - All CLI commands the skills call (`version`, `feature …`, `status`, `step done`, `plan approve`, `phase enter`)
-    are implemented (no skill calls `install`, `update`, or `uninstall`). The CLI calls table of a finished skill follows
-    its spec; that of `shade-kit-done` stays as it is until the skill gets its own spec (spec cli-phase-commands
-    FR-72). `version --json` reports contract `1` (spec cli-version-command); the skills expect contract `1` in their
+    are implemented (no skill calls `install`, `update`, or `uninstall`). The CLI calls table of a skill follows its
+    spec. `version --json` reports contract `1` (spec cli-version-command); the skills expect contract `1` in their
     start-check block (spec skill-start-check). When `CliContract.Current` changes, change the block in the spec and in
     every skill.
   - Step IDs in `step done <step>` are `research`, `refine`, `diagnose-bug`, `create-spec`, `create-dev-plan`, and

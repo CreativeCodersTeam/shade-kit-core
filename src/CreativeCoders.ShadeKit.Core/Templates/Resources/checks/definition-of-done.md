@@ -19,7 +19,7 @@ Feature: `{{feature-id}}`
 | DOD-03 | Every acceptance criterion is covered by a passing test, or is marked manual and has an item in `verification.md`. | pending | |
 | DOD-04 | Every task in `plan.md` is done, or has a "Not done" reason that the human accepted. | pending | |
 | DOD-05 | The newest review report (`reviews/review-<n>.md` with the highest `n`) has no open `Critical` finding; a finding the human marked `not an issue` does not count. | pending | |
-| DOD-06 | The quality bar was not lowered: no new analyzer or lint suppressions, skipped or deleted tests, or weakened assertions without a reason the human accepted (finding marked `not an issue` in the newest review report). | pending | |
+| DOD-06 | The quality bar was not lowered: no new analyzer or lint suppressions, skipped or deleted tests, or weakened assertions without a reason the human accepted (finding marked `not an issue` in any review report, unless a later report raises it again as open). | pending | |
 | DOD-07 | Every deviation from the plan is recorded in `plan.md` with a reason, and every migration or rollout step is done or handed over. | pending | |
 | DOD-08 | The documentation matches the change (for example README, changelog, API docs), or Evidence states why no update is needed. | pending | |
 | DOD-09 | Every manual check item in `verification.md` is checked off by a human. | pending | |

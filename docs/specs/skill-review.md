@@ -42,7 +42,8 @@ final `review.md` template with its severity rubric.
   decisions of §8.
 - **Definition of Done** (`checks/definition-of-done.md`): DOD-05 reads the report with the highest `n` and fails on
   an open `Critical` finding; DOD-06 fails on a lowered quality bar without a reason the human accepted, and names a
-  finding marked `not an issue` in the newest report as that acceptance.
+  finding marked `not an issue` in any report as that acceptance, unless a later report raises it again as open (spec
+  `skill-done` D-31).
 - **Agent facts** (`docs/agent-capabilities.md`, row 11 and §2.1, checked 2026-12-12): the review skill or agent each
   agent has, and whether a subagent can use it.
 - **Code base (FACT, verified 2026-12-12):**

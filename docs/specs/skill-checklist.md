@@ -24,7 +24,8 @@ that `shade-kit-plan` (B5) and `shade-kit-done` (B7) read. How the copy is made 
 - No rule on what the agent may change in the copy besides filling it in (`checklist-copy` D-7, accepted risk).
 - No comparison of a copy with a template the team changed later (D-5).
 - No run of build, test, lint, or coverage commands; `shade-kit-implement` runs them and records the results (D-12).
-- `shade-kit-done` is not finished here; only its steps 1 and 2 change (D-16). The rest stays with B7.
+- `shade-kit-done` is not finished here; only its steps 1 and 2 change (D-16). The rest stays with B7 (spec
+  `skill-done`).
 
 ## 3. Context
 
@@ -94,7 +95,8 @@ that `shade-kit-plan` (B5) and `shade-kit-done` (B7) read. How the copy is made 
 **Record**
 
 - **FR-17** The helper overwrites `Result` and `Evidence` of every row. No row stays `pending`. Evidence is one line,
-  and `|` in it is written as `\|`.
+  and `|` in it is written as `\|`. It edits the copy in place with the file edit tool of the agent, without a script or a
+  temporary file, so that nothing is left behind and the earlier check runs stay.
 - **FR-18** The helper appends one line at the end of the copy, under "Check runs": date, time with UTC offset, the
   result, and the IDs of the failed items (`- 2026-12-11 14:05 +01:00 – fail (DOR-04, DOR-07)`). Earlier lines stay.
   The time comes from the system clock.
@@ -116,8 +118,9 @@ that `shade-kit-plan` (B5) and `shade-kit-done` (B7) read. How the copy is made 
   (`bugfix`: the regression test exists, was seen failing before the fix, passes now). DOR-10 in
   `checks/definition-of-ready.md` requires reproduction, root cause with file and line evidence or a suspected cause
   that a human accepted as an assumption (spec `skill-diagnose-bug` FR-26), and affected code. DOD-01, DOD-02, and
-  DOD-10 also accept what an approved plan allows (spec `skill-plan` FR-29). The IDs of the other items stay. Concept
-  §5 refers to the templates instead of listing the items.
+  DOD-10 also accept what an approved plan allows (spec `skill-plan` FR-29). DOD-06 accepts a finding marked `not an
+  issue` in any review report, unless a later report raises it again as open (spec `skill-done` D-31). The IDs of the
+  other items stay. Concept §5 refers to the templates instead of listing the items.
 - **FR-24** `shade-kit-done` step 1 goes on with the manual checks when the DoD check fails with `Waiting for: human
   only`, and ends on `agent`, on `shown only` (the feature is already done), or when the helper stopped without a
   result. After the manual checks it loads the helper again and goes on only on `pass`; when the human does not do
@@ -178,7 +181,8 @@ The scenarios run by hand, with and without the skill (`tests/skills/README.md`)
 - The scenarios cover Claude Code only. Subagents and loading a helper from a step skill on Copilot CLI, Codex CLI,
   and Google Antigravity need a manual run (`docs/agent-capabilities.md` §2.1).
 - A step skill that asks the human for the feature must make it the current one before it loads this helper
-  (`checklist-copy` §7). To be written in B5 and B7.
+  (`checklist-copy` §7). To be written in B5 and B7. (Resolved by the specs `skill-plan` FR-4 and `skill-done` FR-5,
+  FR-28: neither skill asks for the feature. Without a current one it lists the active features and stops.)
 - B5 reads `Waiting for` at the DoR gate; every `fail` ends that gate.
 
 ## 8. Decisions
@@ -206,3 +210,4 @@ Decisions of the implementation run of 2026-12-11 (report `docs/implementation/s
 | AG | Amended on 2026-12-21 by spec `agent-antigravity-support`: Google Antigravity is the fourth agent; its bullet starts the check subagent with `invoke_subagent`, with every rule of step 2 in the prompt, and asks through `ask_question`. | A Google Antigravity subagent starts with a clean context. |
 | DB | Amended on 2026-12-23 by spec `skill-diagnose-bug`: DOR-10 also passes with a suspected cause that a human accepted as an assumption (FR-23). | An unproven cause the human knows about must not end at the gate. |
 | PL | Amended on 2026-12-24 by spec `skill-plan`: DOD-01, DOD-02, and DOD-10 accept what an approved plan allows (FR-23), and a later `/shade-kit-plan` no longer resets an approval on its own (FR-22). | A state the human approved with the plan must not end at the last gate. |
+| DN | Amended on 2026-12-26 by spec `skill-done` (E-11): the record is filled in with the file edit tool, without a script or a temporary file (FR-17). | Scripts for it left files behind, and one waited for input that never came. |

@@ -21,6 +21,8 @@ public class TemplateContentTests
 
     private const string VerificationTemplatePath = "verification.md";
 
+    private const string ReportTemplatePath = "report.md";
+
     // The order of the sections is part of the contract with Create Spec, Create Dev Plan, and Implement.
     private static readonly string[] DiagnosisHeadings =
     [
@@ -42,6 +44,13 @@ public class TemplateContentTests
     [
         "## Run", "## Review rounds", "## Regression test", "## Commands", "## Coverage", "## Acceptance criteria",
         "## Manual check items"
+    ];
+
+    // Every report has the same sections in every profile, so that a reader finds each part in its place.
+    private static readonly string[] ReportHeadings =
+    [
+        "## Summary", "## Requirements and tests", "## Regression test", "## Checks", "## Review", "## Manual checks",
+        "## Deviations", "## Open points", "## Approvals"
     ];
 
     public static TheoryData<string> ChecklistTemplatePaths =>
@@ -750,6 +759,164 @@ public class TemplateContentTests
             "only a human checks them off at Done (DOD-09)");
         section.Should().Contain("- [ ] {{AC-nnn.n}} {{what the human checks}}",
             "every manual criterion starts as an unchecked item");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_TopComment_HasNoSkeletonBanner()
+    {
+        // Act
+        var topComment = ReadTopComment(ReportTemplatePath);
+
+        // Assert
+        topComment.Should().NotContainEquivalentOf("Skeleton template",
+            "the report template is final and carries the guidance for the agent and the team");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_Headings_AreTheFixedSectionsInOrder()
+    {
+        // Act
+        var headings = RemoveComments(ReadContent(ReportTemplatePath)).Split('\n')
+            .Where(line => line.StartsWith("## ", StringComparison.Ordinal))
+            .ToList();
+
+        // Assert
+        headings.Should().Equal(ReportHeadings);
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-18")]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_SummarySection_NamesAMissingLastPieceInsteadOfAUsableFeature()
+    {
+        // Act
+        var section = ReadReportTemplateSection("## Summary");
+
+        // Assert
+        section.Should().Contain("It says what was built.").And.Contain(
+            "When a source says that the last piece for the users is missing", "a built part is not yet a usable feature");
+        section.Should().Contain("name that piece and do not say that users can do it");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_RegressionTestSection_SaysNotApplicableInFeature()
+    {
+        // Act
+        var section = ReadReportTemplateSection("## Regression test");
+
+        // Assert
+        section.Should().Contain("\"n/a in feature\"",
+            "the section stays in every profile, and a feature has no regression test");
+        section.Should().Contain("diagnosis.md", "the root cause of a bugfix comes from the diagnosis");
+
+        RemoveComments(section).Should().Contain("- Root cause: {{")
+            .And.Contain("- Before the fix – {{")
+            .And.Contain("- After the fix – {{", "the two runs together prove the fix (DOD-10)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-18")]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_ManualResults_SayOnlyWhatTheBoxSays()
+    {
+        // Act
+        var rule = ReadReportTemplateSection("## Requirements and tests").Split('\n')
+            .Single(line => line.StartsWith("Result: ", StringComparison.Ordinal));
+        var marked = ReadReportTemplateSection("## Review");
+
+        // Assert
+        rule.Should().Contain("\"checked off\" or \"not checked off\", as its box says");
+        ReadContent(ReportTemplatePath).Should().NotContain("checked off by",
+            "the file does not record who checked an item off");
+        marked.Should().Contain("(\"Reported before\") counts with its status there");
+        ReadReportTemplateSection("## Manual checks").Should().Contain(
+            "Every item with its box exactly as it stands there; never check a box here",
+            "only a human checks off a manual item (DOD-09)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-18")]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_ReviewSection_TakesMarkedFindingsFromAllReports()
+    {
+        // Act
+        var section = ReadReportTemplateSection("## Review");
+
+        // Assert
+        section.Should().Contain("Marked as \"not an issue\": every finding with this status in any review report",
+            "a later report does not repeat a finding that a human marked");
+        RemoveComments(section).Should().Contain("- **{{ID}}** {{title}} (`reviews/review-{{n}}.md`) – not an issue: {{reason}}",
+            "the ID alone is not unique across the reports");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_OpenPointsSection_NamesNotDoneTasksOpenFindingsAndWhatUsersLack()
+    {
+        // Act
+        var section = ReadReportTemplateSection("## Open points");
+
+        // Assert
+        section.Should().Contain("Every task of plan.md that is marked \"Not done\"",
+            "a reader of the report alone must see what was not built");
+        section.Should().Contain("the acceptance criteria it leaves open",
+            "a reason alone does not say what the user of the feature misses");
+        section.Should().Contain("Every open finding of the newest review report",
+            "findings below Critical do not block Done and would be forgotten otherwise");
+        section.Should().Contain("What users still lack before they get the feature: every entry under \"Migration and rollout\" "
+                                 + "and \"Risks\" of plan.md that says so", "a closed feature is not always one that users can "
+                                                                           + "reach");
+        section.Should().Contain("with its source. Not every risk belongs here.");
+        section.Should().Contain("\"None.\" only when none of the three kinds exists",
+            "the section stays when nothing is open, and \"None.\" must not hide a missing last piece");
+        RemoveComments(section).Should().Contain("- {{what users still lack}} – missing for the users (`plan.md`, ");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-19")]
+    [Trait("Requirement", "skill-done:FR-27")]
+    public void ReportTemplate_ApprovalsSection_MarksEntriesWithoutGitUser()
+    {
+        // Act
+        var section = ReadReportTemplateSection("## Approvals");
+        var sectionWithoutComments = RemoveComments(section);
+
+        // Assert
+        sectionWithoutComments.Should().Contain("| What | Who | When |");
+        sectionWithoutComments.Should().Contain("not recorded (git user not set)",
+            "an approval whose history entry has no user is marked and not guessed");
+        sectionWithoutComments.Should().Contain("{{n}} of {{m}} approvals have no name",
+            "the sentence below the table says how many approvals nobody can be named for");
+        ReadCommentRule(section, "Who").Should().Contain("the name in \"by\"")
+            .And.Contain("When \"by\" is null, write \"not recorded (git user not set)\"",
+                "without this rule an agent does not know when the marking applies")
+            .And.Contain("Never guess a name");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-checklist:FR-23")]
+    public void DefinitionOfDone_QualityBarItem_AcceptsAMarkFromAnyReviewReport()
+    {
+        // Act
+        var item = ReadItems("checks/definition-of-done.md").Single(candidate => candidate.Id == "DOD-06");
+
+        // Assert
+        item.Criterion.Should().Contain("finding marked `not an issue` in any review report, unless a later report raises it "
+                                        + "again as open", "a later report does not repeat a finding that a human marked");
+    }
+
+    private static string ReadReportTemplateSection(string heading)
+    {
+        return string.Join('\n', ReadSectionLines(ReadContent(ReportTemplatePath).Split('\n'), heading));
+    }
+
+    // One rule of a guidance comment: the line that starts with its name and a colon.
+    private static string ReadCommentRule(string section, string name)
+    {
+        return section.Split('\n').Single(line => line.StartsWith(name + ": ", StringComparison.Ordinal));
     }
 
     private static string ReadVerificationSection(string heading)

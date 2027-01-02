@@ -27,35 +27,38 @@ What exists, checked against the repository on 2026-12-06 (later entries name th
 - **FACT** (2026-12-24) `shade-kit-plan` (B5) is finished; 2 of the 12 skills in `skills/` are still skeletons.
 - **FACT** (2026-12-26) `shade-kit-implement` (B6) is finished, together with the new helper `shade-kit-simplify`; 1 of
   the 13 skills in `skills/` is still a skeleton (`shade-kit-done`).
+- **FACT** (2026-12-26) `shade-kit-done` (B7) is finished; none of the 13 skills in `skills/` is a skeleton any more.
 - **FACT** (2026-12-12) `shade-kit-discuss` (concept §3.2) does not exist yet.
-- **FACT** (2026-12-26) One shipped template is still marked "Skeleton template" (only the section headings are
-  fixed): `report.md`. Final templates: `spec.md`, `plan.md`, `research.md`, `review.md` (A5), `diagnosis.md` (B4),
-  `verification.md` (B6), `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
+- **FACT** (2026-12-26) No shipped template is marked "Skeleton template" any more. Final templates: `spec.md`,
+  `plan.md`, `research.md`, `review.md` (A5), `diagnosis.md` (B4), `verification.md` (B6), `report.md` (B7),
+  `discussion.md`, `checks/definition-of-ready.md`, `checks/definition-of-done.md`.
 - **FACT** There is no plugin or marketplace manifest in the repository (no `.claude-plugin/`), and `install` needs
   none: the release ships `skills/` inside the CLI.
 - **FACT** The checklist copy is decided (A3, 2026-12-09): `shade-kit-checklist` copies the template; the CLI has
   no command for it (spec `checklist-copy`).
 - **FACT** `config.json` is read by `ShadeKitConfigReader`; `feature new` uses `defaultProfile` and `trackers`.
-  `report` and `coverageThreshold` are not used by the CLI; the skills are meant to read them.
+  `report` and `coverageThreshold` are not used by the CLI; the skills read them.
 - **FACT** (2026-12-12) `init` writes `"reviewSkill": null` into `config.json`; `ShadeKitConfigReader`
   accepts a string or `null` and takes a missing field as `null` (spec `cli-init-command` FR-9). The CLI does not use
   it; `shade-kit-review` reads it (spec `skill-review` FR-10).
 - **FACT** (2026-12-26) `init` writes `"simplifySkill": null` as the last field of `config.json`, after `reviewSkill`,
   with the same type check (spec `cli-init-command` FR-9). The CLI does not use it; `shade-kit-simplify` reads it (spec
   `skill-simplify` FR-8). `shade-kit-implement` reads `coverageThreshold` (spec `skill-implement` FR-30).
+- **FACT** (2026-12-26) `shade-kit-done` reads `report` directly from `config.json` (spec `skill-done` FR-4, FR-16). The
+  CLI checks only its type.
 
 ## 2. Cross-cutting notes
 
 - **Templates are code.** They are embedded resources under `src/CreativeCoders.ShadeKit.Core/Templates/Resources/`
-  that `init` copies to `.shadekit/templates/`. Finishing a skeleton template is a change in the Core project
-  (build, tests, LF via `.gitattributes`), not only a docs change. A package that "owns" a skeleton template
-  finishes it in the same PR.
-- **FR-72 of `cli-phase-commands`.** The CLI calls tables of the skills stay as they are until the skills get their
-  own spec. So each skill package below starts with a spec in `docs/specs/<name>.md` (for example
-  `skill-research.md`), like the CLI features did.
-- **Approval TODOs are already answered.** The TODO "how the approval is passed to the CLI" in `shade-kit-done`
-  (removed from `shade-kit-plan` by B5) is answered by `cli-phase-commands` FR-44: the call `phase enter
-  implement|done` itself is the record of the human's approval (P3). `plan approve` records the plan approval.
+  that `init` copies to `.shadekit/templates/`. Changing a shipped template is a change in the Core project
+  (build, tests, LF via `.gitattributes`), not only a docs change. A package that needs a template change makes it in
+  the same PR.
+- **Spec first.** Each skill package below starts with a spec in `docs/specs/<name>.md` (for example
+  `skill-research.md`), like the CLI features did. The CLI calls table of a skill follows its spec (FR-72 of
+  `cli-phase-commands` had left the tables as they were until then).
+- **The approval TODOs are answered and gone.** The TODO "how the approval is passed to the CLI" was removed from
+  `shade-kit-plan` by B5 and from `shade-kit-done` by B7. The answer is `cli-phase-commands` FR-44: the call `phase
+  enter implement|done` itself is the record of the human's approval (P3). `plan approve` records the plan approval.
 - **Skills are code too.** The Core project embeds every file of `skills/`, so a changed skill changes the CLI and
   reaches the agents with the next release and `shade-kit update`.
 - **Skills are tested by the build only for their shape.** Since A1, unit tests read `skills/` and check the names, the
@@ -403,10 +406,24 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 #### B7 – `shade-kit-done` and template `report.md`
 
+- **Status:** done 2026-12-26. Spec `docs/specs/skill-done.md`, report `docs/implementation/skill-done.md`. The skill
+  stops before the gate while `implement-dev-plan` is not done. A gap ends the run with the skill that closes it; what
+  B6 recorded as left by a human approves nothing. Only the human checks off a manual check item, and a check that fails
+  ends the run with a ready call of `/shade-kit-implement`, which takes up what the call says (spec `skill-implement`
+  FR-48, FR-49). Before the approval the skill shows the result and only what the human would otherwise miss. After the
+  "yes" the skill checks that the feature is still the current one, then comes `phase enter done`, and only then the
+  report, so that it shows the last approval. A subagent checks the report against its sources, read only. In phase
+  `done` the skill offers only a missing report. The template `report.md` is final, with nine sections in every profile;
+  "Regression test" and "Open points" are new. The rules for the report are in `references/report.md`, the ways back
+  from a gap in `references/gaps.md`. No CLI change. Scenario tests (18) run
+  with and without the skill: 137 of 137 expectations with, 117 of 137 without (limits: §7 of the spec).
+  `shade-kit-implement` takes up what a call from Done names (a gap, an observation, a mark, or a wanted change) and lets
+  the human accept a "Not done" that has no acceptance; it has three new scenarios for that. DOD-06 accepts a finding
+  marked `not an issue` in any review report.
 - **Goal:** close the feature.
 - **Scope:** DoD check via A4 (steps 1–2 of the skill follow `Waiting for` since A4); the human works through the
-  manual check items in `verification.md` (the agent never ticks them); approval; optional `report.md` controlled by
-  `report` in `config.json` (`ask`, `always`, `never`); `phase enter done` (approval record, FR-44); finish the
+  manual check items in `verification.md` (the agent never ticks them); approval; `phase enter done` (approval record,
+  FR-44); then the optional `report.md` controlled by `report` in `config.json` (`ask`, `always`, `never`); finish the
   `report.md` template.
 - **Notes:** B6 records in `verification.md` what a human left as it is; these are records, not approvals, so the gate
   still fails. DOD-01 fails on "red, as in baseline: <names> (left by …)" and on "red, task not done: <T-nnn>
@@ -415,8 +432,10 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
   fails it when a threshold is set. A criterion that only a "Not done" task proves says "not proven: <T-nnn> not done"
   and fails DOD-03. DOD-04 reads "Not done: … (accepted by <git user>, <yyyy-mm-dd>)" in `plan.md`; the way back is
   `/shade-kit-implement` with the wish to take the task up again (spec `skill-implement` FR-28 to FR-31, FR-46, FR-47).
-- **Decisions:** how the skill reads `config.json` (directly, read-only, or through a new CLI call such as
-  `config show --json`); report content from `history` (approvals with `by` `null` need a visible note).
+- **Decisions (resolved in the spec `skill-done`):** the skill reads `config.json` directly, read only, without a new
+  CLI call (D-5); a missing or unknown `report` counts as `ask` (D-12); an approval with `by` `null` is marked "not
+  recorded (git user not set)" in its row and counted below the table (D-10); the approval and `phase enter done` come
+  before the report (D-2); a change after the verification gives a hint and never blocks (D-3).
 - **Concept:** §4.2 Done, §4.3, §6.4, DOD-08, DOD-09.
 - **Depends on:** A4, B6.
 
@@ -490,8 +509,9 @@ Each package lists: goal, scope, decisions to make first, concept sources, done 
 
 1. A1, then B1 → B2 → A2 → B3.1 → B3.2: first end-to-end feature path up to `spec.md`.
 2. A3 → A4 → B5 → A5 → B6 → B7: workflow up to Done.
-3. B8 fits into any gap. B4 is done (2026-12-23), B5 is done (2026-12-24), B6 is done (2026-12-26), A0 is done
-   (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done (2026-12-22). The next one in the order is B7.
+3. B8 fits into any gap. B4 is done (2026-12-23), B5 is done (2026-12-24), B6 and B7 are done (2026-12-26), A0
+   is done (2026-12-06), C1 is done (2026-12-17), C3 and C4 are done (2026-12-22). The next one is B8, the only package
+   left besides C5, which waits until it is needed.
 4. C2 is no longer needed for `install`, so it has no place in this order.
 
 ```mermaid

@@ -138,6 +138,9 @@ non-interactive run, or you are a subagent), do not wait: record `fail` and put 
 
 ### 4. Write the record
 
+Edit the copy in place with your own file edit tool, without a script or a temporary file: a script leaves files behind
+or waits for input that never comes, and a file written anew can lose the earlier check runs.
+
 1. Overwrite `Result` and `Evidence` in every row; leave none at `pending`. Keep evidence on one line and write `|` as
    `\|`, or the table breaks.
 2. The overall result is `fail` when at least one item is `fail`, otherwise `pass`.

@@ -239,7 +239,7 @@ on the current feature only. The step skills depend on these commands. Without t
 - **FR-72** The skills in `skills/` are not changed (decision Q-2). This deliberately departs from the CLAUDE.md rule
   "When one is implemented, update the CLI calls tables of all skills that use it". The calls they already use stay
   valid. The approval TODOs in `shade-kit-plan` and `shade-kit-done` are answered by FR-44 and stay to be written into
-  the skills with their own spec.
+  the skills with their own spec (resolved by the specs `skill-plan` and `skill-done`).
 
 ## 5. Non-Functional Requirements
 

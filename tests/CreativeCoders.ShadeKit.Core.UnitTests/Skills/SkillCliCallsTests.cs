@@ -44,6 +44,13 @@ public partial class SkillCliCallsTests
     private static readonly string[] ImplementCommands =
         ["version", "status", "feature list", "step done implement-dev-plan"];
 
+    private const string DoneSkillName = "shade-kit-done";
+
+    // The reading commands, also the one for the history, plus the one writing call of the gate into Done
+    // (spec skill-done FR-4).
+    private static readonly string[] DoneCommands =
+        ["version", "status", "feature list", "feature show", "phase enter done"];
+
     private const string SimplifySkillName = "shade-kit-simplify";
 
     // The contract check and the reading call of a direct call; the helper changes no workflow state
@@ -135,12 +142,14 @@ public partial class SkillCliCallsTests
     [Trait("Requirement", "skill-diagnose-bug:FR-3")]
     [Trait("Requirement", "skill-plan:FR-3")]
     [Trait("Requirement", "skill-implement:FR-4")]
+    [Trait("Requirement", "skill-done:FR-4")]
     [InlineData(ResearchSkillName)]
     [InlineData(RefineSkillName)]
     [InlineData(SpecSkillName)]
     [InlineData(DiagnoseBugSkillName)]
     [InlineData(PlanSkillName)]
     [InlineData(ImplementSkillName)]
+    [InlineData(DoneSkillName)]
     public void CliCalls_FinishedStepSkill_TextAndTableNameTheSameCommands(string skillName)
     {
         // Arrange
@@ -156,9 +165,16 @@ public partial class SkillCliCallsTests
             .Select(match => RepositorySkills.GetCliCommand(match.Groups["call"].Value))
             .Distinct().ToList();
 
+        var sectionCommands = JsonCallRegex()
+            .Matches(string.Join('\n', table.Split('\n').Where(line => !line.StartsWith('|'))))
+            .Select(match => RepositorySkills.GetCliCommand(match.Groups["call"].Value))
+            .Distinct().ToList();
+
         // Assert
         textCommands.Should().BeEquivalentTo(tableCommands,
             "every --json call the steps make is in the CLI calls table, and every call in the table is made in the steps");
+        sectionCommands.Should().BeSubsetOf(tableCommands,
+            "a call named below the table of the section is a call of the skill too");
     }
 
     [Fact]
@@ -333,6 +349,24 @@ public partial class SkillCliCallsTests
             "the skill records no approval (P3, spec skill-implement FR-36)");
         calls.Should().NotContain("shade-kit feature current --json",
             "status --json resolves the current feature itself (spec skill-implement FR-4)");
+    }
+
+    [Fact]
+    [Trait("Requirement", "skill-done:FR-4")]
+    public void CliCalls_DoneSkill_CallOnlyReadingCommandsAndPhaseEnterDone()
+    {
+        // Arrange
+        var content = RepositorySkills.ReadSkill(DoneSkillName);
+
+        // Act
+        var calls = RepositorySkills.ExtractCliCalls(content);
+        var commands = calls.Select(RepositorySkills.GetCliCommand).Distinct().ToList();
+
+        // Assert
+        commands.Should().BeEquivalentTo(DoneCommands,
+            "shade-kit-done changes the workflow state only by entering done, and reads the history for the approvals");
+        calls.Should().OnlyContain(call => call.EndsWith(" --json", StringComparison.Ordinal),
+            "the skill reads the envelope of every call (P2)");
     }
 
     [Fact]

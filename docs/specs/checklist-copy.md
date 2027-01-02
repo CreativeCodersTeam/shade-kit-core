@@ -137,7 +137,9 @@ without a current feature, FR-2) cover the edge cases. All scenarios run by hand
   2026-12-11 by the spec `skill-checklist` (FR-4): it does not.
 - A step skill that asks the human for the feature (`shade-kit-plan`, `shade-kit-done`: "if none, ask the human")
   must make it the current feature with `shade-kit feature set <id> --json` before it loads this helper, because the
-  loaded helper resolves the feature itself (FR-2) and stops without one. To be written in B5 and B7.
+  loaded helper resolves the feature itself (FR-2) and stops without one. To be written in B5 and B7. (Resolved by
+  the specs `skill-plan` FR-4 and `skill-done` FR-5, FR-28: neither skill asks for the feature. Without a current one it
+  lists the active features and stops.)
 
 ## 8. Decisions
 

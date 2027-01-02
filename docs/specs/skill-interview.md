@@ -298,7 +298,7 @@ n/a — every item of the interview was decided.
 - Where refine and plan write the decisions (`spec.md` Decisions vs. `research.md`; `plan.md` section): work packages
   B3 and B5 (decided in the specs `skill-refine` and `skill-plan`).
 - Writing `shade-kit-discuss` and its notes file naming: work package B8.
-- Approval questions in plan and done: B5, B7.
+- Approval questions in plan and done: B5, B7 (decided in the specs `skill-plan` and `skill-done`).
 - Enforcing P1 or P3 technically (for example `disable-model-invocation`): open point of spec `skill-start-check`.
 
 ## 10. Decisions Log

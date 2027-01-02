@@ -57,7 +57,7 @@ question to the human.
 
 ## Fixes
 
-In a call with open tasks, the fixes of a later round (open `Critical` findings, chosen findings, regressions, more
-tests) follow the mode of the call: in subagent mode one new subagent per fix round, with this brief, the findings or
-failures to fix in place of a task, the state saved before it, and the same check. In a call without open tasks the main
-agent makes the fixes.
+In a call with open tasks, the work from the call (`references/tasks.md`) and the fixes of a later round (open `Critical`
+findings, chosen findings, regressions, more tests) follow the mode of the call: in subagent mode one new subagent per
+fix round, with this brief, the findings or failures to fix in place of a task, the state saved before it, and the same
+check. In a call without open tasks the main agent makes the fixes.
