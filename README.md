@@ -65,35 +65,24 @@ feature folder under `.shadekit/features/<feature-id>/`. These files are committ
 
 ## Getting started
 
-**Prerequisites:** [.NET SDK 10](https://dotnet.microsoft.com/download) and `git`.
+**Prerequisites:** `git`, and the [.NET SDK 10](https://dotnet.microsoft.com/download) for the .NET tool or a build from
+source. The self-contained binaries need no .NET installation.
 
-> [!NOTE]
-> Releases are published as the .NET tool `CreativeCoders.ShadeKitCore.Cli` on nuget.org and as self-contained
-> single-file binaries on [GitHub releases](https://github.com/CreativeCodersTeam/shade-kit-core/releases), starting
-> with the first `v<SemVer>` release tag. No release has been tagged yet, so for now build the CLI from source as
-> shown below.
-
-Once a release is out, install the tool, which provides the `shade-kit` command:
+Install the [.NET tool](https://www.nuget.org/packages/CreativeCoders.ShadeKitCore.Cli), which provides the `shade-kit`
+command:
 
 ```sh
 dotnet tool install --global CreativeCoders.ShadeKitCore.Cli
 ```
 
 Or download `shade-kit-<rid>.tar.gz` (`shade-kit-<rid>.zip` on Windows) for `linux-x64`, `linux-arm64`, `osx-arm64`,
-`win-x64`, or `win-arm64` from the release and put the `shade-kit` binary on your `PATH`.
-
-To build from source:
-
-```sh
-git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
-cd shade-kit-core
-dotnet build
-```
+`win-x64`, or `win-arm64` from the [latest release](https://github.com/CreativeCodersTeam/shade-kit-core/releases/latest)
+and put the `shade-kit` binary on your `PATH`.
 
 Then install the skills for the agents you use. This works in any directory and is needed once per user:
 
 ```sh
-dotnet run --project /path/to/shade-kit-core/src/CreativeCoders.ShadeKit.Cli -- install --agent claude,codex
+shade-kit install --agent claude,codex
 ```
 
 The agents are `claude`, `copilot`, `codex`, and `antigravity`. After every update of the CLI, run `shade-kit update` to
@@ -103,6 +92,20 @@ Run `init` inside the git repository you want to set up:
 
 ```sh
 cd /path/to/your/repo
+shade-kit init
+```
+
+### Build from source
+
+```sh
+git clone https://github.com/CreativeCodersTeam/shade-kit-core.git
+cd shade-kit-core
+dotnet build
+```
+
+Run the CLI from any directory with `dotnet run`, and put its arguments after `--`:
+
+```sh
 dotnet run --project /path/to/shade-kit-core/src/CreativeCoders.ShadeKit.Cli -- init
 ```
 
